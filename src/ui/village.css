@@ -2635,6 +2635,10 @@ kbd {
 }
 .chronicle ol {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  /* Twelve nights to a row, so a long watch stays inside its panel. */
+  max-width: 247px;
   gap: 5px;
   margin: 0;
   padding: 0;
