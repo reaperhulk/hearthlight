@@ -1,4 +1,5 @@
 import { wear } from "./art/cloak.js";
+import { buzz } from "./buzz.js";
 import { Sigil } from "./art/Sigil.jsx";
 import {
   lazy,
@@ -233,7 +234,10 @@ export function Village() {
     )
       soundCursor.current = { seed: r.seed, event: r.nextEvent - 1 };
     for (const e of r.events)
-      if (e.id > soundCursor.current.event) soundEvent(e);
+      if (e.id > soundCursor.current.event) {
+        soundEvent(e);
+        if (state.settings.buzz) buzz(e.type);
+      }
     soundCursor.current.event = r.nextEvent - 1;
   }, [state]);
   useEffect(() => {

@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from "react";
+import { canBuzz } from "./buzz.js";
 import { download } from "./postcard.js";
 import { asideSave } from "./useVillagePersistence.js";
 
@@ -121,22 +122,25 @@ export function Settings({ state, act, onClose, onImport, onWorkshop }) {
           </label>
         ))}
         {[
+          canBuzz() && ["buzz", "Vibrate when the Hearth is hurt"],
           ["motion", "Animated scenery and effects"],
           ["contrast", "High-contrast battlefield"],
           ["guide", "Show the introductory guide"],
           ["recording", "Record a local playtest · nothing is sent"],
-        ].map(([id, label]) => (
-          <label className="setting-row" key={id}>
-            {label}
-            <input
-              type="checkbox"
-              checked={state.settings[id]}
-              onChange={(e) =>
-                act({ type: "setting", key: id, value: e.target.checked })
-              }
-            />
-          </label>
-        ))}
+        ]
+          .filter(Boolean)
+          .map(([id, label]) => (
+            <label className="setting-row" key={id}>
+              {label}
+              <input
+                type="checkbox"
+                checked={state.settings[id]}
+                onChange={(e) =>
+                  act({ type: "setting", key: id, value: e.target.checked })
+                }
+              />
+            </label>
+          ))}
         <label className="setting-row">
           Visual effects
           <select
