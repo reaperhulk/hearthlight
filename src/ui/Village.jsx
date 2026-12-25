@@ -907,6 +907,7 @@ export function Village() {
                     {r.phase === "day" ? (
                       <Planning
                         r={r}
+                        guestbook={state.guestbook}
                         book={
                           state.settings.guide && !lesson ? state.book : null
                         }

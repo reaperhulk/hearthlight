@@ -104,6 +104,7 @@ export function Planning({
   act,
   onSlot,
   book = null,
+  guestbook = null,
   fresh = false,
 }) {
   const dawns = r.scenario
@@ -133,6 +134,8 @@ export function Planning({
   const spot = r.slots.find((s) => s.id === selected);
   const beside = b ? neighborsOf(r, spot) : [];
   const guest = traveller(r);
+  const known =
+    guest && (guestbook?.[guest.name] || r.guests?.includes(guest.name));
   const plain = guide ? plainTower(r) : null;
   const best = r.visitor === "smith" ? storied(r) : null;
   const news = book && r.night === 1 && fresh && newcomer(r.town);
@@ -258,7 +261,13 @@ export function Planning({
             Boolean(news || r.visitor)
           }
           icon={<GuestIcon name={guest.name} />}
-          when={`On ${mapLanes(r.town)[guest.lane].name} tonight`}
+          when={`On ${mapLanes(r.town)[guest.lane].name} tonight${
+            known
+              ? " · an old friend"
+              : Object.keys(guestbook || {}).length
+                ? " · a new face"
+                : ""
+          }`}
           title={`${guest.name}, ${guest.who}`}
           text={`They are walking for your light. An enemy that gets close will frighten them away, unless the Warden is beside them. At the fire they share ${WAYFARER.glow} Glow.`}
         />
