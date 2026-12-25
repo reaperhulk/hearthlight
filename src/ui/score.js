@@ -879,6 +879,34 @@ export function soundEvent(event) {
         ),
       );
       break;
+    // Two notes and a third: somebody calling from down the road.
+    case "setout":
+      [67, 72].forEach((n, i) =>
+        note(tuned(n), 0.4, 0.05, "effects", "lute", ctx.currentTime + i * 0.2),
+      );
+      break;
+    case "fright":
+      [81, 81].forEach((n, i) =>
+        note(n, 0.12, 0.06, "effects", "triangle", ctx.currentTime + i * 0.16),
+      );
+      break;
+    case "hidden":
+      [64, 59].forEach((n, i) =>
+        note(tuned(n), 0.3, 0.05, "effects", "lute", ctx.currentTime + i * 0.2),
+      );
+      break;
+    case "guest":
+      [67, 72, 76, 84].forEach((n, i) =>
+        note(
+          tuned(n),
+          0.6,
+          0.05,
+          "effects",
+          i < 3 ? "lute" : "bell",
+          ctx.currentTime + i * 0.11,
+        ),
+      );
+      break;
     case "fallback":
       percussion(0.12, 700, 0.45);
       [62, 57].forEach((n, i) =>

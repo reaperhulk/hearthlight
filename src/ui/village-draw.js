@@ -38,7 +38,7 @@ import {
   stamp,
 } from "./art/shapes.js";
 import { MILL, paintSails } from "./art/buildings.js";
-import { paintDaylife } from "./art/daylife.js";
+import { paintDaylife, paintTraveller } from "./art/daylife.js";
 import {
   HEAD,
   WATCH,
@@ -920,6 +920,20 @@ export function paintLiving(
       );
       ctx.globalAlpha = 1;
     }
+  }
+  const guest = night && r.tonight.guest;
+  if (guest?.state === "walking") {
+    const was = previous?.tonight?.guest || guest;
+    const on = (progress) =>
+      pt(routePoint(lanes[guest.lane], progress, r.town, r.rules, r.layout));
+    const at = on(was.progress + (guest.progress - was.progress) * mix),
+      ahead = on(Math.min(1, guest.progress + 0.02));
+    paintTraveller(ctx, at.x, at.y, lively ? clock : 0, {
+      left: ahead.x < at.x,
+      moving: !guest.waiting && !r.paused,
+      fear: guest.fear,
+      i: guest.name.length,
+    });
   }
   paintWarden(ctx, w.x, w.y, clock, {
     left: foe ? foe.x < w.x : r.warden.targetX * SIZE < w.x - 1,

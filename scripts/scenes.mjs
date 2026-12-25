@@ -89,7 +89,7 @@ export function describeScene(state) {
 function fullTown(battle) {
   let s = freshGame();
   s.wins = allTowns();
-  s = startGame(s, "ridge", 46, true);
+  s = startGame(s, "ridge", 70, true);
   for (let i = 0; i < 30000 && ["day", "night"].includes(s.round.phase); i++) {
     if (s.round.phase === "day") {
       s = planDay(s, "fortress", false);

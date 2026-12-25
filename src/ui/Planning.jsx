@@ -15,6 +15,7 @@ import {
   moveCost,
   repairCost,
   storied,
+  traveller,
   worn,
 } from "../engine/campaign.js";
 import {
@@ -39,6 +40,7 @@ import {
 } from "../engine/content.js";
 import { NEIGHBORS, friendsOf, neighborsOf } from "../engine/neighbors.js";
 import { nightsOf } from "../engine/road.js";
+import { WAYFARER } from "../engine/wayfarers.js";
 import { plainTower } from "./guidance.js";
 import { BuildingIcon } from "./BuildingIcon.jsx";
 import { EnemyIcon } from "./EnemyIcon.jsx";
@@ -61,9 +63,10 @@ function Friends({ list }) {
 }
 // Spelled out where there is room. Elsewhere it waits to be asked, so that it
 // does not push the buildings off the screen.
-function Stranger({ kind = "", alone, icon, when, title, text }) {
+function Stranger({ kind = "", alone, brief, icon, when, title, text }) {
   const [open] = useState(
     () =>
+      !brief &&
       !globalThis.matchMedia?.(
         alone
           ? "(max-width: 760px)"
@@ -128,6 +131,7 @@ export function Planning({
   const due = worn(r);
   const spot = r.slots.find((s) => s.id === selected);
   const beside = b ? neighborsOf(r, spot) : [];
+  const guest = traveller(r);
   const plain = guide ? plainTower(r) : null;
   const best = r.visitor === "smith" ? storied(r) : null;
   const news = book && r.night === 1 && fresh && newcomer(r.town);
@@ -241,12 +245,31 @@ export function Planning({
           ))}
         </div>
       )}
+      {guest && (
+        <Stranger
+          kind="traveller"
+          alone
+          // Said in full once, on a morning with nothing else to read.
+          brief={
+            r.guests?.length > 0 ||
+            r.night > 4 ||
+            strangers.length > 0 ||
+            Boolean(news || r.visitor)
+          }
+          icon={<Sigil id="traveller" />}
+          when={`On ${mapLanes(r.town)[guest.lane].name} tonight`}
+          title={`${guest.name}, ${guest.who}`}
+          text={`They are walking for your light. An enemy that gets close will frighten them away, unless the Warden is beside them. At the fire they share ${WAYFARER.glow} Glow.`}
+        />
+      )}
       {r.dawnReport && (
         <p className="dawn-summary" role="status">
           Dawn paid {r.dawnReport.income} Glow · {r.dawnReport.kills} banished ·{" "}
           {r.dawnReport.lost
             ? `${r.dawnReport.lost} ${r.dawnReport.lost === 1 ? "building" : "buildings"} lost`
             : "every building held"}
+          {r.dawnReport.guest &&
+            ` · ${r.dawnReport.guest.name} ${r.dawnReport.guest.home ? "came in" : "went another way"}`}
           {r.dawnReport.damage > 0 &&
             ` · ${r.dawnReport.damage} Hearth damage. Dawn & story shows the breach.`}
         </p>

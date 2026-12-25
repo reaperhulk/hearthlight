@@ -58,6 +58,7 @@ import {
   waveFromGroups,
   wardenRank,
 } from "./content.js";
+import { WAYFARER, WAYFARERS, wayfarerOf } from "./wayfarers.js";
 import { DEEDS, newDeeds } from "./deeds.js";
 import { CLOVER, gains } from "./neighbors.js";
 import {
@@ -112,6 +113,10 @@ export const ACTIVE = ["day", "night"];
 export const TIPS = {
   fetch: (r) => r.wisps?.length > 0 && !r.warden.errand,
   mend: (r) => mendWanted(r) !== null,
+  rally: (r) =>
+    r.tonight.guest?.state === "walking" &&
+    r.warden.lane !== r.tonight.guest.lane &&
+    !r.warden.errand,
   beckon: (r) =>
     r.night >= 2 &&
     r.enemies.length <= 2 &&
@@ -468,6 +473,18 @@ function validRound(r) {
     (r.tonight.dog &&
       !["x", "y", "hold", "rest"].every((key) =>
         Number.isFinite(r.tonight.dog[key]),
+      )) ||
+    (r.tonight.guest &&
+      (!mapLanes(r.town)[r.tonight.guest.lane] ||
+        !WAYFARERS.some((w) => w.name === r.tonight.guest.name) ||
+        !["at", "progress", "fear"].every((key) =>
+          Number.isFinite(r.tonight.guest[key]),
+        ))) ||
+    (r.guests !== undefined &&
+      !(
+        Array.isArray(r.guests) &&
+        r.guests.length <= 500 &&
+        r.guests.every((name) => WAYFARERS.some((w) => w.name === name))
       )) ||
     !Array.isArray(r.projectiles) ||
     r.projectiles.length > 96 ||
@@ -881,7 +898,7 @@ export function startGame(
   endless = false,
   challenge = "standard",
   tier = 0,
-  skies = 18,
+  skies = 19,
 ) {
   if (
     state.round ||
@@ -1668,6 +1685,14 @@ function applyCommand(state, action) {
       r.assault = 1;
       r.projectiles = [];
       r.nightStart = { ...r.stats };
+      const guest = traveller(r);
+      if (guest)
+        r.tonight.guest = {
+          ...guest,
+          state: "coming",
+          progress: 0.02,
+          fear: 0,
+        };
       r.slots.forEach((s) => {
         if (s.building) s.building.cooldown = 0;
         if (s.building?.type === "skep")
@@ -1753,6 +1778,11 @@ function applyCommand(state, action) {
       for (const spawn of r.wave)
         if (!spawn.spawned)
           spawn.at = Math.round((spawn.at - skip) * 1000) / 1000;
+      if (r.tonight.guest?.state === "coming")
+        r.tonight.guest = {
+          ...r.tonight.guest,
+          at: Math.max(0, r.tonight.guest.at - skip),
+        };
       r.tonight.early = (r.tonight.early || 0) + skip;
       event(r, "beckon");
       return record();
@@ -2190,6 +2220,61 @@ function runDog(r, positions) {
     .sort((a, b) => b.progress - a.progress)[0];
   if (close) dog.foe = close.id;
 }
+/** Whoever is out on the roads tonight. Nobody travels on a last night. */
+export const traveller = (r) =>
+  wayfarerOf(r, !r.endless && r.night >= nightsOf(r));
+function arrive(r, guest) {
+  guest.state = "home";
+  r.glow += WAYFARER.glow;
+  r.guests = [...(r.guests || []), guest.name];
+  event(r, "guest", {
+    ...routePoint(mapLanes(r.town)[guest.lane], 0.97, r.town, RULES, r.layout),
+    lane: guest.lane,
+    glow: WAYFARER.glow,
+  });
+  tale(r, `${guest.name}, ${guest.who}, came in from the road.`);
+}
+function walkIn(r) {
+  if (!r.tonight.guest || r.waveTime < r.tonight.guest.at) return;
+  const guest = (r.tonight.guest = { ...r.tonight.guest });
+  if (guest.state === "coming") {
+    guest.state = "walking";
+    event(r, "setout", { lane: guest.lane });
+  }
+  if (guest.state !== "walking") return;
+  const lane = mapLanes(r.town)[guest.lane];
+  const at = routePoint(lane, guest.progress, r.town, RULES, r.layout);
+  const beside = distance(r.warden, at) < WAYFARER.escort;
+  const road = r.enemies.filter(
+    (e) => e.hp > 0 && e.lane === guest.lane && !e.raid && !(e.dive > 0),
+  );
+  const scare =
+    !beside &&
+    road.some(
+      (e) =>
+        e.stun <= 0 && Math.abs(e.progress - guest.progress) < WAYFARER.reach,
+    );
+  if (scare && guest.fear === 0)
+    event(r, "fright", { ...at, lane: guest.lane });
+  guest.fear = scare ? guest.fear + STEP : Math.max(0, guest.fear - STEP / 2);
+  if (guest.fear >= WAYFARER.nerve) {
+    guest.state = "hidden";
+    event(r, "hidden", { ...at, lane: guest.lane });
+    tale(r, `${guest.name} left the road, and hid until morning elsewhere.`);
+    return;
+  }
+  const blocked =
+    !beside &&
+    road.some(
+      (e) =>
+        e.progress > guest.progress &&
+        e.progress - guest.progress < WAYFARER.wary,
+    );
+  guest.waiting = blocked || scare;
+  if (!guest.waiting)
+    guest.progress += (beside ? WAYFARER.hurry : WAYFARER.pace) * STEP;
+  if (guest.progress >= 0.97) arrive(r, guest);
+}
 // Seconds the Drowned queen stays under, and what each blow does to a crust.
 export const DIVE = 5;
 const CRACKS = { warden: 1, twins: 1, thorns: 2 };
@@ -2376,6 +2461,7 @@ function simulate(r) {
         hurt(enemy, VENT.damage, "vent", { x: vent.x, y: vent.y });
   }
   runDog(r, positions);
+  walkIn(r);
   // Auras belong to whoever stands and is not stunned.
   const near = (type, enemy) =>
     r.enemies.some(
@@ -2798,6 +2884,9 @@ function simulate(r) {
   r.enemies = [...r.enemies.filter((e) => e.hp > 0), ...born];
   if (r.phase !== "night") return;
   if (r.wave.every((e) => e.spawned) && r.enemies.length === 0) {
+    // With the roads clear, nothing stops them coming the rest of the way.
+    if (["coming", "walking"].includes(r.tonight.guest?.state))
+      arrive(r, (r.tonight.guest = { ...r.tonight.guest }));
     r.completed++;
     r.dawnReport = {
       night: r.night,
@@ -2815,6 +2904,10 @@ function simulate(r) {
       interrupts: r.stats.interrupts - (r.nightStart?.interrupts || 0),
       raids: r.stats.raids - (r.nightStart?.raids || 0),
     };
+    if (r.tonight.guest) {
+      const { name, state } = r.tonight.guest;
+      r.dawnReport.guest = { name, home: state === "home" };
+    }
     r.waveHistory.push({ night: r.night, heart: r.heart, seconds: r.waveTime });
     if (r.scenario || (!r.endless && r.completed >= nightsOf(r))) {
       r.phase = "won";
@@ -3110,9 +3203,9 @@ export function replayRound(record) {
           record.endless,
           record.challenge || "standard",
           record.tier || 0,
-          [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].includes(
-            record.skies,
-          )
+          [
+            2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
+          ].includes(record.skies)
             ? record.skies
             : Boolean(record.skies),
         );

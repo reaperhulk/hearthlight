@@ -15,6 +15,7 @@ import {
   DOG,
   buildingRange,
   hasDog,
+  traveller,
   maxHp,
   skyOf,
   WISP_GLOW,
@@ -57,6 +58,12 @@ export function VillageMap({
     lightRef = useRef(null),
     townRef = useRef(null),
     liveRef = useRef(null);
+  const out =
+    round.phase === "day" ? traveller(round) : round.tonight?.guest || null;
+  const guest =
+    round.phase === "day" || ["coming", "walking"].includes(out?.state)
+      ? out
+      : null;
   const data = useRef({
     round,
     previous: round,
@@ -454,16 +461,20 @@ export function VillageMap({
           return (
             <button
               key={lane.id}
-              className={`road-label ${coming.length ? "" : "quiet-road"}`}
+              className={`road-label ${coming.length || guest?.lane === lane.id ? "" : "quiet-road"}`}
               style={{
                 left: `${x * 100}%`,
                 top: `${y * 100}%`,
               }}
               onClick={() => onRoad(lane.id)}
-              aria-label={`${lane.name}. ${summary || "No more enemies approaching"}. ${round.phase === "night" ? "Guard this road" : "Inspect this approach"}`}
+              aria-label={`${lane.name}. ${guest?.lane === lane.id ? `${guest.name} is on this road. ` : ""}${summary || "No more enemies approaching"}. ${round.phase === "night" ? "Guard this road" : "Inspect this approach"}`}
               title={summary || "Quiet tonight"}
             >
               {lane.name}
+              {guest?.lane === lane.id && <br />}
+              {guest?.lane === lane.id && (
+                <span className="road-guest">{guest.name}</span>
+              )}
               {coming.length > 0 && (
                 <span
                   className="road-count"

@@ -113,6 +113,21 @@ export function createEffects() {
         });
         label(p.x, p.y - 24, `+${e.glow} Glow`, "#d9fbff", 15);
         break;
+      case "guest":
+        burst(p.x, p.y, n(18), ["#ffe7ac", "#ffd58a", "#fff6d8"], {
+          speed: 60,
+          life: 1.1,
+          lift: 60,
+        });
+        label(p.x, p.y - 34, `Safe · +${e.glow} Glow`, "#ffe7ac", 15);
+        break;
+      case "hidden":
+        burst(p.x, p.y, n(9), ["#6f7f6a", "#4f5f50"], {
+          speed: 45,
+          life: 0.7,
+        });
+        label(p.x, p.y - 30, "Hid in the trees", "#cfd8c4", 13);
+        break;
       case "snuff":
         burst(p.x, p.y - 18, n(12), ["#565c78", "#8f97b8", "#3a3f55"], {
           speed: 28,

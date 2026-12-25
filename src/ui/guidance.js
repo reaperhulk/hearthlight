@@ -1,3 +1,4 @@
+import { WAYFARER } from "../engine/wayfarers.js";
 import { TOWNS, mapLanes } from "../engine/content.js";
 import {
   MEND,
@@ -193,6 +194,11 @@ export function tipFor(state) {
       title: "Glow is still good at night",
       text: `The ✚ button mends every building on its road by ${MEND} health, with Glow you kept back at dusk. Each time tonight costs a little more.`,
       press: { mend: mendWanted(r) },
+    },
+    rally: {
+      title: `${r.tonight.guest?.name} is on ${mapLanes(r.town)[r.tonight.guest?.lane]?.name}`,
+      text: `Somebody is walking in from the dark. An enemy that gets close will frighten them off the road, unless the Warden is beside them. Bring them to the fire and they share ${WAYFARER.glow} Glow.`,
+      press: { guard: r.tonight.guest?.lane },
     },
     beckon: {
       title: "A quiet stretch",

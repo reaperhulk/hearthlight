@@ -97,6 +97,12 @@ export const DEEDS = {
         (s) => s.building?.type === "skep" && s.building.kills >= 15,
       ),
   },
+  door: {
+    name: "The door is open",
+    detail: "See three travellers safely to the fire in one vigil.",
+    embers: 6,
+    test: (r) => r.guests?.length >= 3,
+  },
   impatient: {
     name: "Come on, then",
     detail: "Save a town after calling the next group early six times.",

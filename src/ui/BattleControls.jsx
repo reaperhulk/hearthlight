@@ -9,6 +9,7 @@ import {
   wardenDamage,
 } from "../engine/campaign.js";
 import { RANKS, mapLanes, wardenRank } from "../engine/content.js";
+import { WAYFARER } from "../engine/wayfarers.js";
 export function BattleControls({ r, act, onRoad, press }) {
   const cue = r.events
     .filter(
@@ -25,6 +26,10 @@ export function BattleControls({ r, act, onRoad, press }) {
           "crack",
           "drop",
           "tide",
+          "setout",
+          "fright",
+          "hidden",
+          "guest",
         ].includes(e.type) && r.time - e.time < 4,
     )
     .at(-1);
@@ -35,6 +40,7 @@ export function BattleControls({ r, act, onRoad, press }) {
   const quarry = r.enemies.some((e) => e.raid && e.type === "moth")
     ? "lantern"
     : "farm";
+  const guest = r.tonight?.guest;
   const rank = r.rules >= 5 ? wardenRank(r.stats.wardenKills) : null;
   const announcement = cue
     ? {
@@ -43,6 +49,10 @@ export function BattleControls({ r, act, onRoad, press }) {
         lamp: `The First keeper mends everyone on ${roadName}. A flare or a bell delays him.`,
         dive: `The Drowned queen slips under on ${roadName}. A flare or a bell brings her up.`,
         crack: `The colossus is cracked open on ${roadName}. Everything hurts it now.`,
+        setout: `${guest?.name} is walking in along ${roadName}. Keep the enemies away, or send the Warden to go with them.`,
+        fright: `${guest?.name} is frightened on ${roadName}. Send the Warden or use a flare.`,
+        hidden: `${guest?.name} left ${roadName} to hide.`,
+        guest: `${guest?.name} reached the fire, and shares ${WAYFARER.glow} Glow.`,
         tide: "High tide. Enemies on the outer roads slow down for ten seconds.",
         drop: `A wisp lingers on ${roadName}. Press it, or the F key, to send the Warden for ${WISP_GLOW} Glow.`,
         windup: `Heavy strike preparing on ${roadName}. A flare can interrupt.`,
@@ -135,6 +145,16 @@ export function BattleControls({ r, act, onRoad, press }) {
                       : weakening
                         ? " · defense weakening"
                         : ""}
+                {guest?.lane === lane.id && guest.state === "walking" && (
+                  <em className={guest.fear > 0 ? "afraid" : ""}>
+                    {guest.name}{" "}
+                    {guest.fear > 0
+                      ? "is frightened!"
+                      : guest.waiting
+                        ? "is waiting for a way through"
+                        : "is walking in"}
+                  </em>
+                )}
               </span>
             </div>
             <div className="button-row">

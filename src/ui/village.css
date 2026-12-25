@@ -1553,6 +1553,49 @@ textarea {
   letter-spacing: 1px;
   pointer-events: none;
 }
+.road-guest {
+  display: inline-block;
+  margin-right: 7px;
+  color: #ffdf9c;
+  font-size: 11px;
+  letter-spacing: 0.3px;
+  text-transform: none;
+}
+.road-guest + .road-count {
+  display: inline-block;
+}
+.road-guest::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: #ffd58a;
+  box-shadow: 0 0 6px 2px #ffd58a88;
+  vertical-align: 1px;
+}
+.threat-card em {
+  display: block;
+  font-style: normal;
+  color: #ffdf9c;
+}
+.threat-card em.afraid {
+  color: #ffb59c;
+  font-weight: 650;
+}
+.stranger.traveller {
+  border-left-color: #e6c486;
+  background: #3a3423a6;
+}
+.stranger.traveller small {
+  color: #cdbd97;
+}
+.stranger .sigil {
+  width: 38px;
+  height: 38px;
+  flex: none;
+}
 .road-label.quiet-road {
   opacity: 0.66;
 }

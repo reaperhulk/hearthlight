@@ -166,6 +166,12 @@ export function Results({
           ))}
         </ul>
       )}
+      {r.guests?.length > 0 && (
+        <p className="settlement-result">
+          {listed([...new Set(r.guests)])}{" "}
+          {r.guests.length === 1 ? "has" : "have"} a bed in the village now.
+        </p>
+      )}
       {rest.length > 0 && (
         <p className="settlement-result">
           {listed(rest)} also stood to the end.

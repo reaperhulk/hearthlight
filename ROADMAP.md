@@ -20,7 +20,7 @@
       function of town, night and seed (`skyFor`), shown in the plan first.
 - [x] Strays on harder tiers and past the end of an endless watch. Bots were
       untouched until the finale and then wiped out; pressure now climbs.
-      `round.skies` dates a vigil (absent, true, 2 to 18) so older ones keep the
+      `round.skies` dates a vigil (absent, true, 2 to 19) so older ones keep the
       weather, waves, callers and crowns they began with.
 - [x] Finer work: five more levels per specialized building. Glow had gone
       unspent from the tenth night of an endless watch.
@@ -144,6 +144,11 @@
       the matched scripts win 44 to 46 of 48 against 22. The game now says so,
       with a prompt from night 3 while nothing is specialized and a line after
       a loss. Farms first is strong, and collapses early on the hardest tier.
+- [x] People on the road (`src/engine/wayfarers.js`): on about half of nights a named
+      traveller walks in, and the plan says by which road. An enemy close by
+      frightens them off unless the Warden is beside them; at the fire they share
+      8 Glow and take a bed. A script that pays no heed brings in about half, and
+      one that sends the Warden to them 60 to 95 in 100, losing no more vigils.
 - [ ] Human play of the new towns and tiers; the numbers above are bots only.
 
 ## Second improvement plan (September 6, 2026)

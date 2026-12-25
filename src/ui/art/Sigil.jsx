@@ -279,6 +279,21 @@ const MARKS = {
       />
     </>
   ),
+  traveller: (
+    <>
+      <circle cx="33" cy="25" r="11" fill="#f0cd8644" />
+      <path fill="#7a5a3a" d="M11 21q-5 6-2 13h7V20z" />
+      <path fill="#8fa79a" d="M20 13q9 3 8 25H13q-1-22 7-25z" />
+      <circle cx="21" cy="17" r="4.200" fill="#edc79a" />
+      <path
+        fill="none"
+        stroke={PALE}
+        strokeWidth="2.4"
+        d="M27 25l6-3M33 22v3"
+      />
+      {lamp(33, 29, 0.55)}
+    </>
+  ),
   // One mark for every promise made to the stranger: a knotted cord and a seal.
   bargain: (
     <>

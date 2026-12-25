@@ -115,8 +115,14 @@ if (
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
   const results = strategyReport();
-  // Weather differs by seed, and these scripts never adapt to it. A build may
-  // stumble on one seed of a town, never on more.
+  // Weather differs by seed, and these scripts never adapt to it. The weakest
+  // pairing wins about four seeds in five over forty of them, so one town may
+  // see a build stumble twice in five. All of them together may hardly stumble.
+  const won = results.filter((r) => r.outcome === "won").length;
+  assert.ok(
+    won >= results.length * 0.95,
+    `the builds complete only ${won} of ${results.length}`,
+  );
   for (const town of Object.keys(TOWNS))
     for (const strategy of STRATEGIES)
       assert.ok(
@@ -124,7 +130,7 @@ if (
           (r) =>
             r.town === town && r.strategy === strategy && r.outcome === "won",
         ).length >=
-          SEEDS.length - 1,
+          SEEDS.length - 2,
         `${strategy} no longer completes ${town}`,
       );
   assert.ok(
