@@ -4104,3 +4104,14 @@ kbd {
     display: none;
   }
 }
+
+.heavier {
+  margin: 10px 0 0;
+  color: #cbb9e6;
+  font-size: 13px;
+}
+.enemy-note em {
+  color: #e0d3a6;
+  font-style: normal;
+  white-space: nowrap;
+}

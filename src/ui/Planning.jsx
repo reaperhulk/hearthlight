@@ -3,6 +3,8 @@ import { Sigil } from "./art/Sigil.jsx";
 import { Visitor } from "./art/Visitor.jsx";
 import {
   answers,
+  climb,
+  healthOf,
   currentEncounter,
   farmIncome,
   plotIncome,
@@ -593,6 +595,12 @@ export function Planning({
             {mapLanes(r.town)[strays[0].lane].name}.
           </p>
         )}
+        {climb(r) >= 0.05 && (
+          <p className="heavier">
+            The dark comes {Math.round(climb(r) * 100)}% heavier than on the
+            first night.
+          </p>
+        )}
         {sky && (
           <p className={`sky-note ${skyOf(r)}`}>
             <i aria-hidden="true">{sky.icon}</i>
@@ -616,7 +624,8 @@ export function Planning({
               <EnemyIcon type={type} />
               <span>
                 <strong>{ENEMIES[type].name}:</strong>{" "}
-                {ENEMIES[type].description}
+                {ENEMIES[type].description}{" "}
+                <em>{healthOf(r, type)} health tonight.</em>
               </span>
             </p>
           ))}

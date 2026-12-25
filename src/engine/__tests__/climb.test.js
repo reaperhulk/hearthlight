@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { advance, climb, command, freshGame, startGame } from "../campaign.js";
+import {
+  advance,
+  climb,
+  command,
+  freshGame,
+  healthOf,
+  startGame,
+} from "../campaign.js";
 import { STORY, TIERS, TOWNS } from "../content.js";
 
 const every = (n) =>
@@ -46,7 +53,10 @@ describe("a story that grows heavier", () => {
         { id: "5-0", type: "shade", lane: 0, at: 0.1, assault: 1 },
       ];
       s = advance(command(s, { type: "start" }), 0.5);
-      return s.round.enemies[0].maxHp;
+      const walked = s.round.enemies[0].maxHp;
+      // The plan promised exactly this.
+      expect(healthOf(s.round, "shade")).toBe(Math.round(walked));
+      return walked;
     };
     expect(health(18) / health(17)).toBeCloseTo(1 + (0.75 * 4) / 5);
   });

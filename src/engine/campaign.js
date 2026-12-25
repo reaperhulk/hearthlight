@@ -2051,6 +2051,8 @@ export function climb(r) {
     Math.max(1, last - 1)
   );
 }
+/** What one of these will have tonight, with everything counted. */
+export const healthOf = (r, type) => Math.round(makeEnemy(r, { type }).maxHp);
 function makeEnemy(r, spawn, progress = 0) {
   const def = ENEMIES[spawn.type];
   const extra = Math.max(0, storyNight(r) - TOWNS[r.town].nights);
