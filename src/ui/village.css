@@ -3448,3 +3448,20 @@ kbd {
     align-self: end;
   }
 }
+.town-card.coda .town-scene {
+  object-position: 92% 50%;
+}
+@media (max-width: 1099px) {
+  .in-game .night-hud.aloft {
+    top: 0;
+    bottom: auto;
+    padding-top: 8px;
+    padding-bottom: 14px;
+  }
+}
+@media (max-width: 760px), (max-height: 500px) {
+  .in-game .night-hud.aloft {
+    background: linear-gradient(#0a1819d9 55%, transparent);
+    border-radius: 16px 16px 0 0;
+  }
+}

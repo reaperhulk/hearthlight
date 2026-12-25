@@ -744,7 +744,6 @@ export function paintLiving(
         -Math.PI / 2,
         -Math.PI / 2 + f * TAU,
       );
-      tag(ctx, "STRIKE", p.x, p.y + 46, "#ffe5b6");
     } else if (enemy.windup < ENEMIES[enemy.type].interval - 0.05)
       ring(
         ctx,
@@ -987,6 +986,16 @@ export function paintLiving(
       }
     }
   }
+  // The warning goes over whoever is standing in front of it.
+  for (const { enemy, x, y } of placed)
+    if (enemy.warned && enemy.stun <= 0 && !(enemy.dive > 0))
+      tag(
+        ctx,
+        "STRIKE",
+        x,
+        y > 610 ? y - HEAD[enemy.type] - 18 : y + 46,
+        "#ffe5b6",
+      );
   for (const e of r.events) {
     const age = effectTimes
       ? clock - (effectTimes.get(e.id) ?? clock)

@@ -1,5 +1,11 @@
 import { memo } from "react";
-import { ENEMIES, SKIES, mapLanes, nameSky } from "../engine/content.js";
+import {
+  ENEMIES,
+  SKIES,
+  mapLanes,
+  nameSky,
+  routePoint,
+} from "../engine/content.js";
 import { TIDE, beamOf, skyOf, tideOf } from "../engine/campaign.js";
 
 // The wave is copied every step, but its marks move only when a group enters
@@ -38,8 +44,14 @@ export function NightHud({ r }) {
   const lanes = mapLanes(r.town);
   const tide = tideOf(r);
   const beam = beamOf(r);
+  // A crowned enemy at a southern gate would fight behind its own health bar.
+  const south = bosses.some(
+    (boss) =>
+      routePoint(lanes[boss.lane], 0.3, r.town, r.rules || 2, r.layout).y >
+      0.68,
+  );
   return (
-    <div className="night-hud">
+    <div className={`night-hud ${south ? "aloft" : ""}`}>
       {bosses.map((boss) => (
         <div
           key={boss.id}
