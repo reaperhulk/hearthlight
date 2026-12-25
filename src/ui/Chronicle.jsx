@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { keepPostcard } from "./postcard.js";
 import { nightMarks, shareText } from "./share.js";
 
 export function Chronicle({ r, daily }) {
@@ -11,6 +12,16 @@ export function Chronicle({ r, daily }) {
       setCopied("Copied. No spoilers inside.");
     } catch {
       setCopied("Your browser would not allow copying.");
+    }
+  };
+  const keepPicture = async () => {
+    try {
+      await keepPostcard(r);
+      setCopied("A picture of your village, as it stands.");
+    } catch (error) {
+      // Closing the share sheet is a choice, not a failure.
+      if (error?.name !== "AbortError")
+        setCopied("Your browser would not make the picture.");
     }
   };
   return (
@@ -30,7 +41,10 @@ export function Chronicle({ r, daily }) {
           </li>
         ))}
       </ol>
-      <button onClick={copyResult}>Copy result</button>
+      <div className="keepsake-actions">
+        <button onClick={copyResult}>Copy result</button>
+        <button onClick={keepPicture}>Keep a postcard</button>
+      </div>
       <small role="status">{copied}</small>
     </div>
   );

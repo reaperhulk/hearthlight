@@ -2668,7 +2668,11 @@ kbd {
   font-size: 10px;
   color: #a9b8a5;
 }
-.outcome .chronicle > button {
+.keepsake-actions {
+  display: flex;
+  gap: 8px;
+}
+.outcome .chronicle button {
   width: auto;
   min-height: 40px;
   padding: 6px 12px;

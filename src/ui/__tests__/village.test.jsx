@@ -3,6 +3,7 @@ import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Village } from "../Village.jsx";
+import { postcardLines } from "../postcard.js";
 import { planDay, nightAction } from "../../../scripts/campaign-balance.js";
 import {
   advance,
@@ -211,6 +212,27 @@ describe("the playable interface", () => {
     expect(window.__game.getState().embers).toBe(47);
     expect(document.body.textContent).toContain("best 9 nights");
     expect(button("The wandering light").disabled).toBe(false);
+  });
+  it("writes a postcard that says only what happened", () => {
+    const { round } = startGame(
+      { ...freshGame(), wins: { first: 1, meadow: 1 } },
+      "marsh",
+      5,
+    );
+    const slots = round.slots.map((s, i) => ({
+      ...s,
+      building: i < 2 ? { type: "tower", hp: 9, name: ["A", "B"][i] } : null,
+    }));
+    expect(
+      postcardLines({ ...round, slots, phase: "won", completed: 6, heart: 64 }),
+    ).toEqual({
+      title: "The Sunken Crossing",
+      detail: "Held for 6 nights · Hearth 64 of 100",
+      named: "A and B still stand",
+    });
+    expect(
+      postcardLines({ ...round, phase: "lost", completed: 1 }),
+    ).toMatchObject({ detail: "1 night against the dark", named: "" });
   });
   it("shows the longest endless watch, and says when it is beaten", async () => {
     let s = startGame(
