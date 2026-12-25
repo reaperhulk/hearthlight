@@ -115,6 +115,7 @@ export function Results({
             ))}
           </ol>
           <p>{defeat.advice}</p>
+          {defeat.habit && <p>{defeat.habit}</p>}
         </div>
       )}
       {sameVigil(handed, r) && r.phase !== "retired" && (

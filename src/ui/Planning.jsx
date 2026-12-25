@@ -39,6 +39,7 @@ import {
 } from "../engine/content.js";
 import { NEIGHBORS, friendsOf, neighborsOf } from "../engine/neighbors.js";
 import { nightsOf } from "../engine/road.js";
+import { plainTower } from "./guidance.js";
 import { BuildingIcon } from "./BuildingIcon.jsx";
 import { EnemyIcon } from "./EnemyIcon.jsx";
 function Friends({ list }) {
@@ -127,6 +128,7 @@ export function Planning({
   const due = worn(r);
   const spot = r.slots.find((s) => s.id === selected);
   const beside = b ? neighborsOf(r, spot) : [];
+  const plain = guide ? plainTower(r) : null;
   const best = r.visitor === "smith" ? storied(r) : null;
   const news = book && r.night === 1 && fresh && newcomer(r.town);
   const farm = b?.type === "farm" ? b : { type: "farm" };
@@ -295,6 +297,20 @@ export function Planning({
             )}
           </div>
         )}
+      {plain && r.glow >= 24 && (
+        <div className="dawn-summary recovery-advice">
+          <button
+            onClick={() => {
+              setSelected(plain.id);
+              setCard(null);
+            }}
+          >
+            Nothing here is specialized yet, and one improved tower does the
+            work of two. Start with the one on{" "}
+            {mapLanes(r.town)[plain.lane].name} →
+          </button>
+        </div>
+      )}
       {r.night === 1 && r.kit !== "keeper" && (
         <p className="kit-summary">
           {KITS[r.kit].name}: {KITS[r.kit].detail}

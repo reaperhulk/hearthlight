@@ -140,6 +140,10 @@
       than written: an arrow measured 43 dB under a hammer blow. The shared
       noise is now levelled for pitch, and an arrow sits 16 dB under. These
       are measurements; nobody has listened to the new mix yet.
+- [x] Improving a few buildings early beats spreading plain ones: on Cold ashes
+      the matched scripts win 44 to 46 of 48 against 22. The game now says so,
+      with a prompt from night 3 while nothing is specialized and a line after
+      a loss. Farms first is strong, and collapses early on the hardest tier.
 - [ ] Human play of the new towns and tiers; the numbers above are bots only.
 
 ## Second improvement plan (September 6, 2026)

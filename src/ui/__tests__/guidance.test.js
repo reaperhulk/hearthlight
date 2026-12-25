@@ -12,6 +12,7 @@ import {
   pauseForTip,
   tipFor,
   defeatExplanation,
+  plainTower,
 } from "../guidance.js";
 import { finishCampaign } from "../../../scripts/campaign-balance.js";
 
@@ -64,6 +65,25 @@ describe("lessons and earned challenges", () => {
     expect(result.chain[0]).toContain("Timber wall fell on North road");
     expect(result.chain.at(-1)).toContain("reached the Hearth");
     expect(result.advice).toContain("3 flare charges");
+  });
+  it("points out a village that spread without ever improving", () => {
+    let s = startGame({ ...freshGame(), wins: { first: 1 } }, "meadow", 5);
+    s.round.glow = 999;
+    for (const { id, index } of s.round.slots.slice(0, 8))
+      s = command(s, {
+        type: "build",
+        slot: id,
+        building: index === 1 ? "tower" : "wall",
+      });
+    expect(plainTower(s.round)).toBeNull();
+    s.round.night = 3;
+    s.round.slots.find((x) => x.id === "1-1").building.kills = 4;
+    expect(plainTower(s.round).id).toBe("1-1");
+    expect(defeatExplanation(s.round).habit).toContain("8 buildings");
+    s = command(s, { type: "upgrade", slot: "1-1", branch: "pierce" });
+    expect(plainTower(s.round)).toBeNull();
+    s = command(s, { type: "upgrade", slot: "0-1", branch: "volley" });
+    expect(defeatExplanation(s.round).habit).toBeNull();
   });
   it("a no-burst challenge is locked until victory, completable and replayable", () => {
     const fresh = freshGame();

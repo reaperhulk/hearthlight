@@ -85,6 +85,35 @@ export function introduction(r) {
       };
 }
 
+// Matched scripts that improved a few buildings early won 44 of 48 vigils on
+// Cold ashes; the same Glow spread over every plot won 22.
+const PLAIN = 5;
+/** The tower to improve first, once a village has spread without improving. */
+export function plainTower(r) {
+  const standing = r.slots.filter((s) => s.building);
+  if (
+    r.rules < 5 ||
+    r.town === "first" ||
+    r.scenario ||
+    r.night < 3 ||
+    standing.length < PLAIN ||
+    standing.some((s) => s.building.branch)
+  )
+    return null;
+  return (
+    standing
+      .filter((s) => s.building.type === "tower")
+      .sort((a, b) => (b.building.kills || 0) - (a.building.kills || 0))[0] ||
+    null
+  );
+}
+function spreadThin(r) {
+  const raised = r.commands.filter((c) => c.type === "build").length;
+  const improved = r.commands.filter((c) => c.type === "upgrade").length;
+  return r.rules >= 5 && r.town !== "first" && raised >= 7 && improved < 2
+    ? `You raised ${raised} buildings and specialized ${improved || "none"}. A few improved ones hold better than many plain ones: a Sunlance hits twice as hard as a watchtower.`
+    : null;
+}
 export function defeatExplanation(r) {
   const impacts = (r.incidents || []).filter((e) => e.night === r.night);
   const last = impacts.filter((e) => e.type === "heart").at(-1);
@@ -96,6 +125,7 @@ export function defeatExplanation(r) {
     : `Attackers had an open route along ${road}. Cover it with a wall and damage source before the next attempt.`;
   return {
     chain: chain.map((e) => e.text),
+    habit: spreadThin(r),
     advice: `${advice}${r.bursts > 0 ? ` You still had ${r.bursts} flare ${r.bursts === 1 ? "charge" : "charges"}; use one as enemies get past your last defense.` : " With your flares spent, move the Warden to the innermost attackers."}`,
   };
 }
