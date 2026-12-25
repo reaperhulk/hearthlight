@@ -1959,7 +1959,7 @@ function simulate(r) {
                   assault: r.assault,
                   spawned: true,
                 },
-                Math.max(0, enemy.progress - 0.03 + side * 0.05),
+                clamp(enemy.progress - 0.03 + side * 0.05, 0, 1),
               ),
             );
           event(r, "call", { ...positions.get(enemy.id), lane: enemy.lane });

@@ -501,6 +501,18 @@ describe("buildings that earn a name", () => {
   });
 });
 
+describe("a mother at the Hearth", () => {
+  it("calls moths onto the road, never past the end of it", () => {
+    let s = encounter("mother", [], "frost");
+    s = run(s, 3);
+    Object.assign(s.round.enemies[0], { progress: 1, call: 0.1 });
+    s = run(s, 0.5);
+    const moths = s.round.enemies.filter((e) => e.type === "moth");
+    expect(moths).toHaveLength(2);
+    expect(moths.every((e) => e.progress <= 1)).toBe(true);
+  });
+});
+
 describe("salts for the fire", () => {
   it("are bought once, then burn when asked, and survive a reload", () => {
     let s = { ...freshGame(), embers: 25 };
