@@ -32,7 +32,24 @@ describe("lessons and earned challenges", () => {
     expect(s.round.heart).toBe(100);
     expect(s.round.dawnReport.income).toBe(40);
     expect(introduction(s.round).card).toBe("tower");
+    s = command(s, { type: "build", slot: "1-1", building: "tower" });
+    s = command(s, { type: "start" });
+    s = command(s, { type: "rally", lane: 0, progress: 0.33 });
+    for (let i = 0; i < 300 && !s.round.paused; i++)
+      s = pauseForLesson(advance(s, 0.1));
+    expect(s.round.lessons).toContain("burst");
+    const { flare } = introduction(s.round).press;
+    expect(s.round.enemies.some((e) => e.lane === flare)).toBe(true);
     expect(replayRound(s.round).round).toEqual(s.round);
+  });
+  it("never praises a wall that was not built", () => {
+    let s = startGame(freshGame(), "first", 42);
+    s = command(s, { type: "start" });
+    for (let i = 0; i < 100 && !s.round.paused; i++)
+      s = pauseForLesson(advance(s, 0.1));
+    expect(s.round.lessons).toEqual(["wall"]);
+    expect(introduction(s.round).title).not.toContain("wall");
+    expect(introduction(s.round).press.guard).toBe(0);
   });
   it("records the actual breach chain and unused emergency response", () => {
     let s = startGame(freshGame(), "first", 42);

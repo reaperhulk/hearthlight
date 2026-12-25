@@ -1,17 +1,29 @@
 import { TOWNS, mapLanes } from "../engine/content.js";
 import { command, hasFutureDawn } from "../engine/campaign.js";
 
+/** The road with the most attackers on it, or null on an empty map. */
+function busiest(r) {
+  const counts = mapLanes(r.town).map(
+    ({ id }) => r.enemies.filter((e) => e.lane === id).length,
+  );
+  const most = Math.max(...counts);
+  return most ? counts.indexOf(most) : null;
+}
+
 export function introduction(r) {
   if (r.town !== "first") return null;
   if (r.phase === "night") {
+    const walled = r.slots.some((s) => s.building?.type === "wall");
     if (!r.warden.deployed)
       return {
-        title:
-          r.paused && r.lessons?.includes("wall")
+        title: !walled
+          ? "Nothing stands in their way"
+          : r.paused && r.lessons?.includes("wall")
             ? "The wall is holding. Now help it."
             : "Watch the north wall",
         brief: "Tap Guard on North road to send the Warden.",
         text: "Send the Warden to North road. He guards that road, follows its attackers and fights automatically until you change his order.",
+        press: { guard: 0 },
       };
     if (r.night >= 2 && r.stats.bursts === 0)
       return {
@@ -21,6 +33,7 @@ export function introduction(r) {
             : "Keep a spark in reserve",
         brief: "Tap Flare on a busy road to repel them.",
         text: "Use Flare on a road with enemies. It damages, interrupts and pushes them back. Charges return each night.",
+        press: { flare: r.paused ? busiest(r) : null },
       };
     return {
       title: "Hold until dawn",

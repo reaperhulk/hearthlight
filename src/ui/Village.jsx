@@ -357,18 +357,21 @@ export function Village() {
       setSelected(slot.id);
       return;
     }
+    // Going straight to the marked plot is as clear as picking the card first.
+    const choice = card || (slot.id === lesson?.plot ? lesson.card : null);
     if (
-      card &&
+      choice &&
       !slot.building &&
-      r.glow >= buildCost(card, r.kit, r.rules || 2)
+      r.glow >= buildCost(choice, r.kit, r.rules || 2)
     ) {
       if (touch) {
-        setPending({ slot: slot.id, building: card });
+        setCard(choice);
+        setPending({ slot: slot.id, building: choice });
         setPreview(slot.id);
         return;
       }
       setPending(null);
-      act({ type: "build", slot: slot.id, building: card });
+      act({ type: "build", slot: slot.id, building: choice });
       setCard(null);
       setSelected(null);
     } else {
@@ -780,7 +783,12 @@ export function Village() {
                         onSlot={onSlot}
                       />
                     ) : (
-                      <BattleControls r={r} act={act} onRoad={onRoad} />
+                      <BattleControls
+                        r={r}
+                        act={act}
+                        onRoad={onRoad}
+                        press={lesson?.press}
+                      />
                     )}
                     {r.blessings.length > 0 && (
                       <div className="held-blessings">

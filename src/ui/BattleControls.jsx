@@ -8,7 +8,7 @@ import {
   wardenDamage,
 } from "../engine/campaign.js";
 import { RANKS, mapLanes, wardenRank } from "../engine/content.js";
-export function BattleControls({ r, act, onRoad }) {
+export function BattleControls({ r, act, onRoad, press }) {
   const cue = r.events
     .filter(
       (e) =>
@@ -138,6 +138,7 @@ export function BattleControls({ r, act, onRoad }) {
             </div>
             <div className="button-row">
               <button
+                className={press?.guard === lane.id ? "recommended" : ""}
                 onClick={() => onRoad(lane.id)}
                 aria-label={
                   r.rules >= 4
@@ -149,7 +150,7 @@ export function BattleControls({ r, act, onRoad }) {
                 {r.rules >= 4 ? `Guard ${lane.id + 1}` : "Send Warden →"}
               </button>
               <button
-                className="burst"
+                className={`burst ${press?.flare === lane.id ? "recommended" : ""}`}
                 disabled={!enemies.length || !r.bursts}
                 onClick={() => act({ type: "burst", lane: lane.id })}
                 aria-label={`Hearth flare on ${lane.name}`}
