@@ -3871,3 +3871,39 @@ kbd {
 .build-card:last-child:nth-child(odd) {
   grid-column: 1 / -1;
 }
+
+.roll-call {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.roll-call li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  padding: 5px 12px 5px 6px;
+  border-radius: 7px;
+  background: #2b4132;
+  text-align: left;
+  font-size: 13px;
+}
+.roll-call .building-icon {
+  grid-row: 1 / 3;
+  width: 40px;
+  height: 40px;
+}
+.roll-call strong {
+  font-weight: 500;
+}
+.roll-call small {
+  grid-area: 2 / 2;
+  color: #b9ccb4;
+  font-size: 12px;
+}
+.roll-call span {
+  grid-area: 1 / 3 / 3 / 4;
+  color: #ecd9a8;
+}

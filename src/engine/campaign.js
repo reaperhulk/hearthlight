@@ -726,11 +726,12 @@ export function blessingOffers(r) {
   return drawOrder(available, r.seed + r.completed * 104729).slice(0, 3);
 }
 // The specialized building that has done the most, if any has room to improve.
+export const deedsOf = ({ building: b }) =>
+  (b.kills || 0) * 20 + (b.borne || 0);
 export function storied(r) {
-  const deeds = ({ building: b }) => (b.kills || 0) * 20 + (b.borne || 0);
   return r.slots
     .filter((s) => s.building?.branch && craftCost(s.building) > 0)
-    .sort((a, b) => deeds(b) - deeds(a))[0];
+    .sort((a, b) => deedsOf(b) - deedsOf(a))[0];
 }
 // Callers arrive on the dawns between blessings, once the tutorial is over.
 export function visitorAt(r) {

@@ -2,17 +2,21 @@ import { Fragment } from "react";
 import {
   beaconWorth,
   canTurnBack,
+  deedsOf,
   keptOath,
   longestWatch,
   reward,
 } from "../engine/campaign.js";
 import { fallenLine } from "./dawns.js";
 import { listed } from "./postcard.js";
+import { BuildingIcon } from "./BuildingIcon.jsx";
 import { Chronicle } from "./Chronicle.jsx";
 import { dailySeed } from "./daily.js";
 import { LEGS, SEASONS, isLastLeg, restOf, seasonOf } from "../engine/road.js";
 import {
+  BUILDINGS,
   KEEPSAKES,
+  mapLanes,
   OATHS,
   OATH_BONUS,
   TIERS,
@@ -40,7 +44,13 @@ export function Results({
   const again = r.phase === "lost" && !r.road;
   const morning = canTurnBack(r);
   const byWarden = r.stats.wardenKills - (r.road?.kills || 0);
-  const named = r.slots.map((s) => s.building?.name).filter(Boolean);
+  const roll = r.slots
+    .filter((s) => s.building && (s.building.kills || s.building.borne >= 40))
+    .sort((a, b) => deedsOf(b) - deedsOf(a))
+    .slice(0, 3);
+  const rest = r.slots
+    .filter((s) => s.building?.name && !roll.includes(s))
+    .map((s) => s.building.name);
   const best = longestWatch(state, r.town);
   // What this victory opens, if it is the first of its kind.
   const nextTown =
@@ -121,8 +131,32 @@ export function Results({
           .join(" · ")}
         .
       </p>
-      {named.length > 0 && (
-        <p className="settlement-result">{listed(named)} stood to the end.</p>
+      {roll.length > 0 && (
+        <ul className="roll-call" aria-label="Who did the most">
+          {roll.map(({ id, lane, building: b }) => (
+            <li key={id}>
+              <BuildingIcon type={b.type} />
+              <strong>
+                {b.name ||
+                  (b.branch
+                    ? BUILDINGS[b.type].branches[b.branch]
+                    : BUILDINGS[b.type]
+                  ).name}
+              </strong>
+              <small>{mapLanes(r.town)[lane].name}</small>
+              <span>
+                {b.kills
+                  ? `${b.kills} sent off`
+                  : `${Math.round(b.borne)} damage held`}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {rest.length > 0 && (
+        <p className="settlement-result">
+          {listed(rest)} also stood to the end.
+        </p>
       )}
       {r.phase === "won" && (
         <p className="mastery-badges">
