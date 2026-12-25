@@ -66,6 +66,8 @@
       village that already has the building they help.
 - [x] Four more dawn callers: a smith, a mapmaker, a goat, and a pedlar with a
       sealed box whose contents the seed decides.
+- [x] The night stops once each to explain wisps, mending a road and calling the
+      next group, the first time each would help. The first town is unchanged.
 - [x] Good neighbours: five pairs of buildings that help each other on adjoining
       plots of a road (`src/engine/neighbors.js`), shown by a garland on the map.
 - [x] One button at dawn repairs every badly worn building the Glow allows.

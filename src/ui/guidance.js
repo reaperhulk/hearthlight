@@ -1,5 +1,12 @@
 import { TOWNS, mapLanes } from "../engine/content.js";
-import { command, hasFutureDawn } from "../engine/campaign.js";
+import {
+  MEND,
+  TIPS,
+  WISP_GLOW,
+  command,
+  hasFutureDawn,
+  mendWanted,
+} from "../engine/campaign.js";
 
 /** The road with the most attackers on it, or null on an empty map. */
 function busiest(r) {
@@ -115,4 +122,47 @@ export function pauseForLesson(state) {
         ? "burst"
         : null;
   return id ? command(state, { type: "lesson", id }) : state;
+}
+
+/** Stop once for each night action, the first time it would help. */
+export function pauseForTip(state) {
+  const r = state.round;
+  if (state.tip && !r?.paused) return command(state, { type: "tip", id: null });
+  if (
+    !r ||
+    r.phase !== "night" ||
+    r.paused ||
+    r.town === "first" ||
+    r.scenario ||
+    r.rules < 5 ||
+    !state.settings.guide ||
+    state.tips.length === Object.keys(TIPS).length
+  )
+    return state;
+  const id = Object.keys(TIPS).find(
+    (tip) => !state.tips.includes(tip) && TIPS[tip](r),
+  );
+  return id
+    ? command(command(state, { type: "tip", id }), { type: "pause" })
+    : state;
+}
+export function tipFor(state) {
+  const r = state.round;
+  if (!state.tip || !r?.paused || r.phase !== "night") return null;
+  return {
+    fetch: {
+      title: "Something was left behind",
+      text: `Now and then an enemy drops a wisp. Press the light on the road and the Warden fetches it for ${WISP_GLOW} Glow, then goes back to the same post. It fades if nobody comes.`,
+    },
+    mend: {
+      title: "Glow is still good at night",
+      text: `The ✚ button mends every building on its road by ${MEND} health, with Glow you kept back at dusk. Each time tonight costs a little more.`,
+      press: { mend: mendWanted(r) },
+    },
+    beckon: {
+      title: "A quiet stretch",
+      text: "If you would rather not wait, ≫ Call next brings the next group now. Every 4 seconds skipped pays 1 Glow at dawn.",
+      press: { beckon: true },
+    },
+  }[state.tip];
 }

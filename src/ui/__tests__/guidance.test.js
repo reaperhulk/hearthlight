@@ -9,6 +9,8 @@ import {
 import {
   introduction,
   pauseForLesson,
+  pauseForTip,
+  tipFor,
   defeatExplanation,
 } from "../guidance.js";
 import { finishCampaign } from "../../../scripts/campaign-balance.js";
@@ -94,5 +96,52 @@ it("keeps input diagnostics local and optional, including rejected purchases", (
   expect(s.playtestLog.at(-1)).toMatchObject({
     type: "collect",
     accepted: true,
+  });
+});
+
+describe("tips for the night", () => {
+  const night = () => {
+    let s = startGame({ ...freshGame(), wins: { first: 1 } }, "meadow", 7);
+    for (const slot of s.round.slots.filter((x) => x.index === 1))
+      s = command(s, { type: "build", building: "tower", slot: slot.id });
+    s = command(s, { type: "start" });
+    return structuredClone(s);
+  };
+  it("stops once for a wisp, and leaves the vigil replayable", () => {
+    let s = pauseForTip(night());
+    expect(s.tip).toBeNull();
+    for (let i = 0; i < 3000 && !s.tip && s.round.phase === "night"; i++)
+      s = pauseForTip(advance(s, 0.1));
+    expect(s.round.paused).toBe(true);
+    expect(tipFor(s).text.length).toBeGreaterThan(40);
+    expect(replayRound(s.round).round).toEqual(s.round);
+    const [seen] = s.tips;
+    s = pauseForTip(command(s, { type: "pause" }));
+    expect(s.tip).toBeNull();
+    for (let i = 0; i < 600 && s.round.phase === "night"; i++) {
+      s = pauseForTip(advance(s, 0.1));
+      expect(s.tip).not.toBe(seen);
+      if (s.round.paused) s = command(s, { type: "pause" });
+    }
+  });
+  it("points at the road that needs mending", () => {
+    const s = night();
+    s.round.glow = 50;
+    const slot = s.round.slots.find((x) => x.building);
+    slot.building.hp = 3;
+    s.round.enemies = [{ lane: slot.lane, progress: 0.1 }];
+    s.round.wisps = [];
+    const told = pauseForTip(s);
+    expect(told.tip).toBe("mend");
+    expect(tipFor(told).press).toEqual({ mend: slot.lane });
+  });
+  it("says nothing in the first town, or with the guide off", () => {
+    const s = night();
+    s.round.wisps = [{ id: "w", x: 0.5, y: 0.5, ttl: 9 }];
+    expect(pauseForTip(s).tip).toBe("fetch");
+    const quiet = { ...s, settings: { ...s.settings, guide: false } };
+    expect(pauseForTip(quiet)).toBe(quiet);
+    const first = { ...s, round: { ...s.round, town: "first" } };
+    expect(pauseForTip(first)).toBe(first);
   });
 });

@@ -106,6 +106,29 @@ const legacyFor = (round) =>
 export const STEP = 0.05;
 export const REPAIR_COST = 8;
 export const ACTIVE = ["day", "night"];
+// Night actions that are explained once, when each first matters. Every one is
+// named for the command that answers it.
+export const TIPS = {
+  fetch: (r) => r.wisps?.length > 0 && !r.warden.errand,
+  mend: (r) => mendWanted(r) !== null,
+  beckon: (r) =>
+    r.night >= 2 &&
+    r.enemies.length <= 2 &&
+    r.enemies.every((e) => e.progress < 0.7) &&
+    beckonSkip(r) >= 4,
+};
+/** The road whose worst building is under half health, if it can be mended. */
+export function mendWanted(r) {
+  if (r.glow < mendCost(r)) return null;
+  const hurt = mapLanes(r.town).filter(
+    ({ id }) =>
+      r.enemies.some((e) => e.lane === id) &&
+      mendable(r, id).some(
+        ({ building }) => building.hp < maxHp(building, r) / 2,
+      ),
+  );
+  return hurt[0]?.id ?? null;
+}
 const known = (table, key) =>
   typeof key === "string" && Object.hasOwn(table, key);
 const copy = (value) => JSON.parse(JSON.stringify(value));
@@ -190,6 +213,9 @@ export function freshGame() {
     history: [],
     legacy: null,
     round: null,
+    // Night actions already explained, and the one being explained now.
+    tips: [],
+    tip: null,
     playtestLog: [],
     lastPlaytestRound: null,
     road: null,
@@ -344,6 +370,12 @@ export function migrateGame(saved) {
   ])
     if (typeof saved.settings?.[key] === "boolean")
       state.settings[key] = saved.settings[key];
+  // Anyone who saved three towns before there were tips has found these.
+  state.tips = Array.isArray(saved.tips)
+    ? [...new Set(saved.tips.filter((id) => known(TIPS, id)))]
+    : Object.values(state.wins).filter(Boolean).length >= 3
+      ? Object.keys(TIPS)
+      : [];
   state.settings.speed = [0.5, 1, 2, 3].includes(saved.settings?.speed)
     ? saved.settings.speed
     : 1;
@@ -1283,6 +1315,18 @@ function applyCommand(state, action) {
     if (state.round || state.shelfSize >= 2 || state.embers < SHELF_COST)
       return state;
     return { ...state, embers: state.embers - SHELF_COST, shelfSize: 2 };
+  }
+  if (action.type === "tip") {
+    if (
+      action.id &&
+      (!known(TIPS, action.id) || state.tips.includes(action.id))
+    )
+      return state;
+    return {
+      ...state,
+      tip: action.id || null,
+      tips: action.id ? [...state.tips, action.id] : state.tips,
+    };
   }
   if (action.type === "setting") {
     if (!known(state.settings, action.key)) return state;

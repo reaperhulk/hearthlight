@@ -39,7 +39,13 @@ import {
   buildCost,
 } from "../engine/content.js";
 import { LEGS, nightsOf, seasonOf } from "../engine/road.js";
-import { introduction, defeatExplanation, pauseForLesson } from "./guidance.js";
+import {
+  introduction,
+  defeatExplanation,
+  pauseForLesson,
+  pauseForTip,
+  tipFor,
+} from "./guidance.js";
 import { VillageMap } from "./VillageMap.jsx";
 import { Settings } from "./Settings.jsx";
 import { Planning } from "./Planning.jsx";
@@ -164,7 +170,8 @@ export function Village() {
               s.round.stats.bursts === 0 &&
               s.round.lessons?.includes("burst")));
         const next = command(s, action, wallTime);
-        return resumeLesson && next !== s
+        const answered = s.round?.paused && s.tip === action.type;
+        return (resumeLesson || answered) && next !== s
           ? command(next, { type: "pause" })
           : next;
       });
@@ -205,7 +212,7 @@ export function Village() {
           const elapsed = Math.floor(pending / 0.1) * 0.1;
           pending -= elapsed;
           setState((s) =>
-            pauseForLesson(advance(s, elapsed * s.settings.speed)),
+            pauseForTip(pauseForLesson(advance(s, elapsed * s.settings.speed))),
           );
         }
       } else pending = 0;
@@ -441,6 +448,7 @@ export function Village() {
   const selectedSlot = r?.slots.find((s) => s.id === selected),
     b = selectedSlot?.building;
   const lesson = r && state.settings.guide ? introduction(r) : null;
+  const tip = r && !lesson ? tipFor(state) : null;
   const watchToBeat = r?.endless ? longestWatch(state, r.town) : 0;
   const over = r && !["day", "night"].includes(r.phase);
   const defeat = r?.phase === "lost" ? defeatExplanation(r) : null;
@@ -712,7 +720,7 @@ export function Village() {
                       ))}
                     </div>
                     <button
-                      className="beckon"
+                      className={`beckon ${tip?.press?.beckon ? "recommended" : ""}`}
                       disabled={!beckonSkip(r)}
                       onClick={() => act({ type: "beckon" })}
                       aria-label="Call the next group now"
@@ -847,6 +855,18 @@ export function Village() {
                   />
                 ) : (
                   <>
+                    {tip && (
+                      <div className="guide tip" role="status">
+                        <span className="guide-star">✧</span>
+                        <div>
+                          <strong>{tip.title}</strong>
+                          <p>{tip.text}</p>
+                          <button onClick={() => act({ type: "pause" })}>
+                            Go on
+                          </button>
+                        </div>
+                      </div>
+                    )}
                     {lesson && (
                       <div className="guide">
                         <span className="guide-star">✧</span>
@@ -896,7 +916,7 @@ export function Village() {
                         r={r}
                         act={act}
                         onRoad={onRoad}
-                        press={lesson?.press}
+                        press={lesson?.press || tip?.press}
                       />
                     )}
                     {r.blessings.length > 0 && (

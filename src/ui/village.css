@@ -4008,3 +4008,15 @@ kbd {
   color: #cfe8bf;
   font-weight: 500;
 }
+
+.guide.tip {
+  margin-bottom: 10px;
+}
+.guide.tip button {
+  margin-top: 8px;
+  min-height: 40px;
+  padding: 6px 16px;
+}
+.guide.tip > div {
+  padding-right: 0;
+}
