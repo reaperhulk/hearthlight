@@ -105,6 +105,13 @@ export function createEffects() {
           shake = Math.max(shake, 0.35);
         }
         break;
+      case "fallback":
+        burst(p.x, p.y, n(10), ["#d8c7a0", "#c98260"], {
+          speed: 60,
+          life: 0.5,
+        });
+        label(p.x, p.y - 30, "Falls back", "#ffd9b0", 12);
+        break;
       case "fall":
         burst(p.x, p.y, n(26), ["#a98c66", "#6b553d", "#d8c7a0", "#8a8375"], {
           speed: 95,

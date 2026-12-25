@@ -713,6 +713,7 @@ export const HEAD = {
 
 // The Warden: a small hooded keeper whose staff carries the village's flame.
 // Cloak, highlight, hood and belt for each rank earned during a vigil.
+export const WATCH = 5;
 const CLOAKS = [
   ["#3f9284", "#79c9b5", "#4aa392", "#e2b765"],
   ["#2f7f95", "#74c3d6", "#3c93aa", "#f3cf80"],
@@ -720,6 +721,9 @@ const CLOAKS = [
   ["#d9b45e", "#fff0bd", "#e8c878", "#ffffff"],
   // The two old wardens wear what the road has left them.
   ["#7d6a58", "#b39d83", "#8f7b66", "#d8c9a3"],
+  // Watchfolk from the lodge, in wool caps.
+  ["#8a4f3d", "#c98260", "#c6574a", "#e8c98a"],
+  ["#4d6b45", "#8aab6d", "#c99a45", "#efe0b0"],
 ];
 export function paintWarden(
   ctx,
@@ -746,6 +750,10 @@ function drawWarden(ctx, pose, strike, rank) {
   ellipse(ctx, 0, 15, 12, 4, "#050a1066");
   ctx.save();
   ctx.translate(0, -lift);
+  if (rank >= WATCH) {
+    ctx.translate(0, 2);
+    ctx.scale(0.86, 0.86);
+  }
   line(
     ctx,
     [
@@ -844,6 +852,22 @@ function drawWarden(ctx, pose, strike, rank) {
     "#a17a4c",
     2.6,
   );
+  if (rank >= WATCH) {
+    path(
+      ctx,
+      [
+        [-4, -22],
+        [4, -22],
+        [0, -34],
+      ],
+      "#dfe9e6",
+      INK,
+      1.4,
+    );
+    circle(ctx, 0, -1, 2.6, "#f0c99a");
+    ctx.restore();
+    return;
+  }
   circle(ctx, 0, -27, 11, "#ffe6a22e");
   path(
     ctx,

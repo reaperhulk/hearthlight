@@ -22,6 +22,7 @@ import {
   mapLanes,
   VISITORS,
   buildable,
+  newcomer,
   buildCost,
 } from "../engine/content.js";
 import { BuildingIcon } from "./BuildingIcon.jsx";
@@ -43,6 +44,7 @@ export function Planning({
   act,
   onSlot,
   book = null,
+  fresh = false,
 }) {
   const dawns = r.scenario
     ? 0
@@ -104,6 +106,15 @@ export function Planning({
           ))}
           <small>They leave at dusk if you say nothing.</small>
         </section>
+      )}
+      {book && r.night === 1 && fresh && newcomer(r.town) && (
+        <div className="stranger newcomer" role="note">
+          <BuildingIcon type={newcomer(r.town)} />
+          <p>
+            <strong>New here: {BUILDINGS[newcomer(r.town)].name}.</strong>{" "}
+            {BUILDINGS[newcomer(r.town)].description}
+          </p>
+        </div>
       )}
       {strangers.map((type) => (
         <div className="stranger" key={type} role="note">

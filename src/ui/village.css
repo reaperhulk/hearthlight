@@ -3171,3 +3171,12 @@ kbd {
     font-size: 13px;
   }
 }
+.stranger.newcomer {
+  border-left-color: #e2b765;
+  background: #3a3420a6;
+}
+.newcomer .building-icon {
+  width: 56px;
+  height: 56px;
+  flex: none;
+}

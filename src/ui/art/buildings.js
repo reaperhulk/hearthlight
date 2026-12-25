@@ -793,6 +793,177 @@ function bell(ctx, branch) {
   circle(ctx, 0, y + 9 * s, 2.6 * s, "#6b4b2a");
 }
 
+// A low log hall with its arms by the door. Spears stand in a rack; carpenters
+// keep a sawhorse.
+function lodge(ctx, branch) {
+  blob(
+    ctx,
+    [
+      [-29, 21],
+      [-29, 1],
+      [29, 1],
+      [29, 21],
+    ],
+    "#7c5a3c",
+    INK,
+    1.9,
+  );
+  for (const y of [6, 11, 16])
+    line(
+      ctx,
+      [
+        [-28, y],
+        [28, y],
+      ],
+      "#54391f80",
+      1.4,
+    );
+  for (const x of [-29, 29])
+    for (const y of [4, 9, 14, 19]) circle(ctx, x, y, 2.6, "#c49a68", INK);
+  path(
+    ctx,
+    [
+      [-36, 3],
+      [-21, -23],
+      [21, -23],
+      [36, 3],
+    ],
+    "#8c4a3b",
+    INK,
+    2,
+  );
+  path(
+    ctx,
+    [
+      [-31, 1],
+      [-19, -20],
+      [2, -20],
+      [-6, 1],
+    ],
+    "#b76a50",
+  );
+  for (const y of [-14, -6])
+    line(
+      ctx,
+      [
+        [-22 + (y + 14) * -0.6, y],
+        [22 + (y + 14) * 0.6, y],
+      ],
+      "#5d2c2470",
+      1.3,
+    );
+  // A lit doorway, and a shield above it.
+  path(
+    ctx,
+    [
+      [-7, 21],
+      [-7, 8],
+      [0, 3],
+      [7, 8],
+      [7, 21],
+    ],
+    "#ffd487",
+    INK,
+    1.6,
+  );
+  circle(ctx, 0, -8, 8, INK);
+  circle(ctx, 0, -8, 6.6, "#4f8f8a");
+  line(
+    ctx,
+    [
+      [0, -14],
+      [0, -2],
+    ],
+    "#f2dba0",
+    2,
+  );
+  line(
+    ctx,
+    [
+      [-6, -8],
+      [6, -8],
+    ],
+    "#f2dba0",
+    2,
+  );
+  line(
+    ctx,
+    [
+      [22, -20],
+      [22, -45],
+    ],
+    INK,
+    3,
+  );
+  path(
+    ctx,
+    [
+      [22, -45],
+      [38, -40],
+      [22, -34],
+    ],
+    "#e2b765",
+    INK,
+    1.4,
+  );
+  if (branch === "spears")
+    for (const x of [-24, -19, -14]) {
+      line(
+        ctx,
+        [
+          [x, 22],
+          [x + 4, -8],
+        ],
+        INK,
+        3.6,
+      );
+      line(
+        ctx,
+        [
+          [x, 22],
+          [x + 4, -8],
+        ],
+        "#b18a5a",
+        2,
+      );
+      path(
+        ctx,
+        [
+          [x + 1.4, -7],
+          [x + 7, -7],
+          [x + 5, -17],
+        ],
+        "#dbe6e4",
+        INK,
+        1.2,
+      );
+    }
+  if (branch === "carpenters") {
+    for (const d of [-1, 1])
+      line(
+        ctx,
+        [
+          [-18 + d * 7, 24],
+          [-18 + d * 4, 13],
+        ],
+        "#6b4a2c",
+        2.6,
+      );
+    blob(
+      ctx,
+      [
+        [-31, 14],
+        [-31, 9],
+        [-6, 9],
+        [-6, 14],
+      ],
+      "#d9b381",
+      INK,
+      1.5,
+    );
+  }
+}
+
 // Finished buildings are stamped from cached sprites when the town repaints.
 const stamps = new Map();
 function stampBuilding(ctx, type, x, y, branch) {
@@ -812,7 +983,7 @@ export function drawBuilding(ctx, type, x, y, scale = 1, branch = null) {
   ctx.translate(x, y);
   ctx.scale(scale, scale);
   ellipse(ctx, 4, 18, type === "lantern" ? 15 : 30, 8, "#0f1f1a66");
-  ({ farm, wall, tower, lantern, bell })[type](ctx, branch);
+  ({ farm, wall, tower, lantern, bell, lodge })[type](ctx, branch);
   ctx.restore();
 }
 

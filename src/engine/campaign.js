@@ -85,12 +85,34 @@ const known = (table, key) =>
 const copy = (value) => JSON.parse(JSON.stringify(value));
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 const finite = (n, fallback = 0) => (Number.isFinite(n) ? n : fallback);
+function validWatch(building) {
+  return (
+    building.type === "lodge" &&
+    Array.isArray(building.watch) &&
+    building.watch.length <= 2 &&
+    building.watch.every(
+      (one) =>
+        one &&
+        ["x", "y", "hp", "rest", "cooldown"].every((key) =>
+          Number.isFinite(one[key]),
+        ) &&
+        (one.foe === null || typeof one.foe === "string"),
+    )
+  );
+}
 function forkRound(r) {
   return {
     ...r,
     slots: r.slots.map((s) => ({
       ...s,
-      building: s.building ? { ...s.building } : null,
+      building: s.building
+        ? {
+            ...s.building,
+            ...(s.building.watch && {
+              watch: s.building.watch.map((one) => ({ ...one })),
+            }),
+          }
+        : null,
     })),
     enemies: r.enemies.map((e) => ({ ...e })),
     projectiles: r.projectiles.map((p) => ({ ...p })),
@@ -440,6 +462,7 @@ function validRound(r) {
                 s.building.craft >= 0 &&
                 s.building.craft <= CRAFT.levels)) &&
             (!s.building.aim || known(AIMS, s.building.aim)) &&
+            (s.building.watch === undefined || validWatch(s.building)) &&
             (!s.building.branch ||
               known(BUILDINGS[s.building.type].branches, s.building.branch)))),
     )
@@ -783,6 +806,7 @@ export function dawnIncome(r) {
 export function buildingRange(b, r, site = null) {
   const sky = r ? weather(r) : {};
   if (b.type === "bell") return BUILDINGS.bell.range * (sky.peal || 1);
+  if (b.type === "lodge") return BUILDINGS.lodge.range;
   if (b.type === "lantern")
     return (
       (b.branch === "reach" ? 0.33 : BUILDINGS.lantern.range) *
@@ -1167,6 +1191,14 @@ function applyCommand(state, action) {
       r.nightStart = { ...r.stats };
       r.slots.forEach((s) => {
         if (s.building) s.building.cooldown = 0;
+        if (s.building?.type === "lodge")
+          s.building.watch = [0, 1].map((i) => ({
+            ...watchPost(r, s, i),
+            hp: watchHp(s.building),
+            rest: 0,
+            cooldown: 0,
+            foe: null,
+          }));
       });
       event(r, "dusk");
       tale(
@@ -1631,6 +1663,7 @@ function simulate(r) {
     }
     r.tonight.twins = twins;
   }
+  const held = keepWatch(r, positions, hurt);
   const born = [];
   for (const enemy of r.enemies) {
     if (enemy.hp <= 0) continue;
@@ -1704,8 +1737,11 @@ function simulate(r) {
       }
     }
     if (enemy.progress >= 1) surface(enemy);
+    const keeper = held.get(enemy.id);
     let target = null;
-    if (enemy.raid) {
+    if (keeper) {
+      // Whoever is held fights the one holding them.
+    } else if (enemy.raid) {
       const site = r.slots.find((s) => s.id === enemy.raid);
       const length = Math.max(
         0.01,
@@ -1809,7 +1845,21 @@ function simulate(r) {
     if (enemy.windup > 1e-8) continue;
     enemy.windup = interval;
     enemy.warned = false;
-    if (target) {
+    if (keeper) {
+      if (keeper.hp <= 0) continue;
+      keeper.hp -= damage;
+      event(r, "bite", {
+        x: keeper.x,
+        y: keeper.y,
+        damage,
+        material: "watch",
+        lane: enemy.lane,
+      });
+      if (keeper.hp <= 0) {
+        keeper.rest = WATCH_REST;
+        event(r, "fallback", { x: keeper.x, y: keeper.y, lane: enemy.lane });
+      }
+    } else if (target) {
       target.building.hp -= damage;
       event(r, "bite", {
         x: target.x,
@@ -1960,6 +2010,82 @@ function simulate(r) {
 // Past its story, an endless watch meets strays on any tier.
 function stirring(r) {
   return Math.max(r.tier, r.night > TOWNS[r.town].nights ? 1 : 0);
+}
+// Watchfolk wait on the road beside their lodge, one on each side of it.
+export const WATCH_REST = 10;
+export function watchHp(building) {
+  return 18 + CRAFT.lodge.hp * (building.craft || 0);
+}
+function watchPost(r, slot, i) {
+  return enemyPosition(r, {
+    lane: slot.lane,
+    progress: Math.min(1, slot.progress + 0.02 + i * 0.045),
+  });
+}
+// Returns who is held, so that an enemy stops for the one in front of it.
+function keepWatch(r, positions, hurt) {
+  const held = new Map();
+  for (const slot of r.slots) {
+    const b = slot.building;
+    if (!b?.watch) continue;
+    const range = buildingRange(b, r);
+    b.watch.forEach((one, i) => {
+      const home = watchPost(r, slot, i);
+      one.cooldown = Math.max(0, one.cooldown - STEP);
+      if (one.rest > 0) {
+        one.foe = null;
+        one.rest = Math.max(0, one.rest - STEP);
+        if (one.rest === 0) Object.assign(one, home, { hp: watchHp(b) });
+        return;
+      }
+      const open = (e) =>
+        e &&
+        e.hp > 0 &&
+        e.lane === slot.lane &&
+        e.type !== "moth" &&
+        !e.raid &&
+        !(e.dive > 0) &&
+        !held.has(e.id) &&
+        distance(slot, positions.get(e.id)) <= range;
+      let foe = r.enemies.find((e) => e.id === one.foe);
+      if (!open(foe))
+        foe = r.enemies.filter(open).sort((x, y) => y.progress - x.progress)[0];
+      one.foe = foe?.id ?? null;
+      const goal = foe ? positions.get(foe.id) : home;
+      const gap = distance(one, goal),
+        reach = foe ? 0.032 : 0;
+      if (gap > reach) {
+        const f = Math.min(1, (0.13 * STEP) / gap, (gap - reach) / gap);
+        one.x += (goal.x - one.x) * f;
+        one.y += (goal.y - one.y) * f;
+      }
+      if (foe && distance(one, goal) <= reach + 1e-6) {
+        held.set(foe.id, one);
+        if (one.cooldown < 1e-8) {
+          hurt(foe, b.branch === "spears" ? 7 : 3, "watch", {
+            x: one.x,
+            y: one.y,
+          });
+          one.cooldown = 1;
+        }
+      } else if (!foe && b.branch === "carpenters") {
+        const worn = r.slots
+          .filter(
+            (s) =>
+              s.lane === slot.lane &&
+              s.building &&
+              s.building.hp < maxHp(s.building, r),
+          )
+          .sort((x, y) => x.building.hp - y.building.hp)[0];
+        if (worn)
+          worn.building.hp = Math.min(
+            maxHp(worn.building, r),
+            worn.building.hp + 2 * STEP,
+          );
+      }
+    });
+  }
+  return held;
 }
 function toll(r, slot, positions, hurt) {
   const b = slot.building;

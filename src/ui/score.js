@@ -673,8 +673,14 @@ export function soundEvent(event) {
     case "banish":
       note(88, 0.22, 0.035, "effects", "sine");
       break;
+    case "fallback":
+      percussion(0.12, 700, 0.45);
+      [62, 57].forEach((n, i) =>
+        note(n, 0.18, 0.05, "effects", "lute", ctx.currentTime + i * 0.11),
+      );
+      break;
     case "bite":
-      percussion(0.1, event.material === "tower" ? 1700 : 330, 0.5);
+      percussion(0.1, { tower: 1700, watch: 2300 }[event.material] || 330, 0.5);
       note(35 + detune, 0.13, 0.055, "effects");
       break;
     case "burst":

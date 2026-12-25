@@ -31,6 +31,10 @@
 - [x] Layouts for the sizes phones and tablets really have: 390×664 with the
       browser's bars showing, a phone on its side, and an upright tablet. The
       browser gate checks every plot and control at each.
+- [x] The Watch lodge, a sixth building from the Sunken Crossing on: two
+      watchfolk hold one enemy each and come back when beaten. Swapped into a
+      scripted defense it does about as well as a tower, with fewer buildings
+      lost.
 - [x] An ending: the beacons light one by one when the sixth town is saved,
       and can be watched again from the title.
 - [x] Crowded battles draw for about a third less main-thread time. Poses are cropped,

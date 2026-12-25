@@ -10,6 +10,8 @@ import {
   buildingRange,
   enemyPosition,
   twinsPost,
+  watchHp,
+  WATCH_REST,
   wardenReach,
 } from "../engine/campaign.js";
 import {
@@ -27,6 +29,7 @@ import {
 import { MILL, paintSails } from "./art/buildings.js";
 import {
   HEAD,
+  WATCH,
   beginFrame,
   paintCreature,
   paintWarden,
@@ -642,6 +645,57 @@ export function paintLiving(
         strike: swing,
         rank: 4,
       });
+  }
+  for (const slot of r.slots) {
+    if (slot.building?.type !== "lodge") continue;
+    const door = pt(slot);
+    const before = previous?.slots.find((s) => s.id === slot.id)?.building
+      ?.watch;
+    for (const i of [0, 1]) {
+      const one = night && slot.building.watch?.[i];
+      if (!one || one.rest > 0) {
+        // By the door: waiting for dusk, or getting their breath back.
+        const x = door.x + (i ? 24 : -24),
+          y = door.y + 16;
+        paintWarden(ctx, x, y, clock + i, {
+          left: !i,
+          moving: false,
+          rank: WATCH + i,
+        });
+        if (one) {
+          ring(ctx, x, y - 34, 6, "#0c1a1cb0", 4);
+          ring(
+            ctx,
+            x,
+            y - 34,
+            6,
+            "#ffd58a",
+            2.6,
+            -Math.PI / 2,
+            -Math.PI / 2 + TAU * (1 - one.rest / WATCH_REST),
+          );
+        }
+        continue;
+      }
+      const was = before?.[i]?.rest === 0 ? before[i] : one;
+      const x = (was.x + (one.x - was.x) * mix) * SIZE,
+        y = (was.y + (one.y - was.y) * mix) * SIZE;
+      const foe = one.foe && r.enemies.find((e) => e.id === one.foe);
+      const at = foe && pt(enemyPosition(r, foe));
+      paintWarden(ctx, x, y, clock + i, {
+        left: at ? at.x < x : !i,
+        moving: Math.hypot(one.x - was.x, one.y - was.y) > 1e-4,
+        strike: foe ? Math.max(0, (one.cooldown - 0.75) * 4) : 0,
+        rank: WATCH + i,
+      });
+      const full = watchHp(slot.building);
+      if (one.hp < full) {
+        ctx.fillStyle = "#0c1a1ccc";
+        ctx.fillRect(x - 11, y - 34, 22, 4);
+        ctx.fillStyle = "#a9d98f";
+        ctx.fillRect(x - 10, y - 33, (20 * Math.max(0, one.hp)) / full, 2);
+      }
+    }
   }
   for (const e of r.events) {
     const age = effectTimes

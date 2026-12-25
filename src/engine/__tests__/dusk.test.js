@@ -5,6 +5,7 @@ import {
   blessingOffers,
   buildingRange,
   CALL,
+  WATCH_REST,
   command,
   freshGame,
   maxHp,
@@ -191,6 +192,50 @@ describe("the bell tower", () => {
     s.round.slots[0].building.hp = 20;
     s = run(s, 14);
     expect(s.round.slots[0].building.hp).toBeGreaterThan(20);
+  });
+});
+
+describe("the watch lodge", () => {
+  const lodge = (type, branch = null) => {
+    const s = encounter(type, [["0-1", "lodge", branch]], "marsh");
+    return s;
+  };
+  it("holds an enemy on the road, and a beaten keeper comes back", () => {
+    let s = run(lodge("brute"), 1);
+    const watch = () =>
+      s.round.slots.find((x) => x.id === "0-1").building.watch;
+    for (let i = 0; i < 600 && watch().every((w) => !w.rest); i++)
+      s = advance(s, 0.05);
+    expect(types(s)).toContain("fallback");
+    const stopped = s.round.enemies[0].progress;
+    expect(stopped).toBeLessThan(1);
+    expect(s.round.heart).toBe(100);
+    s = run(s, WATCH_REST + 0.2);
+    expect(watch().filter((w) => w.rest > 0).length).toBeLessThan(2);
+  });
+  it("lets moths by, and leaves early towns alone", () => {
+    const s = run(lodge("moth"), 6);
+    expect(
+      s.round.slots
+        .find((x) => x.id === "0-1")
+        .building.watch.every((w) => w.foe === null),
+    ).toBe(true);
+    const offers = (town) =>
+      command(
+        { ...startGame(veteran(), town, 3) },
+        { type: "build", slot: "0-1", building: "lodge" },
+      ).round.slots.find((x) => x.id === "0-1").building?.type;
+    expect(offers("meadow")).toBeUndefined();
+    expect(offers("marsh")).toBe("lodge");
+  });
+  it("survives a save in the middle of a fight", () => {
+    const s = run(lodge("shade", "spears"), 5);
+    const back = migrateGame(JSON.parse(JSON.stringify(s)));
+    expect(back.round.slots).toEqual(s.round.slots);
+    back.round.slots.find((x) => x.id === "0-1").building.watch[0].hp = "x";
+    expect(migrateGame(JSON.parse(JSON.stringify(back))).round?.phase).not.toBe(
+      "night",
+    );
   });
 });
 

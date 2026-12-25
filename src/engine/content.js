@@ -117,6 +117,30 @@ export const BUILDINGS = {
   },
 };
 
+BUILDINGS.lodge = {
+  name: "Watch lodge",
+  cost: 24,
+  hp: 28,
+  range: 0.17,
+  color: "#c98a5e",
+  icon: "⚑",
+  description:
+    "Two watchfolk step onto the road and hold one enemy each, striking for 3. A beaten one goes home and is back in 10 seconds. They cannot reach moths.",
+  branches: {
+    spears: {
+      name: "Boar spears",
+      cost: 22,
+      detail: "Watchfolk strike for 7.",
+    },
+    carpenters: {
+      name: "Carpenters",
+      cost: 20,
+      detail:
+        "With nobody to fight, each mends the most damaged building on this road by 2 a second.",
+    },
+  },
+};
+
 export const ENEMIES = {
   king: {
     name: "Antlered king",
@@ -933,6 +957,7 @@ export const CRAFT = {
     detail: "The Warden hits for 1.5 more in its light.",
   },
   bell: { haste: 0.7, detail: "Tolls 0.7 seconds sooner." },
+  lodge: { hp: 6, detail: "Watchfolk have 6 more health." },
 };
 // Whom a watchtower shoots when several enemies are in range.
 export const AIMS = {
@@ -941,9 +966,17 @@ export const AIMS = {
   weak: { name: "Weakest", detail: "Whoever is nearest to breaking." },
 };
 // The first town teaches four buildings; vigils from older rules had only those.
+// Towns that come before a building is known.
+const LATER = { bell: ["first"], lodge: ["first", "meadow"] };
+// The building a town is the first to know, if there is one.
+export function newcomer(town) {
+  return Object.keys(LATER).find(
+    (id) => LATER[id].at(-1) === TOWNS[town].requires,
+  );
+}
 export function buildable(r) {
-  return Object.keys(BUILDINGS).filter(
-    (id) => id !== "bell" || (r.rules >= 5 && r.town !== "first"),
+  return Object.keys(BUILDINGS).filter((id) =>
+    r.rules >= 5 ? !(LATER[id] || []).includes(r.town) : !(id in LATER),
   );
 }
 export function buildCost(type, kit, rules = 5) {

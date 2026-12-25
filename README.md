@@ -8,7 +8,8 @@ beacon before the dark takes the Hearth.
 ## The new loop
 
 - **Plan without a clock.** Spend a dawn budget on farms, walls, watchtowers,
-  lanterns and bell towers. Inspect ranges and health, repair, move, salvage, or undo
+  lanterns, bell towers and watch lodges, whose two watchfolk hold enemies on
+  the road. Inspect ranges and health, repair, move, salvage, or undo
   the last change. The forecast shows the actual approaching wave.
 - **Hold physical roads.** Walls block the road; ordinary attackers pass towers
   and lanterns. Skitters leave the road to raid farms. Only visible attackers
@@ -51,7 +52,7 @@ silhouettes, building upgrades, attack cues, and a growing beacon. An
 original procedural score changes between day, night, and danger, with
 separate music, effects, and ambience controls.
 
-Keyboard: **1–5** select a building, **Tab / Enter** choose a plot,
+Keyboard: **1–6** select a building, **Tab / Enter** choose a plot,
 **D** starts night. During combat, **1–4** guard roads and **Shift+1–4** flare
 those roads. **Q W E R** mend them and **N** calls the next group early. **Space** pauses outside focused controls; focused buttons retain
 their normal keyboard behavior. **Escape** clears selection or
