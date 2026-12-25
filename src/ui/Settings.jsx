@@ -105,6 +105,25 @@ export function Settings({ state, act, onClose, onImport, onWorkshop }) {
             <option value={0}>Essential cues only</option>
           </select>
         </label>
+        <label className="setting-row">
+          Night speed
+          <select
+            aria-label="Night speed setting"
+            value={state.settings.speed}
+            onChange={(e) =>
+              act({
+                type: "setting",
+                key: "speed",
+                value: Number(e.target.value),
+              })
+            }
+          >
+            <option value={0.5}>Half speed</option>
+            <option value={1}>Normal</option>
+            <option value={2}>Double</option>
+            <option value={3}>Triple</option>
+          </select>
+        </label>
         <details>
           <summary>Carry your fire · save and restore</summary>
           <p>
@@ -178,9 +197,10 @@ export function Settings({ state, act, onClose, onImport, onWorkshop }) {
           <button onClick={onWorkshop}>Open encounter workshop</button>
         </details>
         <p className="quiet">
-          Keyboard: 1–4 select a building · Tab and Enter choose a plot · D
+          Keyboard: 1–5 select a building · Tab and Enter choose a plot · D
           starts night · During battle, 1–4 send the Warden and Shift+1–4 flare
-          a road. Space pauses outside buttons · Escape clears selection.
+          a road. N calls the next group early. Space pauses outside buttons ·
+          Escape clears selection.
         </p>
       </section>
     </div>

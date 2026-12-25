@@ -587,6 +587,10 @@ export function soundEvent(event) {
       note(57, 1.6, 0.11, "effects", "bell");
       note(64, 1.2, 0.05, "effects", "bell");
       break;
+    case "beckon":
+      note(62, 0.5, 0.06, "effects", "cello");
+      note(69, 0.7, 0.06, "effects", "cello", ctx.currentTime + 0.16);
+      break;
     case "call":
       note(70, 0.7, 0.06, "effects", "flute");
       note(75, 0.7, 0.05, "effects", "flute", ctx.currentTime + 0.22);

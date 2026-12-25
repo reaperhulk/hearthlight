@@ -1,0 +1,127 @@
+import { TOWNS } from "./content.js";
+
+// Things worth trying once. Each is judged from a finished vigil alone.
+const built = (r, type) =>
+  r.commands.filter((c) => c.type === "build" && (!type || c.building === type))
+    .length;
+const proper = (r) => r.phase === "won" && r.town !== "first";
+export const DEEDS = {
+  saved: {
+    name: "First smoke",
+    detail: "Save any town.",
+    embers: 3,
+    test: (r) => r.phase === "won",
+  },
+  unbroken: {
+    name: "Not one ember",
+    detail: "Save a town after the first without any Hearth damage.",
+    embers: 4,
+    test: (r) => proper(r) && r.stats.damage === 0,
+  },
+  roofs: {
+    name: "Every roof",
+    detail: "Save a town after the first without losing a building.",
+    embers: 4,
+    test: (r) => proper(r) && r.stats.lost === 0,
+  },
+  steady: {
+    name: "Steady nerves",
+    detail: "Interrupt five heavy strikes in one vigil.",
+    embers: 3,
+    test: (r) => r.stats.interrupts >= 5,
+  },
+  crown: {
+    name: "Antlers on the wall",
+    detail: "Banish the Antlered king.",
+    embers: 3,
+    test: (r) => r.felled?.king > 0,
+  },
+  mother: {
+    name: "Hush now",
+    detail: "Banish the Pale mother.",
+    embers: 5,
+    test: (r) => r.felled?.mother > 0,
+  },
+  callers: {
+    name: "The door is open",
+    detail: "Answer three callers in one vigil.",
+    embers: 3,
+    test: (r) => r.commands.filter((c) => c.type === "visitor").length >= 3,
+  },
+  bells: {
+    name: "Carillon",
+    detail: "Save a town with three bell towers standing.",
+    embers: 4,
+    test: (r) =>
+      r.phase === "won" &&
+      r.slots.filter((s) => s.building?.type === "bell").length >= 3,
+  },
+  impatient: {
+    name: "Come on, then",
+    detail: "Save a town after calling the next group early six times.",
+    embers: 5,
+    test: (r) =>
+      proper(r) && r.commands.filter((c) => c.type === "beckon").length >= 6,
+  },
+  village: {
+    name: "No empty plots",
+    detail: "Save a town after the first with a building on every plot.",
+    embers: 6,
+    test: (r) => proper(r) && r.slots.every((s) => s.building),
+  },
+  dark: {
+    name: "By lamplight",
+    detail: "Win the no-flares challenge in a town after the first.",
+    embers: 6,
+    test: (r) => proper(r) && r.challenge === "no-bursts",
+  },
+  towerless: {
+    name: "Nothing tall",
+    detail: "Save a town after the first without building a watchtower.",
+    embers: 8,
+    test: (r) => proper(r) && built(r, "tower") === 0,
+  },
+  wallless: {
+    name: "Open gates",
+    detail: "Save a town after the first without building a wall.",
+    embers: 8,
+    test: (r) => proper(r) && built(r, "wall") === 0,
+  },
+  few: {
+    name: "A small village",
+    detail: "Save a town after the first with seven buildings or fewer raised.",
+    embers: 8,
+    test: (r) => proper(r) && built(r) <= 7,
+  },
+  resting: {
+    name: "The Warden slept in",
+    detail: "Save a town after the first without giving the Warden an order.",
+    embers: 8,
+    test: (r) => proper(r) && r.stats.orders === 0,
+  },
+  long: {
+    name: "The long watch",
+    detail: "Hold twelve nights of an Endless watch.",
+    embers: 8,
+    test: (r) => r.endless && r.completed >= 12,
+  },
+  ashes: {
+    name: "Warm ashes",
+    detail: "Save a town after the first on “Cold ashes” or darker.",
+    embers: 10,
+    test: (r) => proper(r) && r.tier >= 2,
+  },
+  dawn: {
+    name: "A second dawn",
+    detail: "Save the Last Beacon on “No second dawn”.",
+    embers: 20,
+    test: (r) => r.phase === "won" && r.town === "hollow" && r.tier === 3,
+  },
+};
+export function newDeeds(state, r) {
+  if (!r || r.scenario || !TOWNS[r.town] || ["day", "night"].includes(r.phase))
+    return [];
+  return Object.keys(DEEDS).filter(
+    (id) => !state.deeds?.includes(id) && DEEDS[id].test(r),
+  );
+}

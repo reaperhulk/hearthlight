@@ -1,6 +1,27 @@
+import { Fragment } from "react";
 import { reward } from "../engine/campaign.js";
 import { TIERS, TOWNS } from "../engine/content.js";
-export function Results({ r, defeat, onCollect, onRetry }) {
+import { DEEDS, newDeeds } from "../engine/deeds.js";
+export function Results({ r, state, defeat, onCollect, onRetry, onNext }) {
+  const deeds = newDeeds(state, r);
+  const total =
+    reward(r) + deeds.reduce((sum, id) => sum + DEEDS[id].embers, 0);
+  const won = r.phase === "won";
+  // What this victory opens, if it is the first of its kind.
+  const nextTown =
+    won &&
+    Object.keys(TOWNS).find(
+      (id) => TOWNS[id].requires === r.town && !state.wins[id],
+    );
+  const opened = won
+    ? [
+        nextTown && !state.wins[r.town] && TOWNS[nextTown].name,
+        r.rules >= 5 &&
+          TIERS[r.tier + 1] &&
+          (state.tiers[r.town] || 0) <= r.tier &&
+          `“${TIERS[r.tier + 1].name}” in ${TOWNS[r.town].name}`,
+      ].filter(Boolean)
+    : [];
   return (
     <section className={`panel outcome ${r.phase}`}>
       <span className="outcome-mark">{r.phase === "won" ? "☀" : "✧"}</span>
@@ -13,7 +34,7 @@ export function Results({ r, defeat, onCollect, onRetry }) {
       </h2>
       <p>
         {r.phase === "won"
-          ? "The beacon is whole. Smoke rises from the roofs. Somewhere, someone puts the kettle on."
+          ? TOWNS[r.town].epilogue
           : r.lastLoss || "You banked the fire before the next assault."}
       </p>
       {defeat && (
@@ -59,10 +80,27 @@ export function Results({ r, defeat, onCollect, onRetry }) {
             <strong>× {TIERS[r.tier].bonus}</strong>
           </>
         )}
+        {deeds.map((id) => (
+          <Fragment key={id}>
+            <span className="deed-earned">
+              ★ {DEEDS[id].name}
+              <small>{DEEDS[id].detail}</small>
+            </span>
+            <strong>+{DEEDS[id].embers}</strong>
+          </Fragment>
+        ))}
         <span>Total carried home</span>
-        <strong>{reward(r)} Embers</strong>
+        <strong>{total} Embers</strong>
       </div>
-      <button className="primary" onClick={onCollect}>
+      {opened.length > 0 && (
+        <p className="opened">Now open: {opened.join(" · ")}</p>
+      )}
+      {nextTown && (
+        <button className="primary" onClick={() => onNext(nextTown)}>
+          On to {TOWNS[nextTown].name} →
+        </button>
+      )}
+      <button className={nextTown ? "" : "primary"} onClick={onCollect}>
         Carry the fire home →
       </button>
       <button onClick={onRetry}>Try this same defense again</button>

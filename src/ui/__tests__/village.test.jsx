@@ -111,13 +111,13 @@ describe("the playable interface", () => {
     expect(state.round.phase).toBe("won");
     await mount(state);
     expect(document.body.textContent).toContain("A village saved.");
-    expect(document.body.textContent).toContain("17 Embers");
+    expect(document.body.textContent).toContain("20 Embers");
     await click(button("Carry the fire home"));
-    expect(window.__game.getState().embers).toBe(17);
+    expect(window.__game.getState().embers).toBe(20);
     expect(window.__game.getState().wins.first).toBe(1);
     await click(button("Stone & timber"));
     expect(window.__game.getState().kit).toBe("mason");
-    expect(window.__game.getState().embers).toBe(9);
+    expect(window.__game.getState().embers).toBe(12);
     await click(button("Continue to Briar Hollow"));
     expect(window.__game.getState().round.town).toBe("meadow");
     expect(window.__game.getState().round.kit).toBe("mason");

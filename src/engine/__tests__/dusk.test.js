@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   advance,
+  beckonSkip,
   blessingOffers,
   buildingRange,
   CALL,
@@ -27,6 +28,7 @@ import {
   VISITORS,
   makeWave,
 } from "../content.js";
+import { DEEDS, newDeeds } from "../deeds.js";
 import { finishCampaign } from "../../../scripts/campaign-balance.js";
 import { playTier } from "../../../scripts/tier-reach.js";
 
@@ -218,6 +220,62 @@ describe("tiers, keepsakes and callers", () => {
       expect(
         migrateGame({ ...s, round: { ...s.round, ...bad } }).round,
       ).toBeNull();
+  });
+});
+
+describe("calling the next group", () => {
+  it("brings it forward, pays at dawn, and replays exactly", () => {
+    let s = startGame(veteran(), "meadow", 9);
+    for (const slot of ["0-1", "1-1", "2-1"])
+      s = command(s, { type: "build", slot, building: "tower" });
+    s = command(s, { type: "start" });
+    s = advance(s, 4);
+    const glow = s.round.glow;
+    const at = s.round.wave.filter((e) => !e.spawned).map((e) => e.at);
+    let early = 0;
+    while (s.round.phase === "night") {
+      const skip = beckonSkip(s.round);
+      const next = command(s, { type: "beckon" });
+      if (skip) early += skip;
+      else expect(next).toBe(s);
+      s = next;
+      if (s.round.enemies.length)
+        s = command(s, { type: "rally", lane: s.round.enemies[0].lane });
+      s = advance(s, 0.5);
+    }
+    expect(at.length).toBeGreaterThan(0);
+    expect(early).toBeGreaterThan(4);
+    expect(s.round.glow - glow).toBe(
+      TOWNS.meadow.income + Math.floor(early / 4 + 1e-9),
+    );
+    expect(replayRound(s.round).round).toEqual(s.round);
+  });
+});
+
+describe("deeds and the book", () => {
+  it("records what was banished and pays each deed once", () => {
+    let s = finishCampaign(startGame(veteran(), "meadow", 1));
+    const kills = Object.values(s.round.felled).reduce((a, b) => a + b, 0);
+    expect(kills).toBe(s.round.stats.kills);
+    const deeds = newDeeds(s, s.round);
+    expect(deeds).toContain("saved");
+    expect(deeds).toContain("crown");
+    const earned = reward(s.round);
+    s = command(s, { type: "collect" });
+    expect(s.embers).toBe(
+      earned + deeds.reduce((n, id) => n + DEEDS[id].embers, 0),
+    );
+    expect(s.book.king).toBe(1);
+    expect(migrateGame(JSON.parse(JSON.stringify(s))).deeds).toEqual(s.deeds);
+    const again = finishCampaign(startGame(s, "meadow", 1));
+    expect(newDeeds(again, again.round)).toEqual([]);
+  });
+  it("asks nothing of an unfinished or sandbox vigil", () => {
+    const s = startGame(veteran(), "meadow", 1);
+    expect(newDeeds(s, s.round)).toEqual([]);
+    expect(
+      newDeeds(s, { ...s.round, phase: "won", scenario: { town: "meadow" } }),
+    ).toEqual([]);
   });
 });
 

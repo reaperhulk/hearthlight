@@ -150,7 +150,8 @@ describe("the village campaign", () => {
     state.round.phase = "won";
     state.round.completed = 3;
     state = command(state, { type: "collect" });
-    expect(state.embers).toBe(17);
+    // Seventeen from the vigil, and three for the first deed.
+    expect(state.embers).toBe(20);
     expect(state.wins.first).toBe(1);
     expect(command(state, { type: "collect" })).toBe(state);
     expect(startGame(state, "meadow").round.town).toBe("meadow");

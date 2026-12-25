@@ -1,12 +1,15 @@
 import { useState } from "react";
 import { tierLimit, townUnlocked } from "../engine/campaign.js";
 import {
+  ENEMIES,
   KEEPSAKES,
   KITS,
   SHELF_COST,
   TIERS,
   TOWNS,
 } from "../engine/content.js";
+import { DEEDS } from "../engine/deeds.js";
+import { EnemyIcon } from "./EnemyIcon.jsx";
 import { HeroScene, TownScene } from "./Scenes.jsx";
 import { dailyVigil } from "./daily.js";
 
@@ -230,6 +233,7 @@ export function Home({ state, act, begin, motion }) {
           <Mantel state={state} act={act} />
         </section>
       )}
+      {state.history.length > 0 && <WatchBook state={state} />}
       {state.legacy && (
         <p className="legacy-note">
           Your earlier vigils are remembered: best {state.legacy.bestNights}{" "}
@@ -294,6 +298,45 @@ function Daily({ state, begin }) {
       >
         {won ? "Hold it again" : "Take today’s watch"} →
       </button>
+    </section>
+  );
+}
+
+function WatchBook({ state }) {
+  const known = Object.keys(ENEMIES).filter((id) => state.book[id]);
+  return (
+    <section className="panel watch-book">
+      <details>
+        <summary>
+          The watch book · {state.deeds.length} of {Object.keys(DEEDS).length}{" "}
+          deeds · {known.length} of {Object.keys(ENEMIES).length} creatures
+        </summary>
+        <h3>Deeds</h3>
+        <ul className="deeds">
+          {Object.entries(DEEDS).map(([id, deed]) => (
+            <li key={id} className={state.deeds.includes(id) ? "done" : ""}>
+              <strong>
+                {state.deeds.includes(id) ? "★" : "☆"} {deed.name}
+              </strong>
+              <span>{deed.detail}</span>
+              <small>{deed.embers} Embers</small>
+            </li>
+          ))}
+        </ul>
+        <h3>What walks at night</h3>
+        <ul className="bestiary">
+          {Object.entries(ENEMIES).map(([id, enemy]) => (
+            <li key={id} className={state.book[id] ? "" : "unmet"}>
+              <EnemyIcon type={id} dark={!state.book[id]} />
+              <span>
+                <strong>{state.book[id] ? enemy.name : "Not yet met"}</strong>
+                {state.book[id] ? enemy.description : "Something out there."}
+                {state.book[id] > 0 && <small>{state.book[id]} banished</small>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </details>
     </section>
   );
 }

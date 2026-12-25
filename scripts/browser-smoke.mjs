@@ -93,7 +93,7 @@ try {
   await page.waitForSelector(".kit");
   assert.equal(
     (await page.evaluate(() => window.__game.getState())).embers,
-    17,
+    20,
   );
   await clickText(page, "Stone & timber");
   assert.equal(

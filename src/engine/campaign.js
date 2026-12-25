@@ -45,6 +45,7 @@ import {
   waveFromGroups,
   wardenRank,
 } from "./content.js";
+import { DEEDS, newDeeds } from "./deeds.js";
 
 export const VERSION = 2;
 export const RULES = 5;
@@ -100,6 +101,7 @@ function forkRound(r) {
     incidents: [...(r.incidents || [])],
     lessons: [...(r.lessons || [])],
     tonight: { ...r.tonight },
+    felled: { ...r.felled },
   };
 }
 
@@ -114,6 +116,8 @@ export function freshGame() {
     keepsakes: [],
     shelf: [],
     shelfSize: 1,
+    deeds: [],
+    book: {},
     records: {},
     mastery: {},
     history: [],
@@ -194,6 +198,12 @@ export function migrateGame(saved) {
   state.shelf = owned(saved.shelf)
     .filter((id) => state.keepsakes.includes(id))
     .slice(0, state.shelfSize);
+  state.deeds = Array.isArray(saved.deeds)
+    ? [...new Set(saved.deeds.filter((id) => known(DEEDS, id)))]
+    : [];
+  for (const type of Object.keys(ENEMIES))
+    if (finite(saved.book?.[type]) > 0)
+      state.book[type] = clamp(Math.floor(saved.book[type]), 0, 1e9);
   for (const town of Object.keys(TOWNS))
     state.mastery[town] = Array.isArray(saved.mastery?.[town])
       ? saved.mastery[town].filter((x) =>
@@ -295,6 +305,10 @@ function validRound(r) {
     !Array.isArray(r.keepsakes) ||
     r.keepsakes.length > 2 ||
     !r.keepsakes.every((id) => known(KEEPSAKES, id)) ||
+    (r.felled !== undefined &&
+      !Object.entries(r.felled).every(
+        ([type, n]) => known(ENEMIES, type) && Number.isFinite(n),
+      )) ||
     (r.visitor !== null && !known(VISITORS, r.visitor)) ||
     !r.tonight ||
     typeof r.tonight !== "object" ||
@@ -661,10 +675,9 @@ export function startGame(
       events: [],
       nextEvent: 1,
       calls: 0,
+      felled: {},
       lastLight: false,
-      tale: [
-        "The village has lit its first fire. Build a defense before nightfall.",
-      ],
+      tale: [TOWNS[town].intro, "Build a defense before nightfall."],
       commands: [],
       undo: null,
       paused: false,
@@ -875,9 +888,18 @@ function applyCommand(state, action) {
         previous.tier + 1,
       );
     }
+    const deeds = newDeeds(state, previous);
+    const book = { ...state.book };
+    for (const [type, n] of Object.entries(previous.felled))
+      book[type] = (book[type] || 0) + n;
     return {
       ...state,
-      embers: state.embers + earned,
+      embers:
+        state.embers +
+        earned +
+        deeds.reduce((sum, id) => sum + DEEDS[id].embers, 0),
+      deeds: [...state.deeds, ...deeds],
+      book,
       mastery:
         previous.phase === "won"
           ? {
@@ -1103,6 +1125,16 @@ function applyCommand(state, action) {
       event(r, "rally", { ...pos, lane: lane.id, mode });
       return record();
     }
+    if (action.type === "beckon") {
+      const skip = beckonSkip(r);
+      if (!skip) return state;
+      for (const spawn of r.wave)
+        if (!spawn.spawned)
+          spawn.at = Math.round((spawn.at - skip) * 1000) / 1000;
+      r.tonight.early = (r.tonight.early || 0) + skip;
+      event(r, "beckon");
+      return record();
+    }
     if (action.type === "burst" && lane && r.bursts > 0) {
       const targets = r.enemies.filter((e) => e.lane === lane.id && e.hp > 0);
       if (!targets.length) return state;
@@ -1140,6 +1172,20 @@ function applyCommand(state, action) {
   return state;
 }
 
+// Calling the next group forward pays for the risk: 1 Glow per 4 seconds, at
+// dawn. The gap must be worth closing, and the group still takes a moment.
+export function beckonSkip(r) {
+  if (r.phase !== "night" || r.rules !== RULES) return 0;
+  const next = Math.min(
+    ...r.wave.filter((e) => !e.spawned).map((e) => e.at),
+    Infinity,
+  );
+  const skip = Math.round((next - r.waveTime - 1) * 20) / 20;
+  return Number.isFinite(skip) && skip >= 2 ? skip : 0;
+}
+export function beckonGlow(r) {
+  return Math.floor((r.tonight?.early || 0) / 4);
+}
 // Seconds between the Pale mother's calls.
 export const CALL = 9;
 function welcome(r, id) {
@@ -1597,6 +1643,7 @@ function simulate(r) {
   for (const enemy of r.enemies)
     if (enemy.hp <= 0) {
       r.stats.kills++;
+      r.felled[enemy.type] = (r.felled[enemy.type] || 0) + 1;
       event(r, "banish", positions.get(enemy.id));
       if (enemy.type === "brood") {
         for (let i = 0; i < 3; i++)
@@ -1624,7 +1671,9 @@ function simulate(r) {
     r.dawnReport = {
       night: r.night,
       income:
-        !r.endless && r.completed >= TOWNS[r.town].nights ? 0 : dawnIncome(r),
+        !r.endless && r.completed >= TOWNS[r.town].nights
+          ? 0
+          : dawnIncome(r) + beckonGlow(r),
       farms: r.slots
         .filter((s) => s.building?.type === "farm")
         .reduce((sum, s) => sum + farmIncome(s.building, r.kit), 0),
@@ -1642,7 +1691,7 @@ function simulate(r) {
       tale(r, "The beacon is whole. The village will see another spring.");
       return;
     }
-    r.glow += dawnIncome(r);
+    r.glow += dawnIncome(r) + beckonGlow(r);
     if (r.tonight.wager === r.stats.damage) {
       r.glow += 28;
       tale(r, "The crow returns, and leaves two coins and then some.");

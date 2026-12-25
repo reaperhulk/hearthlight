@@ -227,6 +227,10 @@ export const TOWNS = {
     name: "The First Fire",
     subtitle: "Learn to keep a little light alive.",
     might: 1,
+    intro:
+      "The old keeper left you a farm, a staff and a fire that has never gone out.",
+    epilogue:
+      "The first morning anyone slept through. They have started calling the hill road the way home.",
     nights: 3,
     income: 28,
     start: 62,
@@ -238,6 +242,10 @@ export const TOWNS = {
     name: "Briar Hollow",
     subtitle: "Three roads. Six nights. One village to save.",
     might: 1.3,
+    intro:
+      "Three roads meet at the mill. Everyone who could leave has left. The rest are baking bread.",
+    epilogue:
+      "The mill turns again. Someone has painted antlers on its door, and nobody will say who.",
     nights: 6,
     income: 27,
     start: 62,
@@ -249,6 +257,10 @@ export const TOWNS = {
     name: "The Sunken Crossing",
     subtitle: "Winding roads, swift feet, and lights in the mist.",
     might: 1.4,
+    intro:
+      "The causeway floods at dusk. Lights move out on the water, and not all of them are lanterns.",
+    epilogue:
+      "The water is only water. Children are fishing from the planks where the veil stood.",
     nights: 6,
     income: 29,
     start: 66,
@@ -260,6 +272,10 @@ export const TOWNS = {
     name: "Cinder Ridge",
     subtitle: "Hold four approaches against the hollow giants.",
     might: 1.05,
+    intro:
+      "Four gates, one well, and a hill that glows at night. The masons say the dark digs here.",
+    epilogue:
+      "The forges are lit. From the ridge you can count every beacon you have mended, and one far off that is still dark.",
     nights: 6,
     income: 32,
     start: 78,
@@ -271,6 +287,10 @@ export const TOWNS = {
     name: "Winterhold",
     subtitle: "Deep snow, long nights, and something pale on the lake road.",
     might: 1.3,
+    intro:
+      "Winter came to the lake early and did not leave. At night something walks on the ice, humming.",
+    epilogue:
+      "The ice breaks with a sound like applause. In the drifts they find a crown of candle ends, burned out.",
     nights: 7,
     income: 32,
     start: 78,
@@ -284,6 +304,10 @@ export const TOWNS = {
     name: "The Last Beacon",
     subtitle: "Where the dark began. Every crown it wears is coming.",
     might: 1.05,
+    intro:
+      "This was the first beacon. The dark remembers it, and so do you, though you have never been here.",
+    epilogue:
+      "The first beacon burns, and down the long valley the others answer, one by one. The dark is still out there. It has somewhere else to be tonight.",
     nights: 8,
     income: 34,
     start: 84,

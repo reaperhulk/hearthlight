@@ -18,6 +18,7 @@ import {
   buildCost,
 } from "../engine/content.js";
 import { BuildingIcon } from "./BuildingIcon.jsx";
+import { EnemyIcon } from "./EnemyIcon.jsx";
 export function Planning({
   r,
   guide,
@@ -56,6 +57,9 @@ export function Planning({
   const income = farmIncome(farm, r.kit);
   return (
     <>
+      {r.night === 1 && !r.scenario && r.rules >= 5 && !lesson && (
+        <p className="town-intro">{TOWNS[r.town].intro}</p>
+      )}
       <section className="panel forecast">
         <div className="section-heading">
           <h2>Tonight’s approach</h2>
@@ -68,9 +72,14 @@ export function Planning({
             <div key={lane.id} className="forecast-road">
               <strong>{lane.name}</strong>
               <span>
-                {enemies.length
-                  ? `${enemies.length} · ${types.map((t) => ENEMIES[t].name).join(", ")}`
-                  : "Quiet tonight"}
+                {!enemies.length && "Quiet tonight"}
+                {types.map((type) => (
+                  <span className="forecast-enemy" key={type}>
+                    <EnemyIcon type={type} />
+                    {enemies.filter((e) => e.type === type).length}{" "}
+                    {ENEMIES[type].name}
+                  </span>
+                ))}
               </span>
             </div>
           );
@@ -86,8 +95,12 @@ export function Planning({
         <details>
           <summary>Know the enemy</summary>
           {[...new Set(r.wave.map((e) => e.type))].map((type) => (
-            <p key={type}>
-              <strong>{ENEMIES[type].name}:</strong> {ENEMIES[type].description}
+            <p key={type} className="enemy-note">
+              <EnemyIcon type={type} />
+              <span>
+                <strong>{ENEMIES[type].name}:</strong>{" "}
+                {ENEMIES[type].description}
+              </span>
             </p>
           ))}
         </details>

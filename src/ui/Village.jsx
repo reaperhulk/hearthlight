@@ -6,6 +6,9 @@ import {
   currentEncounter,
   hasFutureDawn,
   maxHeart,
+  beckonGlow,
+  beckonSkip,
+  reward,
   migrateGame,
   startGame,
 } from "../engine/campaign.js";
@@ -205,6 +208,8 @@ export function Village() {
           );
         }
       }
+      if (r.phase === "night" && e.key.toLowerCase() === "n")
+        act({ type: "beckon" });
       if (r.phase === "day" && e.key.toLowerCase() === "d") {
         act({ type: "start" });
         setCard(null);
@@ -513,6 +518,16 @@ export function Village() {
                         </button>
                       ))}
                     </div>
+                    <button
+                      className="beckon"
+                      disabled={!beckonSkip(r)}
+                      onClick={() => act({ type: "beckon" })}
+                      aria-label="Call the next group now"
+                      title="Call the next group now. Every 4 seconds skipped pays 1 Glow at dawn. Key N."
+                    >
+                      ≫ <span>Call next</span>
+                      {beckonGlow(r) > 0 && <b>+{beckonGlow(r)}</b>}
+                    </button>
                     <button onClick={() => act({ type: "pause" })}>
                       {r.paused ? "Resume night" : "Pause"}
                     </button>
@@ -593,6 +608,11 @@ export function Village() {
                 {over ? (
                   <Results
                     r={r}
+                    state={state}
+                    onNext={(id) => {
+                      act({ type: "collect" });
+                      begin(id);
+                    }}
                     defeat={defeat}
                     onCollect={() => {
                       act({ type: "collect" });
@@ -683,7 +703,7 @@ export function Village() {
                       }}
                     >
                       {retiring
-                        ? `Confirm retirement · keep ${r.completed * 3} earned Embers`
+                        ? `Confirm retirement · keep ${reward({ ...r, phase: "retired" })} earned Embers`
                         : "Bank the fire and retire"}
                     </button>
                     {retiring && (
