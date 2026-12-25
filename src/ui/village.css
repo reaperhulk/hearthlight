@@ -1619,6 +1619,7 @@ textarea {
 .threat-card button[aria-pressed="true"] {
   border-color: #a2ebd8;
   background: #35594e;
+  color: #eafff8;
 }
 
 /* Tactical clarity: preview the result before committing a placement. */

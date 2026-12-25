@@ -41,6 +41,28 @@ try {
   await page.waitForFunction(
     () => window.__game.getState().round.warden.deployed,
   );
+  const guardContrast = await page.$eval(
+    '.threat-card button[aria-pressed="true"]',
+    (button) => {
+      const light = (color) => {
+        const [r, g, b] = color
+          .match(/[\d.]+/g)
+          .slice(0, 3)
+          .map((v) => v / 255)
+          .map((v) =>
+            v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4,
+          );
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const style = getComputedStyle(button);
+      const [low, high] = [
+        light(style.color),
+        light(style.backgroundColor),
+      ].sort((a, b) => a - b);
+      return (high + 0.05) / (low + 0.05);
+    },
+  );
+  assert.ok(guardContrast >= 4.5, `Guarded road reads at ${guardContrast}:1`);
   await page.waitForFunction(
     () => window.__game.getState().round.enemies.length > 0,
   );
