@@ -973,3 +973,92 @@ export function waveFromGroups(groups, seed, night) {
     )
     .sort((a, b) => a.at - b.at);
 }
+
+// Some nights bring weather. Every sky gives something and takes something,
+// or is a small kindness; the plan shows it before the player spends anything.
+export const SKIES = {
+  rain: {
+    name: "Soft rain",
+    icon: "☂",
+    detail:
+      "Mud slows every enemy on foot by 14%. Watchtowers see 10% less far.",
+    pace: 0.86,
+    sight: 0.9,
+  },
+  moon: {
+    name: "Full moon",
+    icon: "☾",
+    detail:
+      "Watchtowers see 14% farther. The dark hurries: enemies walk 8% faster.",
+    pace: 1.08,
+    sight: 1.14,
+  },
+  fog: {
+    name: "Low fog",
+    icon: "≈",
+    detail:
+      "Watchtowers see 14% less far. The Warden goes unseen, and strikes for 4 more.",
+    sight: 0.86,
+    strike: 4,
+  },
+  wind: {
+    name: "North wind",
+    icon: "≋",
+    detail:
+      "Arrows fly early: towers shoot 15% faster. Lantern light reaches 12% less far.",
+    haste: 0.85,
+    glow: 0.88,
+  },
+  calm: {
+    name: "Dead calm",
+    icon: "♪",
+    detail:
+      "Sound carries: bells reach 30% farther and toll sooner, and a Hearth flare stuns for 1 second longer.",
+    daze: 1,
+    peal: 1.3,
+    tolls: 5.5,
+  },
+  stars: {
+    name: "Falling stars",
+    icon: "✦",
+    detail: "A kind sky. One extra Hearth flare tonight.",
+    flare: 1,
+  },
+};
+// Pure function of town, night and seed, like the waves. No sky on the first
+// night or on a finale, whose assaults are tuned for clear weather.
+export function skyFor(town, night, seed, challenge = "standard") {
+  if (town === "first" || night < 2 || encounterFor(town, night).finale)
+    return null;
+  const order = drawOrder(Object.keys(SKIES), seed + 7331);
+  const roll = randomSequence(seed + night * 15731);
+  roll();
+  roll();
+  if (roll() > 0.62) return null;
+  const id = order[night % order.length];
+  return SKIES[id].flare && challenge === "no-bursts" ? null : id;
+}
+// Deterministic draws, separate from the wave's own sequence.
+export function drawOrder(list, seed) {
+  const rng = randomSequence(seed),
+    items = [...list];
+  rng();
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [items[i], items[j]] = [items[j], items[i]];
+  }
+  return items;
+}
+// Winter's rain is snow.
+export function nameSky(town, sky) {
+  return town === "frost" && sky === SKIES.rain
+    ? {
+        ...sky,
+        name: "Heavy snow",
+        icon: "❄",
+        detail: sky.detail
+          .replace("Mud", "Deep drifts")
+          .replace("slows", "slow"),
+      }
+    : sky;
+}

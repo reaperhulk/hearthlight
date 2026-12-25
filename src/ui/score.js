@@ -104,6 +104,7 @@ function note(
   };
 }
 
+let sky = null;
 let grain = 0x51f15e;
 const chance = () => {
   grain = (Math.imul(grain, 1664525) + 1013904223) >>> 0;
@@ -226,6 +227,35 @@ function wind(at, pan) {
   if (chance() < 0.035)
     percussion(2.4, 420 + chance() * 380, 0.22, "ambience", at, pan);
 }
+// Weather that can be heard is heard by day too, more quietly.
+function weatherSound(at, pan) {
+  const loud = mood === "day" ? 0.5 : 1;
+  if (sky === "rain" && town !== "frost") {
+    percussion(0.9, 5200, 0.09 * loud, "ambience", at, pan * 0.4);
+    for (let i = 0; i < 3; i++)
+      if (chance() < 0.7)
+        percussion(
+          0.025,
+          2600 + chance() * 3800,
+          0.12 * loud * chance(),
+          "ambience",
+          at + chance() * 0.4,
+          chance() * 1.6 - 0.8,
+        );
+  } else if (sky === "wind" || (sky === "rain" && town === "frost")) {
+    if (chance() < 0.14)
+      percussion(2.8, 360 + chance() * 460, 0.3 * loud, "ambience", at, pan);
+  } else if (sky === "stars" && chance() < 0.04)
+    note(
+      91 + Math.floor(chance() * 5) * 2,
+      1.6,
+      0.014,
+      "ambience",
+      "bell",
+      at,
+      pan,
+    );
+}
 // Fire, birds, crickets and frogs answer to the place and the hour.
 function ambience(at) {
   if (chance() < 0.4)
@@ -238,6 +268,7 @@ function ambience(at) {
       chance() * 0.4 - 0.2,
     );
   const pan = chance() * 1.4 - 0.7;
+  if (sky) weatherSound(at, pan);
   if (mood === "day") {
     if (["frost", "hollow"].includes(town)) wind(at, pan);
     else if (town !== "ridge" && chance() < 0.05) {
@@ -423,7 +454,8 @@ export function scoreMood(r) {
   return threatened ? "danger" : "night";
 }
 
-export function setMood(value, place = "first") {
+export function setMood(value, place = "first", weather = null) {
+  sky = weather;
   // A new mood enters on the bar rather than cutting a phrase in half.
   if (value !== mood && (value === "boss" || mood === "boss"))
     beat = Math.ceil(beat / 32) * 32;

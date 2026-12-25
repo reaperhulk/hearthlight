@@ -8,7 +8,8 @@ import {
   paintLight,
   paintLiving,
 } from "./village-draw.js";
-import { maxHp } from "../engine/campaign.js";
+import { buildingRange, maxHp, skyOf } from "../engine/campaign.js";
+import { Sky } from "./Sky.jsx";
 import { BuildingIcon } from "./BuildingIcon.jsx";
 import { roadLabels } from "./map-labels.js";
 import { createEffects } from "./art/effects.js";
@@ -33,7 +34,12 @@ export function VillageMap({
   const touchInput = useRef(false);
   const candidate =
     card && round.slots.find((s) => s.id === preview && !s.building);
-  const range = candidate && (BUILDINGS[card].range || 0);
+  const range =
+    candidate &&
+    (round.rules >= 5
+      ? buildingRange({ type: card }, round, candidate)
+      : BUILDINGS[card].range || 0);
+  const sky = round.rules >= 5 ? skyOf(round) : null;
   const frameRef = useRef(null),
     lightRef = useRef(null),
     townRef = useRef(null),
@@ -164,6 +170,7 @@ export function VillageMap({
             .map((s) => (s.building ? s.building.type + s.building.branch : ""))
             .join("|") +
           current.round.completed +
+          current.round.night +
           Math.ceil(current.round.heart / 5) +
           (current.round.phase === "lost");
         const dark = ["night", "lost"].includes(current.round.phase);
@@ -274,6 +281,7 @@ export function VillageMap({
           aria-hidden="true"
         />
         <canvas ref={liveRef} className="map-layer living" aria-hidden="true" />
+        {sky && <Sky id={sky} town={round.town} dark={dark} motion={motion} />}
         <div
           className="hearth-label"
           aria-label={`Hearth, ${round.heart} health`}

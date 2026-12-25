@@ -1,4 +1,5 @@
-import { ENEMIES, mapLanes } from "../engine/content.js";
+import { ENEMIES, SKIES, mapLanes, nameSky } from "../engine/content.js";
+import { skyOf } from "../engine/campaign.js";
 
 const waveEnd = (r) => Math.max(1, ...r.wave.map((e) => e.at)) + 2;
 export function NightHud({ r }) {
@@ -6,6 +7,7 @@ export function NightHud({ r }) {
   const bosses = r.enemies.filter((e) => ENEMIES[e.type].boss);
   const now = Math.min(1, r.waveTime / end);
   const next = r.wave.find((e) => !e.spawned);
+  const sky = r.rules >= 5 && nameSky(r.town, SKIES[skyOf(r)]);
   const lanes = mapLanes(r.town);
   return (
     <div className="night-hud">
@@ -42,6 +44,11 @@ export function NightHud({ r }) {
         ))}
       </div>
       <small aria-hidden="true">
+        {sky && (
+          <em title={sky.detail}>
+            {sky.icon} {sky.name}
+          </em>
+        )}
         {next
           ? `Next: ${ENEMIES[next.type].name} · ${lanes[next.lane].name} · ${Math.max(0, Math.ceil(next.at - r.waveTime))}s`
           : r.enemies.length

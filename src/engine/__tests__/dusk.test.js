@@ -11,6 +11,7 @@ import {
   migrateGame,
   repairCost,
   replayRound,
+  skyOf,
   reward,
   startGame,
   startScenario,
@@ -20,6 +21,8 @@ import {
 } from "../campaign.js";
 import {
   BLESSINGS,
+  BUILDINGS,
+  skyFor,
   ENEMIES,
   KEEPSAKES,
   SHELF_COST,
@@ -276,6 +279,56 @@ describe("deeds and the book", () => {
     expect(
       newDeeds(s, { ...s.round, phase: "won", scenario: { town: "meadow" } }),
     ).toEqual([]);
+  });
+});
+
+describe("weather", () => {
+  it("is fixed by the seed, never repeats, and spares tuned nights", () => {
+    for (const town of Object.keys(TOWNS))
+      for (let seed = 0; seed < 40; seed++) {
+        let last = null;
+        for (let night = 1; night <= TOWNS[town].nights + 6; night++) {
+          const sky = skyFor(town, night, seed);
+          expect(skyFor(town, night, seed)).toBe(sky);
+          if (sky) expect(sky).not.toBe(last);
+          if (town === "first" || night === 1 || night === TOWNS[town].nights)
+            expect(sky).toBeNull();
+          last = sky;
+        }
+      }
+  });
+  it("changes what the plan says and what the night does", () => {
+    const seedWith = (sky) => {
+      for (let seed = 1; ; seed++)
+        if (skyFor("meadow", 2, seed) === sky) return seed;
+    };
+    const night = (sky, skies = true) => {
+      const s = startGame(veteran(), "meadow", seedWith(sky));
+      return { ...s.round, night: 2, skies };
+    };
+    const tower = { type: "tower" };
+    expect(buildingRange(tower, night("moon"))).toBeGreaterThan(
+      buildingRange(tower, night("moon", false)),
+    );
+    expect(buildingRange(tower, night("fog"))).toBeLessThan(
+      buildingRange(tower, night("fog", false)),
+    );
+    expect(wardenDamage(night("fog"))).toBe(
+      wardenDamage(night("fog", false)) + 4,
+    );
+    expect(buildingRange({ type: "bell" }, night("calm"))).toBeGreaterThan(
+      BUILDINGS.bell.range,
+    );
+    let s = { ...veteran(), round: night("stars") };
+    s = command(s, { type: "start" });
+    expect(s.round.bursts).toBe(4);
+  });
+  it("leaves vigils begun before it alone", () => {
+    const s = startGame(veteran(), "meadow", 3);
+    delete s.round.skies;
+    const back = migrateGame(JSON.parse(JSON.stringify(s)));
+    expect(skyOf({ ...back.round, night: 3 })).toBeNull();
+    expect(replayRound(back.round).round.skies).toBe(false);
   });
 });
 

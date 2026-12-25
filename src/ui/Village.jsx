@@ -11,6 +11,7 @@ import {
   reward,
   migrateGame,
   startGame,
+  skyOf,
 } from "../engine/campaign.js";
 import {
   BLESSINGS,
@@ -143,7 +144,7 @@ export function Village() {
       setMood("day");
       return;
     }
-    setMood(scoreMood(r), r.town);
+    setMood(scoreMood(r), r.town, r.rules >= 5 ? skyOf(r) : null);
     if (
       soundCursor.current.seed !== r.seed ||
       soundCursor.current.event >= r.nextEvent

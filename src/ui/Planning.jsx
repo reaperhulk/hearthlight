@@ -2,6 +2,7 @@ import {
   currentEncounter,
   farmIncome,
   hasFutureDawn,
+  skyOf,
   maxHp,
   moveCost,
   repairCost,
@@ -9,6 +10,8 @@ import {
 import {
   AIMS,
   BLESSINGS,
+  SKIES,
+  nameSky,
   BUILDINGS,
   ENEMIES,
   KITS,
@@ -62,6 +65,7 @@ export function Planning({
       )
     : [];
   const farm = b?.type === "farm" ? b : { type: "farm" };
+  const sky = r.rules >= 5 && nameSky(r.town, SKIES[skyOf(r)]);
   const income = farmIncome(farm, r.kit);
   return (
     <>
@@ -391,6 +395,14 @@ export function Planning({
             </div>
           );
         })}
+        {sky && (
+          <p className={`sky-note ${skyOf(r)}`}>
+            <i aria-hidden="true">{sky.icon}</i>
+            <span>
+              <strong>{sky.name}.</strong> {sky.detail}
+            </span>
+          </p>
+        )}
         {r.rules >= 4 && (
           <p className="encounter-advice">
             {r.scenario?.lesson || currentEncounter(r).lesson}

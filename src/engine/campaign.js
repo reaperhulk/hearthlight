@@ -21,6 +21,9 @@ import {
   BUILDINGS,
   AIMS,
   AURA,
+  SKIES,
+  drawOrder,
+  skyFor,
   BLESSINGS,
   ENEMIES,
   KEEPSAKES,
@@ -526,21 +529,32 @@ function validRound(r) {
 export function currentEncounter(r) {
   return (r.rules === 4 ? fourthEncounter : encounterFor)(r.town, r.night);
 }
+// Tonight's weather. Vigils begun before skies existed keep clear nights.
+// Asked many times a tick about one night, so the last answer is kept.
+let lastSky = {};
+export function skyOf(r) {
+  if (!r.skies || r.scenario) return null;
+  const { town, night, seed, challenge } = r;
+  if (
+    lastSky.town !== town ||
+    lastSky.night !== night ||
+    lastSky.seed !== seed ||
+    lastSky.challenge !== challenge
+  )
+    lastSky = {
+      town,
+      night,
+      seed,
+      challenge,
+      id: skyFor(town, night, seed, challenge),
+    };
+  return lastSky.id;
+}
+const weather = (r) => SKIES[skyOf(r)] || {};
 export function hasFutureDawn(r) {
   return r.endless || r.night < TOWNS[r.town].nights;
 }
 
-// Deterministic draws for dawn choices, separate from the wave's own sequence.
-function shuffled(list, seed) {
-  const rng = randomSequence(seed),
-    items = [...list];
-  rng();
-  for (let i = items.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [items[i], items[j]] = [items[j], items[i]];
-  }
-  return items;
-}
 export function blessingOffers(r) {
   const finalNight = !hasFutureDawn(r);
   const hasLantern = r.slots.some((s) => s.building?.type === "lantern");
@@ -553,12 +567,12 @@ export function blessingOffers(r) {
       (!finalNight || hasLantern || !def.lantern)
     );
   });
-  return shuffled(available, r.seed + r.completed * 104729).slice(0, 3);
+  return drawOrder(available, r.seed + r.completed * 104729).slice(0, 3);
 }
 // Callers arrive on the dawns between blessings, once the tutorial is over.
 export function visitorAt(r) {
   if (r.town === "first" || r.scenario || r.completed % 2 === 0) return null;
-  const order = shuffled(
+  const order = drawOrder(
     Object.keys(VISITORS),
     r.seed + Math.floor(r.completed / 12) * 6151 + 17,
   );
@@ -590,6 +604,7 @@ export function startGame(
   endless = false,
   challenge = "standard",
   tier = 0,
+  skies = true,
 ) {
   if (
     state.round ||
@@ -609,6 +624,7 @@ export function startGame(
       rules: RULES,
       tier,
       keepsakes,
+      skies,
       visitor: null,
       tonight: {},
       layout: null,
@@ -736,9 +752,12 @@ export function dawnIncome(r) {
   );
 }
 export function buildingRange(b, r, site = null) {
-  if (b.type === "bell") return BUILDINGS.bell.range;
+  const sky = r ? weather(r) : {};
+  if (b.type === "bell") return BUILDINGS.bell.range * (sky.peal || 1);
   if (b.type === "lantern")
-    return b.branch === "reach" ? 0.33 : BUILDINGS.lantern.range;
+    return (
+      (b.branch === "reach" ? 0.33 : BUILDINGS.lantern.range) * (sky.glow || 1)
+    );
   if (b.type !== "tower") return 0;
   const dim =
     r?.town === "hollow" &&
@@ -751,7 +770,8 @@ export function buildingRange(b, r, site = null) {
   return (
     BUILDINGS.tower.range *
     (r?.keepsakes?.includes("spyglass") ? 1.08 : 1) *
-    (dim ? 0.85 : 1)
+    (dim ? 0.85 : 1) *
+    (sky.sight || 1)
   );
 }
 export function wardenReach(r) {
@@ -763,6 +783,7 @@ export function wardenDamage(r, lamp = null) {
     (r.kit === "ranger" ? 2 : 0) +
     (r.rules === RULES ? wardenRank(r.stats.wardenKills) * 1.5 : 0) +
     (r.tonight?.drill ? 4 : 0) +
+    (weather(r).strike || 0) +
     (lamp ? (lamp.building.branch === "courage" ? 6 : 3) : 0)
   );
 }
@@ -1088,7 +1109,8 @@ function applyCommand(state, action) {
           ? 0
           : flareCharges(r.kit, r.keepsakes) +
             (r.blessings.includes("reserves") ? 1 : 0) +
-            (r.tonight.flare ? 1 : 0);
+            (r.tonight.flare ? 1 : 0) +
+            (weather(r).flare || 0);
       r.visitor = null;
       r.assault = 1;
       r.projectiles = [];
@@ -1163,7 +1185,7 @@ function applyCommand(state, action) {
         enemy.raid = null;
         enemy.detour = 0;
         enemy.hp -= 9;
-        enemy.stun = 2;
+        enemy.stun = 2 + (weather(r).daze || 0);
         enemy.progress = Math.max(0, enemy.progress - 0.12);
         enemy.windup = ENEMIES[enemy.type].interval;
         enemy.call = CALL;
@@ -1320,6 +1342,7 @@ function simulate(r) {
       }
       r.enemies.push(makeEnemy(r, spawn));
     }
+  const sky = weather(r);
   const w = r.warden;
   if (w.deployed && w.mode === "guard") {
     const threat = r.enemies
@@ -1427,7 +1450,8 @@ function simulate(r) {
     b.cooldown =
       BUILDINGS.tower.interval *
       (r.blessings.includes("watch") ? 0.8 : 1) *
-      (r.tonight.arrows ? 0.7 : 1);
+      (r.tonight.arrows ? 0.7 : 1) *
+      (sky.haste || 1);
   }
   w.cooldown = Math.max(0, w.cooldown - STEP);
   const threats = r.enemies
@@ -1568,7 +1592,8 @@ function simulate(r) {
               STEP *
               (0.405 / routeLength(r.town, enemy.lane, r.layout)) *
               (lamp ? (lamp.building.branch === "reach" ? 0.5 : 0.7) : 1) *
-              (near("herald", enemy) ? 1.45 : 1),
+              (near("herald", enemy) ? 1.45 : 1) *
+              (sky.pace && !(flies && sky.pace < 1) ? sky.pace : 1),
         );
         enemy.windup = interval;
         enemy.warned = false;
@@ -1751,7 +1776,7 @@ function toll(r, slot, positions, hurt) {
     (e) => e.hp > 0 && distance(slot, positions.get(e.id)) <= range,
   );
   if (!heard.some((e) => e.deaf <= 0)) return;
-  b.cooldown = BUILDINGS.bell.interval;
+  b.cooldown = weather(r).tolls || BUILDINGS.bell.interval;
   for (const enemy of heard) {
     if (b.branch === "toll") hurt(enemy, 5, "bell", { x: slot.x, y: slot.y });
     if (enemy.deaf > 0 || enemy.hp <= 0) continue;
@@ -1831,6 +1856,7 @@ export function replayRound(record) {
         record.endless,
         record.challenge || "standard",
         record.tier || 0,
+        record.skies === true,
       );
   for (const action of record.commands) {
     if (
