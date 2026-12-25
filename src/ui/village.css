@@ -2799,3 +2799,233 @@ kbd {
     border-radius: 0 0 16px 16px;
   }
 }
+/* The smallest phones scroll the page; let the panel show below the map. */
+@media (max-width: 760px) and (max-height: 620px) {
+  .in-game .battlefield.day {
+    height: 300px;
+    flex-basis: 300px;
+  }
+  .battlefield.day .plot {
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+  }
+}
+/* A phone on its side: the village fills one half, everything else the other. */
+@media (max-height: 500px) and (min-width: 560px) {
+  .in-game {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 46%);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    column-gap: 12px;
+    height: 100dvh;
+    min-height: 0;
+    padding: 6px max(10px, env(safe-area-inset-right)) 6px
+      max(10px, env(safe-area-inset-left));
+    overflow: hidden;
+  }
+  .in-game .play-layout {
+    display: contents;
+  }
+  .in-game .battlefield,
+  .in-game .battlefield.day {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    height: auto;
+  }
+  .in-game .run-heading {
+    grid-column: 2;
+    grid-row: 1;
+    flex-wrap: wrap;
+    gap: 2px;
+    margin: 0 0 4px;
+  }
+  .in-game .run-heading h1,
+  .in-game .run-heading .kit-name,
+  .in-game .footer,
+  .in-game .wordmark,
+  .in-game .battlefield.day .map-footer,
+  .in-game .map-footer .still-coming,
+  .in-game .settings-button span,
+  .night-controls .section-heading {
+    display: none;
+  }
+  .in-game .run-heading .eyebrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    column-gap: 0.5ch;
+    min-height: 30px;
+    padding-right: 50px;
+    font-size: 10px;
+    letter-spacing: 0.4px;
+  }
+  .in-game .run-stats {
+    width: 100%;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .in-game .run-stats > span {
+    flex-direction: row;
+    align-items: center;
+    gap: 5px;
+  }
+  .in-game .run-stats small {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  .in-game .run-stats strong {
+    font-size: 16px;
+  }
+  .income {
+    display: inline;
+    margin-left: 5px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #b7cf9d;
+  }
+  .in-game .heart-track {
+    grid-column: 2;
+    grid-row: 2;
+    height: 3px;
+    margin-bottom: 5px;
+  }
+  .in-game .command-panel {
+    grid-column: 2;
+    grid-row: 3;
+    width: auto;
+    gap: 5px;
+  }
+  .command-scroll {
+    max-height: none;
+    gap: 6px;
+  }
+  .command-panel .panel {
+    padding: 8px 10px;
+  }
+  .planning-actions {
+    position: static;
+    padding: 0;
+  }
+  .planning-actions > button,
+  .planning-actions .primary {
+    min-height: 44px;
+  }
+  .in-game .masthead {
+    position: absolute;
+    top: 0;
+    right: max(10px, env(safe-area-inset-right));
+    min-height: 0;
+    border: 0;
+    z-index: 6;
+  }
+  .in-game .settings-button {
+    min-width: 44px;
+    min-height: 40px;
+    padding: 0;
+  }
+  .in-game .village-map {
+    width: min(100cqw, calc(100cqh - 48px));
+  }
+  .in-game .battlefield.day .village-map {
+    width: min(100cqw, 100cqh);
+  }
+  .in-game .map-footer {
+    min-height: 44px;
+    height: 48px;
+    flex-wrap: nowrap;
+    font-size: 11px;
+  }
+  .in-game .map-footer > span {
+    min-width: 0;
+  }
+  .in-game .map-footer .button-row {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  .in-game .map-footer button {
+    padding: 4px 8px;
+  }
+  .beckon span,
+  .speed-control button:first-child {
+    display: none;
+  }
+  .speed-control button {
+    min-width: 34px;
+  }
+  .plot {
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+  }
+  .road-label {
+    font-size: 9px;
+    padding: 3px 5px;
+    min-height: 28px;
+    letter-spacing: 0.2px;
+  }
+  .in-game .night-hud {
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    padding: 12px 11% 5px;
+    transform: none;
+    gap: 3px;
+    background: linear-gradient(transparent, #0a1819d9 45%);
+    border-radius: 0 0 16px 16px;
+  }
+  .night-controls > p {
+    font-size: 12px;
+    line-height: 1.4;
+    margin: 0 0 4px;
+  }
+  .night-controls .threat-card {
+    display: grid;
+    grid-template-columns: 1fr 1.7fr;
+    align-items: center;
+    gap: 7px;
+    padding: 2px 0;
+  }
+  .night-controls .threat-card > div:first-child {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    margin: 0;
+    font-size: 12px;
+  }
+  .threat-card .button-row {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  .night-controls .threat-card .button-row button {
+    padding: 5px 4px;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+}
+/* An upright tablet has the height to stack, and then the village is large. */
+@media (min-width: 761px) and (max-width: 1100px) and (min-height: 850px) and (orientation: portrait) {
+  .in-game .play-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 58%) minmax(0, 1fr);
+    gap: 12px;
+  }
+  .in-game .build-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .night-controls .threat-card {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 0;
+  }
+  .night-controls .threat-card > div:first-child {
+    margin: 0;
+  }
+  .night-controls .section-heading,
+  .warden-rank {
+    display: none;
+  }
+}

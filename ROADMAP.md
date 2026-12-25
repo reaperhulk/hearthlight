@@ -28,6 +28,9 @@
 - [x] The marsh and the ridge end with crowns of their own: a queen who slips
       under walls and a colossus with a crust to crack. Both answer to flares
       and bells, and vigils already begun still meet the Antlered king.
+- [x] Layouts for the sizes phones and tablets really have: 390×664 with the
+      browser's bars showing, a phone on its side, and an upright tablet. The
+      browser gate checks every plot and control at each.
 - [x] Crowded battles draw for about a third less main-thread time. Poses are cropped,
       copied on whole pixels and warmed while the player plans.
 - [ ] Human play of the new towns and tiers; the numbers above are bots only.
