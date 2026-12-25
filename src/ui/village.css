@@ -2560,3 +2560,101 @@ kbd {
   color: #e3b7a0;
   font-size: 13px;
 }
+/* The chosen town's details follow its card on a phone, and the grid elsewhere. */
+.town-grid .town-detail {
+  grid-column: 1 / -1;
+  margin-top: 0;
+}
+@media (min-width: 761px) {
+  .town-grid .town-detail {
+    order: 99 !important;
+  }
+}
+@media (max-width: 760px) {
+  .town-grid {
+    grid-template-columns: 1fr;
+  }
+  .town-card {
+    display: grid;
+    grid-template-columns: 38% 1fr;
+    align-items: start;
+    min-height: 104px;
+    padding: 0;
+  }
+  .town-card .town-scene {
+    grid-row: 1 / span 5;
+    height: 100%;
+    min-height: 104px;
+    object-fit: cover;
+    border: 0;
+    border-right: 1px solid #637657;
+  }
+  .town-card > strong {
+    margin: 11px 13px 0;
+    font-size: 18px;
+  }
+  .town-card > span {
+    margin: 3px 13px 4px;
+  }
+  .town-card > small {
+    margin: 0 13px 11px;
+    font-size: 11px;
+  }
+}
+.chronicle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: center;
+  gap: 10px 16px;
+  margin: 14px 0;
+}
+.chronicle ol {
+  display: flex;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chronicle li {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+}
+.chronicle li span {
+  display: flex;
+  align-items: end;
+  width: 16px;
+  height: 44px;
+  border-radius: 5px;
+  background: #0d1c1b;
+  overflow: hidden;
+}
+.chronicle li i {
+  width: 100%;
+  background: linear-gradient(#ffe2a0, #e08b4c);
+}
+.chronicle li.hurt i {
+  background: linear-gradient(#f0a56a, #b4503c);
+}
+.chronicle li.dark i {
+  background: #4d3b57;
+}
+.chronicle li small {
+  font-size: 10px;
+  color: #a9b8a5;
+}
+.outcome .chronicle > button {
+  width: auto;
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+.chronicle > small {
+  flex-basis: 100%;
+  text-align: center;
+  color: #bcd6c3;
+}
+.chronicle > small:empty {
+  display: none;
+}

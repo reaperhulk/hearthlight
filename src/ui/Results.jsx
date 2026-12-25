@@ -1,5 +1,7 @@
 import { Fragment } from "react";
 import { reward } from "../engine/campaign.js";
+import { Chronicle } from "./Chronicle.jsx";
+import { dailySeed } from "./daily.js";
 import { TIERS, TOWNS } from "../engine/content.js";
 import { DEEDS, newDeeds } from "../engine/deeds.js";
 export function Results({ r, state, defeat, onCollect, onRetry, onNext }) {
@@ -47,6 +49,16 @@ export function Results({ r, state, defeat, onCollect, onRetry, onNext }) {
           <p>{defeat.advice}</p>
         </div>
       )}
+      <Chronicle
+        r={r}
+        daily={
+          r.seed === dailySeed() &&
+          new Date().toLocaleDateString(undefined, {
+            day: "numeric",
+            month: "long",
+          })
+        }
+      />
       <p className="settlement-result">
         {r.slots.filter((s) => s.building).length} buildings still standing ·{" "}
         {r.stats.lost} lost

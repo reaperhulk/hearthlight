@@ -1,0 +1,33 @@
+import { maxHeart } from "../engine/campaign.js";
+import { TIERS, TOWNS } from "../engine/content.js";
+
+// One entry per night: how the Hearth stood when the sun came up.
+export function nightMarks(r) {
+  const full = maxHeart(r);
+  const marks = r.waveHistory.map(({ night, heart }) => ({
+    night,
+    heart: Math.ceil(heart),
+    share: heart / full,
+  }));
+  if (r.phase === "lost") marks.push({ night: r.night, heart: 0, share: 0 });
+  return marks;
+}
+const flame = (share) =>
+  share >= 1 ? "🟩" : share >= 0.6 ? "🟨" : share > 0 ? "🟧" : "⬛";
+export function shareText(r, daily = null) {
+  const title = `${TOWNS[r.town].name}${r.tier ? ` · ${TIERS[r.tier].name}` : ""}`;
+  const nights = r.endless ? r.completed : TOWNS[r.town].nights;
+  const outcome =
+    r.phase === "won"
+      ? `Beacon lit, Hearth ${Math.ceil(r.heart)}`
+      : `${r.completed}${r.endless ? "" : ` of ${nights}`} nights held`;
+  return [
+    `♨ Hearthlight${daily ? ` · Vigil of ${daily}` : ""}`,
+    title,
+    nightMarks(r)
+      .slice(-24)
+      .map((m) => flame(m.share))
+      .join(""),
+    outcome,
+  ].join("\n");
+}

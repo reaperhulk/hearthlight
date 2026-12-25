@@ -24,15 +24,19 @@ const nightsText = (n) => `${COUNT[n] || n} nights`;
 
 export function Home({ state, act, begin, motion }) {
   const [town, setTown] = useState(null);
-  const [wanted, setTier] = useState(0);
+  const [wanted, setTier] = useState(null);
   const saved = Object.keys(TOWNS).filter((id) => state.wins[id]);
-  const nextTown =
-    Object.keys(TOWNS).find(
-      (id) => !state.wins[id] && townUnlocked(state, id),
-    ) || "hollow";
+  const finished = saved.length === Object.keys(TOWNS).length;
+  // With the story complete, suggest the town with the most left untold.
+  const nextTown = finished
+    ? [...saved].sort((a, b) => state.tiers[a] - state.tiers[b])[0]
+    : Object.keys(TOWNS).find(
+        (id) => !state.wins[id] && townUnlocked(state, id),
+      );
+  const nextTier = finished ? tierLimit(state, nextTown) : 0;
   const chosen = town ?? nextTown;
   const limit = tierLimit(state, chosen);
-  const tier = Math.min(wanted, limit);
+  const tier = Math.min(wanted ?? (finished ? limit : 0), limit);
   const firstPurchase =
     state.wins.first &&
     state.unlocked.length === 1 &&
@@ -52,15 +56,20 @@ export function Home({ state, act, begin, motion }) {
           <br />
           Raise a defense. Hold the roads. Bring back the dawn.
         </p>
-        <button className="primary begin" onClick={() => begin(nextTown)}>
+        <button
+          className="primary begin"
+          onClick={() => begin(nextTown, { tier: nextTier })}
+        >
           {state.wins.first
-            ? `Continue to ${TOWNS[nextTown].name}`
+            ? `${finished ? "Return" : "Continue"} to ${TOWNS[nextTown].name}`
             : "Light the first fire"}{" "}
           <span>→</span>
         </button>
         <small>
           {state.wins.first
-            ? `${nightsText(TOWNS[nextTown].nights)} to restore the beacon.`
+            ? finished
+              ? `Told as “${TIERS[nextTier].name}”. ${TIERS[nextTier].bonus}× Embers.`
+              : `${nightsText(TOWNS[nextTown].nights)} to restore the beacon.`
             : "A guided three-night story. Plan at your own pace."}
         </small>
       </section>
@@ -88,7 +97,7 @@ export function Home({ state, act, begin, motion }) {
           </small>
         </section>
       )}
-      {saved.length === Object.keys(TOWNS).length && (
+      {finished && (
         <section className="panel completion" aria-label="Campaign complete">
           <h2>Every beacon is burning.</h2>
           <p>
@@ -104,12 +113,13 @@ export function Home({ state, act, begin, motion }) {
           <span className="ember-count">✧ {state.embers} Embers</span>
         </div>
         <div className="town-grid">
-          {Object.entries(TOWNS).map(([id, def]) => (
+          {Object.entries(TOWNS).map(([id, def], i) => (
             <button
               key={id}
               className={`town-card ${chosen === id ? "chosen" : ""} ${!townUnlocked(state, id) ? "locked" : ""}`}
               disabled={!townUnlocked(state, id)}
               aria-pressed={chosen === id}
+              style={{ order: i * 2 }}
               onClick={() => setTown(id)}
             >
               <TownScene
@@ -134,65 +144,73 @@ export function Home({ state, act, begin, motion }) {
               )}
             </button>
           ))}
-        </div>
-        <div className="panel town-detail">
-          <div>
-            <h3>{TOWNS[chosen].name}</h3>
-            <p>
-              {TOWNS[chosen].nights} nights · {TOWNS[chosen].reward} Embers for
-              the beacon.
-              {TOWNS[chosen].twist && ` ${TOWNS[chosen].twist}`}
-              {state.records[chosen] > TOWNS[chosen].nights &&
-                ` Your longest watch here: ${state.records[chosen]} nights.`}
-            </p>
-          </div>
-          {limit > 0 && (
-            <fieldset className="tier-choice">
-              <legend>How the story is told</legend>
-              {TIERS.map((def, i) => (
-                <label
-                  key={def.name}
-                  className={`${tier === i ? "chosen" : ""} ${i > limit ? "locked" : ""}`}
-                >
-                  <input
-                    type="radio"
-                    name="tier"
-                    checked={tier === i}
-                    disabled={i > limit}
-                    onChange={() => setTier(i)}
-                  />
-                  <strong>
-                    {def.name}
-                    {state.tiers[chosen] > i ? " ✓" : ""}
-                  </strong>
-                  <span>
-                    {i > limit
-                      ? `Save this town on “${TIERS[i - 1].name}” first.`
-                      : def.detail}
-                  </span>
-                  {def.bonus > 1 && <small>{def.bonus}× Embers</small>}
-                </label>
-              ))}
-            </fieldset>
-          )}
-          <div className="town-actions">
-            <button className="primary" onClick={() => begin(chosen, { tier })}>
-              Visit {TOWNS[chosen].name} →
-            </button>
+          <div
+            className="panel town-detail"
+            style={{ order: Object.keys(TOWNS).indexOf(chosen) * 2 + 1 }}
+          >
+            <div>
+              <h3>{TOWNS[chosen].name}</h3>
+              <p>
+                {TOWNS[chosen].nights} nights · {TOWNS[chosen].reward} Embers
+                for the beacon.
+                {TOWNS[chosen].twist && ` ${TOWNS[chosen].twist}`}
+                {state.records[chosen] > TOWNS[chosen].nights &&
+                  ` Your longest watch here: ${state.records[chosen]} nights.`}
+              </p>
+            </div>
             {limit > 0 && (
-              <>
-                <button onClick={() => begin(chosen, { tier, endless: true })}>
-                  Endless watch
-                </button>
-                <button
-                  onClick={() =>
-                    begin(chosen, { tier, challenge: "no-bursts" })
-                  }
-                >
-                  Challenge · No flares
-                </button>
-              </>
+              <fieldset className="tier-choice">
+                <legend>How the story is told</legend>
+                {TIERS.map((def, i) => (
+                  <label
+                    key={def.name}
+                    className={`${tier === i ? "chosen" : ""} ${i > limit ? "locked" : ""}`}
+                  >
+                    <input
+                      type="radio"
+                      name="tier"
+                      checked={tier === i}
+                      disabled={i > limit}
+                      onChange={() => setTier(i)}
+                    />
+                    <strong>
+                      {def.name}
+                      {state.tiers[chosen] > i ? " ✓" : ""}
+                    </strong>
+                    <span>
+                      {i > limit
+                        ? `Save this town on “${TIERS[i - 1].name}” first.`
+                        : def.detail}
+                    </span>
+                    {def.bonus > 1 && <small>{def.bonus}× Embers</small>}
+                  </label>
+                ))}
+              </fieldset>
             )}
+            <div className="town-actions">
+              <button
+                className="primary"
+                onClick={() => begin(chosen, { tier })}
+              >
+                Visit {TOWNS[chosen].name} →
+              </button>
+              {limit > 0 && (
+                <>
+                  <button
+                    onClick={() => begin(chosen, { tier, endless: true })}
+                  >
+                    Endless watch
+                  </button>
+                  <button
+                    onClick={() =>
+                      begin(chosen, { tier, challenge: "no-bursts" })
+                    }
+                  >
+                    Challenge · No flares
+                  </button>
+                </>
+              )}
+            </div>
           </div>
         </div>
       </section>
