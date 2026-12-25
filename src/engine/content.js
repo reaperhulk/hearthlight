@@ -241,7 +241,7 @@ export const TOWNS = {
   meadow: {
     name: "Briar Hollow",
     subtitle: "Three roads. Six nights. One village to save.",
-    might: 1.3,
+    might: 1.4,
     intro:
       "Three roads meet at the mill. Everyone who could leave has left. The rest are baking bread.",
     epilogue:
@@ -256,7 +256,7 @@ export const TOWNS = {
   marsh: {
     name: "The Sunken Crossing",
     subtitle: "Winding roads, swift feet, and lights in the mist.",
-    might: 1.4,
+    might: 1.55,
     intro:
       "The causeway floods at dusk. Lights move out on the water, and not all of them are lanterns.",
     epilogue:
@@ -271,7 +271,7 @@ export const TOWNS = {
   ridge: {
     name: "Cinder Ridge",
     subtitle: "Hold four approaches against the hollow giants.",
-    might: 1.05,
+    might: 1.25,
     intro:
       "Four gates, one well, and a hill that glows at night. The masons say the dark digs here.",
     epilogue:
@@ -286,7 +286,7 @@ export const TOWNS = {
   frost: {
     name: "Winterhold",
     subtitle: "Deep snow, long nights, and something pale on the lake road.",
-    might: 1.3,
+    might: 1.42,
     intro:
       "Winter came to the lake early and did not leave. At night something walks on the ice, humming.",
     epilogue:
@@ -303,7 +303,7 @@ export const TOWNS = {
   hollow: {
     name: "The Last Beacon",
     subtitle: "Where the dark began. Every crown it wears is coming.",
-    might: 1.05,
+    might: 1.15,
     intro:
       "This was the first beacon. The dark remembers it, and so do you, though you have never been here.",
     epilogue:
@@ -330,25 +330,25 @@ export const TIERS = [
   {
     name: "Long shadows",
     detail:
-      "Enemies have 30% more health, crowned ones 25%. Strays the old story never mentioned join the middle nights.",
-    might: 1.3,
-    crown: 1.25,
+      "Enemies have 20% more health, crowned ones 15%. Strays the old story never mentioned join the middle nights.",
+    might: 1.2,
+    crown: 1.15,
     bonus: 1.5,
   },
   {
     name: "Cold ashes",
     detail:
-      "Enemies have 65% more health, crowned ones 45%. Strays join the middle nights. 12 less starting Glow and 5 less at each dawn.",
-    might: 1.65,
-    crown: 1.45,
+      "Enemies have 45% more health, crowned ones 30%. Strays join the middle nights. 12 less starting Glow and 5 less at each dawn.",
+    might: 1.45,
+    crown: 1.3,
     bonus: 2,
   },
   {
     name: "No second dawn",
     detail:
-      "Enemies have twice the health, crowned ones 70% more, and strike 25% harder. Strays, less Glow, and the Hearth begins at 60.",
-    might: 2,
-    crown: 1.7,
+      "Enemies have 75% more health, crowned ones 50%, and strike 25% harder. Strays, less Glow, and the Hearth begins at 60.",
+    might: 1.75,
+    crown: 1.5,
     bonus: 3,
   },
 ];
