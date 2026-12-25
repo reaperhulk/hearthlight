@@ -76,6 +76,18 @@ export function Village() {
     return () => query.removeEventListener?.("change", change);
   }, []);
   useEffect(() => () => disposeScore(), []);
+  // The title has music too. Browsers allow it from the first touch or key.
+  useEffect(() => {
+    const wake = () => {
+      if (document.visibilityState === "visible") unlockScore();
+    };
+    const kinds = ["pointerup", "keydown"];
+    for (const kind of kinds)
+      window.addEventListener(kind, wake, { once: true });
+    return () => {
+      for (const kind of kinds) window.removeEventListener(kind, wake);
+    };
+  }, []);
   const act = useCallback(
     (action) => {
       unlockScore();

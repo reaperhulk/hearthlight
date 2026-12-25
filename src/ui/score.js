@@ -81,7 +81,7 @@ function note(
     start,
   );
   if (type === "lute")
-    filter.frequency.exponentialRampToValueAtTime(650, start + length);
+    filter.frequency.exponentialRampToValueAtTime(1000, start + length);
   const attack = type === "flute" || type === "cello" ? 0.12 : 0.012;
   amp.gain.setValueAtTime(0, start);
   amp.gain.linearRampToValueAtTime(
@@ -361,8 +361,20 @@ export function unlockScore() {
     // finished mix is raised to a normal listening level before the limiter.
     master = ctx.createBiquadFilter();
     master.type = "highshelf";
-    master.frequency.value = 5200;
-    master.gain.value = -2;
+    master.frequency.value = 3200;
+    master.gain.value = 3;
+    // Small speakers play little below 400 Hz, where most of these parts sit.
+    // Lifting the overtones lets a phone carry the tune, not just its breath.
+    const voice = ctx.createBiquadFilter(),
+      floor = ctx.createBiquadFilter();
+    voice.type = "peaking";
+    voice.frequency.value = 1300;
+    voice.Q.value = 0.6;
+    voice.gain.value = 7;
+    floor.type = "lowshelf";
+    floor.frequency.value = 160;
+    floor.gain.value = -3;
+    master.connect(voice).connect(floor);
     buses = Object.fromEntries(
       ["music", "effects", "ambience"].map((id) => {
         const gain = ctx.createGain();
@@ -372,8 +384,8 @@ export function unlockScore() {
       }),
     );
     const loudness = ctx.createGain();
-    loudness.gain.value = 6.5;
-    master.connect(loudness);
+    loudness.gain.value = 10.5;
+    floor.connect(loudness);
     loudness.connect(compressor);
     const buffer = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate),
       data = buffer.getChannelData(0);
