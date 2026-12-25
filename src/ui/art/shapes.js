@@ -57,6 +57,31 @@ export function blob(ctx, points, fill, stroke, width = 1) {
     ctx.stroke();
   }
 }
+// A cached picture drawn at the size it was made for, on whole pixels, is a
+// plain copy. Any other size or a half pixel costs several times as much.
+export function stamp(ctx, image, x, y, res, ox, oy) {
+  const m = ctx.getTransform();
+  // Canvas keeps its transform in single precision, so allow for the rounding.
+  if (Math.abs(m.a - res) + Math.abs(m.d - res) + m.b ** 2 + m.c ** 2 < 1e-4) {
+    ctx.setTransform(
+      1,
+      0,
+      0,
+      1,
+      Math.round(m.e + x * res) - ox,
+      Math.round(m.f + y * res) - oy,
+    );
+    ctx.drawImage(image, 0, 0);
+    ctx.setTransform(m);
+  } else
+    ctx.drawImage(
+      image,
+      x - ox / res,
+      y - oy / res,
+      image.width / res,
+      image.height / res,
+    );
+}
 // Soft light is rendered once and then blitted. Building gradients every
 // frame dominated paint time in crowded battles.
 const glows = new Map();

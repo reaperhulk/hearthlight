@@ -1,5 +1,14 @@
 import { dusk } from "./dusk-creatures.js";
-import { TAU, blob, circle, ellipse, line, path, radial } from "./shapes.js";
+import {
+  TAU,
+  blob,
+  circle,
+  ellipse,
+  line,
+  path,
+  radial,
+  stamp,
+} from "./shapes.js";
 
 const INK = "#191a28";
 const EYE = "#fff2c4";
@@ -558,31 +567,82 @@ const sprites = new Map();
 // Sprites are cached at the size they are shown, so each one is a plain copy.
 let RES = 2;
 export function setSpriteScale(scale) {
-  const next = Math.max(0.5, Math.round(scale * 8) / 8);
-  if (next === RES) return;
-  RES = next;
+  if (scale === RES) return;
+  RES = scale;
   sprites.clear();
 }
-function sprite(type, frame, rage) {
-  const key = `${type}${frame}${rage ? "r" : ""}`;
-  let canvas = sprites.get(key);
-  if (!canvas) {
-    canvas = document.createElement("canvas");
-    canvas.width = Math.ceil(HALF_W * 2 * RES);
-    canvas.height = Math.ceil((UP + DOWN) * RES);
-    const ctx = canvas.getContext("2d");
-    ellipse(
-      ctx,
-      HALF_W * RES,
-      (UP + FOOT[type]) * RES,
-      FOOT[type] * 0.85 * RES,
-      5 * RES,
-      "#050a1066",
-    );
-    drawCreature(ctx, type, HALF_W * RES, UP * RES, RES, frame / FRAMES, rage);
-    sprites.set(key, canvas);
+export const spriteScale = () => RES;
+// Cutting a pose out takes longer than drawing a frame can spare. One new pose
+// may be cut per frame; meanwhile a creature holds a pose it already has.
+let fresh = 1;
+export function beginFrame() {
+  fresh = 1;
+}
+const ready = (name, left) => sprites.has(left ? `${name}<` : name);
+// Called while the browser is idle, before the creatures are needed.
+export function warmPoses(types, more) {
+  for (const type of types)
+    for (let frame = 0; frame < FRAMES; frame++)
+      for (const left of [false, true])
+        if (!ready(`${type}${frame}`, left)) {
+          if (!more()) return false;
+          sprite(type, frame, false, left);
+        }
+  return true;
+}
+function sprite(type, frame, rage, left) {
+  const mark = rage ? "r" : "";
+  if (fresh <= 0 && !ready(`${type}${frame}${mark}`, left))
+    for (let back = 1; back < FRAMES; back++) {
+      const held = (frame + FRAMES - back) % FRAMES;
+      if (ready(`${type}${held}${mark}`, left)) {
+        frame = held;
+        break;
+      }
+    }
+  return cutout(`${type}${frame}${mark}`, left, (ctx) => {
+    ellipse(ctx, 0, FOOT[type], FOOT[type] * 0.85, 5, "#050a1066");
+    drawCreature(ctx, type, 0, 0, 1, frame / FRAMES, rage);
+  });
+}
+function cutout(name, left, draw) {
+  const key = left ? `${name}<` : name;
+  let made = sprites.get(key);
+  if (!made) {
+    fresh--;
+    const width = Math.ceil(HALF_W * 2 * RES),
+      height = Math.ceil((UP + DOWN) * RES),
+      x = Math.round(HALF_W * RES),
+      y = Math.round(UP * RES);
+    const sheet = document.createElement("canvas");
+    sheet.width = width;
+    sheet.height = height;
+    const ctx = sheet.getContext("2d", { willReadFrequently: true });
+    ctx.translate(x, y);
+    ctx.scale(left ? -RES : RES, RES);
+    draw(ctx);
+    // Most of the sheet is empty air, and empty pixels cost as much to copy.
+    const box = bounds(ctx.getImageData(0, 0, width, height));
+    const image = document.createElement("canvas");
+    image.width = box.right - box.left + 1;
+    image.height = box.bottom - box.top + 1;
+    image.getContext("2d").drawImage(sheet, -box.left, -box.top);
+    made = { image, ox: x - box.left, oy: y - box.top };
+    sprites.set(key, made);
   }
-  return canvas;
+  return made;
+}
+function bounds({ data, width, height }) {
+  const box = { left: width - 1, right: 0, top: height - 1, bottom: 0 };
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++)
+      if (data[(y * width + x) * 4 + 3]) {
+        box.left = Math.min(box.left, x);
+        box.right = Math.max(box.right, x);
+        box.top = Math.min(box.top, y);
+        box.bottom = y;
+      }
+  return box.left <= box.right ? box : { left: 0, right: 0, top: 0, bottom: 0 };
 }
 const PACE = {
   shade: 1.1,
@@ -622,15 +682,14 @@ export function paintCreature(
       ? Math.floor((clock * (PACE[enemy.type] || 1) + n * 0.37) * FRAMES) %
         FRAMES
       : 0;
-  const image = sprite(enemy.type, frame, Boolean(enemy.enraged));
+  const { image, ox, oy } = sprite(
+    enemy.type,
+    frame,
+    Boolean(enemy.enraged),
+    left,
+  );
   if (fade < 1) ctx.globalAlpha = fade;
-  if (left) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(-1, 1);
-    ctx.drawImage(image, -HALF_W, -UP, HALF_W * 2, UP + DOWN);
-    ctx.restore();
-  } else ctx.drawImage(image, x - HALF_W, y - UP, HALF_W * 2, UP + DOWN);
+  stamp(ctx, image, x, y, RES, ox, oy);
   ctx.globalAlpha = 1;
 }
 export const HEAD = {
@@ -661,13 +720,24 @@ export function paintWarden(
   clock,
   { left, moving, strike = 0, rank = 0 },
 ) {
-  const step = moving ? Math.sin(clock * 11) : 0,
-    lift = moving ? Math.abs(Math.cos(clock * 11)) * 1.8 : 0;
+  const pose = moving ? Math.floor(((clock * 11) / TAU) * STRIDE) % STRIDE : -1;
+  const swing = Math.round(strike * 6);
+  const { image, ox, oy } = cutout(
+    `warden${rank}:${pose}:${swing}`,
+    left,
+    (sheet) => drawWarden(sheet, pose, swing / 6, rank),
+  );
+  stamp(ctx, image, x, y, RES, ox, oy);
+}
+const STRIDE = 12;
+function drawWarden(ctx, pose, strike, rank) {
+  const a = (pose / STRIDE) * TAU;
+  const step = pose < 0 ? 0 : Math.sin(a),
+    lift = pose < 0 ? 0 : Math.abs(Math.cos(a)) * 1.8;
   const [cloak, light, hood, trim] = CLOAKS[rank] || CLOAKS[0];
-  ellipse(ctx, x, y + 15, 12, 4, "#050a1066");
+  ellipse(ctx, 0, 15, 12, 4, "#050a1066");
   ctx.save();
-  ctx.translate(x, y - lift);
-  if (left) ctx.scale(-1, 1);
+  ctx.translate(0, -lift);
   line(
     ctx,
     [

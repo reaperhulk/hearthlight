@@ -1,6 +1,27 @@
+import { memo } from "react";
 import { ENEMIES, SKIES, mapLanes, nameSky } from "../engine/content.js";
 import { skyOf } from "../engine/campaign.js";
 
+// The wave is copied every step, but its marks move only when a group enters
+// or is called early, both of which change one of these numbers.
+const Marks = memo(
+  function Marks({ wave, end }) {
+    return wave.map((e) => (
+      <b
+        key={e.id}
+        className={`${ENEMIES[e.type].boss ? "crowned" : e.type} ${e.spawned ? "past" : ""}`}
+        style={{
+          left: `${(e.at / end) * 100}%`,
+          background: ENEMIES[e.type].color,
+        }}
+      />
+    ));
+  },
+  (a, b) =>
+    a.end === b.end &&
+    a.spawned === b.spawned &&
+    a.wave.length === b.wave.length,
+);
 const waveEnd = (r) => Math.max(1, ...r.wave.map((e) => e.at)) + 2;
 export function NightHud({ r }) {
   const end = waveEnd(r);
@@ -26,22 +47,21 @@ export function NightHud({ r }) {
             aria-valuemax={100}
             aria-valuenow={Math.ceil((boss.hp / boss.maxHp) * 100)}
           >
-            <i style={{ width: `${(boss.hp / boss.maxHp) * 100}%` }} />
+            <i
+              style={{
+                transform: `scaleX(${(boss.hp / boss.maxHp).toFixed(3)})`,
+              }}
+            />
           </div>
         </div>
       ))}
       <div className="wave-line" aria-hidden="true">
-        <i style={{ width: `${now * 100}%` }} />
-        {r.wave.map((e) => (
-          <b
-            key={e.id}
-            className={`${ENEMIES[e.type].boss ? "crowned" : e.type} ${e.spawned ? "past" : ""}`}
-            style={{
-              left: `${(e.at / end) * 100}%`,
-              background: ENEMIES[e.type].color,
-            }}
-          />
-        ))}
+        <i style={{ transform: `scaleX(${now.toFixed(4)})` }} />
+        <Marks
+          wave={r.wave}
+          end={end}
+          spawned={r.wave.filter((e) => e.spawned).length}
+        />
       </div>
       <small aria-hidden="true">
         {sky && (

@@ -21,14 +21,22 @@ import {
   path,
   glow,
   pt,
+  stamp,
 } from "./art/shapes.js";
 import { MILL, paintSails } from "./art/buildings.js";
-import { HEAD, paintCreature, paintWarden } from "./art/creatures.js";
+import {
+  HEAD,
+  beginFrame,
+  paintCreature,
+  paintWarden,
+  spriteScale,
+} from "./art/creatures.js";
 import { boltStyle } from "./art/effects.js";
 
 export { SIZE };
 export { paintGround } from "./art/ground.js";
 export { paintLight } from "./art/light.js";
+import { candles } from "./art/buildings.js";
 export { drawBuilding, paintBuildings } from "./art/buildings.js";
 
 function roadLine(ctx, r, lane, color, width, steps = 24) {
@@ -64,15 +72,18 @@ function tag(ctx, text, x, y, color, back = "#1b1620e6") {
 // The protective veil is one cached image: its soft edge and dashed rim are
 // among the most expensive shapes on the map.
 let veilImage = null;
-function veil() {
-  if (veilImage) return veilImage;
-  veilImage = document.createElement("canvas");
-  veilImage.width = veilImage.height = 416;
-  const ctx = veilImage.getContext("2d");
-  ctx.scale(2, 2);
-  glow(ctx, 104, 104, 0.14 * SIZE, "#a9ecea", 0.19, 0.75);
+function veil(res) {
+  if (veilImage?.res === res) return veilImage;
+  const image = document.createElement("canvas"),
+    half = Math.round(104 * res);
+  image.width = image.height = half * 2;
+  const ctx = image.getContext("2d");
+  ctx.translate(half, half);
+  ctx.scale(res, res);
+  glow(ctx, 0, 0, 0.14 * SIZE, "#a9ecea", 0.19, 0.75);
   ctx.setLineDash([5, 7]);
-  ring(ctx, 104, 104, 0.14 * SIZE, "#a9ecea88", 1.5);
+  ring(ctx, 0, 0, 0.14 * SIZE, "#a9ecea88", 1.5);
+  veilImage = { image, half, res };
   return veilImage;
 }
 
@@ -148,6 +159,13 @@ function beacon(ctx, r, clock, lively) {
   }
   ctx.globalAlpha = 1;
 }
+function candleFlames(ctx, r, clock, lively) {
+  for (const [i, { x, y, lit }] of candles(r).entries())
+    if (lit) {
+      const h = lively ? Math.sin(clock * 9 + i * 2) * 2 : 0;
+      ctx.drawImage(flameSprite(), x - 10, y - 20 - h, 20, 24 + h);
+    }
+}
 let flameImage = null;
 function flameSprite() {
   if (flameImage) return flameImage;
@@ -160,24 +178,6 @@ function flameSprite() {
   ellipse(ctx, 10, 14, 2.8, 6, "#ffb257");
   ellipse(ctx, 10, 15.5, 1.4, 3.2, "#fff4c9");
   return flameImage;
-}
-// One candle for each night to hold; they light as dawns are earned.
-function candles(ctx, r, clock, lively) {
-  const total = Math.max(TOWNS[r.town].nights, 1),
-    lit = r.endless
-      ? r.completed % total || (r.completed ? total : 0)
-      : r.completed;
-  for (let i = 0; i < total; i++) {
-    const a = -Math.PI / 2 + ((i + 0.5) * TAU) / total;
-    const x = 360 + Math.cos(a) * 45,
-      y = 360 + Math.sin(a) * 45;
-    circle(ctx, x, y, 4.8, "#c3bb99");
-    if (i >= lit) circle(ctx, x, y, 2.4, "#3b3a30");
-    else {
-      const h = lively ? Math.sin(clock * 9 + i * 2) * 2 : 0;
-      ctx.drawImage(flameSprite(), x - 10, y - 20 - h, 20, 24 + h);
-    }
-  }
 }
 
 function villager(ctx, x, y, tone, clock, i, left) {
@@ -270,6 +270,7 @@ export function paintLiving(
   } = {},
 ) {
   ctx.clearRect(0, 0, SIZE, SIZE);
+  beginFrame();
   const lanes = mapLanes(r.town);
   const lively = motion && intensity > 0;
   const night = r.phase === "night";
@@ -357,7 +358,7 @@ export function paintLiving(
       }
   }
   hearth(ctx, r, clock, lively);
-  candles(ctx, r, clock, lively);
+  candleFlames(ctx, r, clock, lively);
   beacon(ctx, r, clock, lively);
 
   const before = new Map(previous?.enemies.map((e) => [e.id, e]) || []);
@@ -387,7 +388,8 @@ export function paintLiving(
   for (const p of placed) {
     const { enemy } = p;
     if (enemy.type === "mist" && enemy.stun <= 0) {
-      ctx.drawImage(veil(), p.x - 104, p.y - 104, 208, 208);
+      const { image, half, res } = veil(spriteScale());
+      stamp(ctx, image, p.x, p.y, res, half, half);
       if (contrast) ring(ctx, p.x, p.y, AURA * SIZE, "#e2ffff", 1.5);
     }
     if (enemy.type === "herald" && enemy.stun <= 0) {

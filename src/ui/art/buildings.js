@@ -1,6 +1,16 @@
-import { mapLanes, routePoint } from "../../engine/content.js";
+import { TOWNS, mapLanes, routePoint } from "../../engine/content.js";
 import { maxHp } from "../../engine/campaign.js";
-import { SIZE, blob, circle, ellipse, hash, line, path, pt } from "./shapes.js";
+import {
+  SIZE,
+  TAU,
+  blob,
+  circle,
+  ellipse,
+  hash,
+  line,
+  path,
+  pt,
+} from "./shapes.js";
 
 const INK = "#3a3026";
 const HOMES = [
@@ -813,6 +823,21 @@ function star(x, y, size) {
     return [x + Math.cos(a) * d, y + Math.sin(a) * d];
   });
 }
+// One candle for each night to hold; they light as dawns are earned.
+export function candles(r) {
+  const total = Math.max(TOWNS[r.town].nights, 1),
+    lit = r.endless
+      ? r.completed % total || (r.completed ? total : 0)
+      : r.completed;
+  return Array.from({ length: total }, (_, i) => {
+    const a = -Math.PI / 2 + ((i + 0.5) * TAU) / total;
+    return {
+      x: 360 + Math.cos(a) * 45,
+      y: 360 + Math.sin(a) * 45,
+      lit: i < lit,
+    };
+  });
+}
 export function paintBuildings(ctx, r, contrast = false) {
   if (r.town === "first" || r.town === "meadow")
     windmillBody(ctx, MILL.x, MILL.y);
@@ -975,5 +1000,9 @@ export function paintBuildings(ctx, r, contrast = false) {
       ctx.fillStyle = hp < 0.3 ? "#ee8a6c" : hp < 0.65 ? "#e6c06f" : "#a5cf97";
       ctx.fillRect(p.x - 20, p.y + 26, 40 * hp, 4);
     }
+  }
+  for (const { x, y, lit } of candles(r)) {
+    circle(ctx, x, y, 4.8, "#c3bb99");
+    if (!lit) circle(ctx, x, y, 2.4, "#3b3a30");
   }
 }

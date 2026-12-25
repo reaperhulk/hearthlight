@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { BUILDINGS, ENEMIES, counted, mapLanes } from "../engine/content.js";
-import { setSpriteScale } from "./art/creatures.js";
+import { setSpriteScale, warmPoses } from "./art/creatures.js";
 import {
   SIZE,
   paintGround,
@@ -265,6 +265,18 @@ export function VillageMap({
       observer.disconnect();
     };
   }, [round.town, round.rules, round.layout, metrics]);
+  // Tonight's creatures are drawn ahead of time, in the pauses while planning.
+  const expected = [...new Set(round.wave.map((e) => e.type))].join();
+  useEffect(() => {
+    if (!window.requestIdleCallback) return;
+    let id;
+    const work = (idle) => {
+      if (!warmPoses(expected.split(","), () => idle.timeRemaining() > 6))
+        id = requestIdleCallback(work);
+    };
+    id = requestIdleCallback(work);
+    return () => cancelIdleCallback(id);
+  }, [expected]);
   const labels = roadLabels(round.town, round.rules || 2, round.layout);
   const dark = ["night", "lost"].includes(round.phase);
   return (
