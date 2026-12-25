@@ -311,11 +311,14 @@ export function Home({ state, act, begin, motion, onEnding }) {
             .map((h, i) => (
               <div key={i}>
                 <span>
+                  <i aria-hidden="true">{h.outcome === "won" ? "☀" : "✧"}</i>
                   {TOWNS[h.town].name}
                   {h.tier > 0 &&
                     TIERS[h.tier] &&
                     ` · ${TIERS[h.tier].name}`} ·{" "}
-                  {h.outcome === "won" ? "saved" : `${h.nights} nights held`}
+                  {h.outcome === "won"
+                    ? "saved"
+                    : `${h.nights} ${h.nights === 1 ? "night" : "nights"} held`}
                 </span>
                 <strong>+{h.embers} Embers</strong>
               </div>
@@ -413,16 +416,21 @@ function WatchBook({ state }) {
         </ul>
         <h3>What walks at night</h3>
         <ul className="bestiary">
-          {Object.entries(ENEMIES).map(([id, enemy]) => (
-            <li key={id} className={state.book[id] ? "" : "unmet"}>
-              <EnemyIcon type={id} dark={!state.book[id]} />
-              <span>
-                <strong>{state.book[id] ? enemy.name : "Not yet met"}</strong>
-                {state.book[id] ? enemy.description : "Something out there."}
-                {state.book[id] > 0 && <small>{state.book[id]} banished</small>}
-              </span>
-            </li>
-          ))}
+          {/* The crowned ones last, in the order the story meets them. */}
+          {Object.entries(ENEMIES)
+            .sort(([, a], [, b]) => Boolean(a.boss) - Boolean(b.boss))
+            .map(([id, enemy]) => (
+              <li key={id} className={state.book[id] ? "" : "unmet"}>
+                <EnemyIcon type={id} dark={!state.book[id]} />
+                <span>
+                  <strong>{state.book[id] ? enemy.name : "Not yet met"}</strong>
+                  {state.book[id] ? enemy.description : "Something out there."}
+                  {state.book[id] > 0 && (
+                    <small>{state.book[id]} banished</small>
+                  )}
+                </span>
+              </li>
+            ))}
         </ul>
       </details>
     </section>

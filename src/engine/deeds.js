@@ -89,7 +89,7 @@ export const DEEDS = {
   },
   dark: {
     name: "By lamplight",
-    detail: "Win the no-flares challenge in a town after the first.",
+    detail: "Keep the no-flares oath in a town after the first.",
     embers: 6,
     test: (r) => proper(r) && r.challenge === "no-bursts",
   },

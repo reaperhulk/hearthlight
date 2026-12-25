@@ -20,7 +20,7 @@ export function shareText(r, daily = null) {
   const outcome =
     r.phase === "won"
       ? `Beacon lit, Hearth ${Math.ceil(r.heart)}`
-      : `${r.completed}${r.endless ? "" : ` of ${nights}`} nights held`;
+      : `${r.completed}${r.endless ? "" : ` of ${nights}`} ${r.endless && r.completed === 1 ? "night" : "nights"} held`;
   return [
     `♨ Hearthlight${daily ? ` · Vigil of ${daily}` : ""}`,
     title,

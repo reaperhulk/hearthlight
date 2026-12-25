@@ -3653,3 +3653,9 @@ kbd {
   border-bottom-width: 2px;
   border-radius: 5px;
 }
+.history i {
+  display: inline-block;
+  width: 24px;
+  font-style: normal;
+  color: #e8c987;
+}
