@@ -681,26 +681,33 @@ export function hasFutureDawn(r) {
 }
 
 // The Steadfast Warden learns one thing at the next dawn, the Radiant another.
+// Whether this was already in the world when the vigil began.
+const dated = (r, def) => (def.since || 0) <= Number(r.skies || 0);
 export function teachings(r) {
   if (!(r.skies >= 5) || r.scenario) return [];
-  const all = Object.keys(BLESSINGS).filter((id) => BLESSINGS[id].teaching);
+  const all = Object.keys(BLESSINGS).filter(
+    (id) => BLESSINGS[id].teaching && dated(r, BLESSINGS[id]),
+  );
   const left = all.filter((id) => !r.blessings.includes(id));
   const due = wardenRank(r.stats.wardenKills) - 1;
-  return all.length - left.length < due ? left : [];
+  if (all.length - left.length >= due) return [];
+  return left.length > 3 ? drawOrder(left, r.seed + 40503).slice(0, 3) : left;
 }
 export function blessingOffers(r) {
   // On the long road there is another town to spend it in.
   const finalNight = !hasFutureDawn(r) && !(r.road && !isLastLeg(r));
-  const hasLantern = r.slots.some((s) => s.building?.type === "lantern");
+  const stands = (type) => r.slots.some((s) => s.building?.type === type);
   const available = Object.keys(BLESSINGS).filter((id) => {
     const def = BLESSINGS[id];
     return (
       !def.teaching &&
+      dated(r, def) &&
+      (def.needs || []).every(stands) &&
       !r.blessings.includes(id) &&
       (r.challenge !== "no-bursts" || !def.flare) &&
       (!def.building || OATHS[r.challenge]?.bans !== def.building) &&
       (!finalNight || !def.economy) &&
-      (!finalNight || hasLantern || !def.lantern)
+      (!finalNight || stands("lantern") || !def.lantern)
     );
   });
   return drawOrder(available, r.seed + r.completed * 104729).slice(0, 3);
@@ -709,9 +716,7 @@ export function blessingOffers(r) {
 export function visitorAt(r) {
   if (r.town === "first" || r.scenario || r.completed % 2 === 0) return null;
   const order = drawOrder(
-    Object.keys(VISITORS).filter(
-      (id) => (VISITORS[id].since || 0) <= Number(r.skies || 0),
-    ),
+    Object.keys(VISITORS).filter((id) => dated(r, VISITORS[id])),
     r.seed + Math.floor(r.completed / 12) * 6151 + 17,
   );
   const callers = order.filter(
@@ -749,7 +754,7 @@ export function startGame(
   endless = false,
   challenge = "standard",
   tier = 0,
-  skies = 9,
+  skies = 10,
 ) {
   if (
     state.round ||
@@ -1595,6 +1600,15 @@ function hiveGlow(r) {
     ? 7 * r.slots.filter((s) => s.building?.type === "farm").length
     : 0;
 }
+// A row of gardens nobody trampled.
+function rowGlow(r) {
+  return r.blessings.includes("orchard")
+    ? 6 *
+        r.slots.filter(
+          ({ building: b }) => b?.type === "farm" && b.hp >= maxHp(b, r),
+        ).length
+    : 0;
+}
 export function mendable(r, lane) {
   if (r.challenge === "no-repairs") return [];
   return r.slots.filter(
@@ -1903,6 +1917,7 @@ const CRACKS = { warden: 1, twins: 1, thorns: 2 };
 const BELL_CRACK = 3;
 // How far the wide arc carries, and the light he brings himself.
 const ARC = 0.08;
+const PYRE = { reach: 0.11, damage: 25 };
 const OWN_LAMP = { building: { branch: null, craft: 0 } };
 function crack(r, enemy, n) {
   if (!(enemy.shell > 0)) return;
@@ -1936,6 +1951,8 @@ function simulate(r) {
   r.wisps = r.wisps.filter((wisp) => {
     if (distance(w, wisp) >= WISP_REACH) return wisp.ttl > 1e-8;
     r.glow += WISP_GLOW;
+    if (r.blessings.includes("stride"))
+      r.heart = Math.min(maxHeart(r), r.heart + 2);
     event(r, "wisp", { x: wisp.x, y: wisp.y, glow: WISP_GLOW });
     return false;
   });
@@ -1971,6 +1988,7 @@ function simulate(r) {
     STEP *
     (r.kit === "ranger" ? 1.4 : 1) *
     (r.keepsakes.includes("whistle") ? 1.2 : 1) *
+    (learned("stride") ? 1.6 : 1) *
     (cold ? 0.75 : 1);
   if (dist > 0) {
     const f = Math.min(1, travel / dist);
@@ -2002,6 +2020,10 @@ function simulate(r) {
       if (wardenRank(r.stats.wardenKills) > rank) {
         event(r, "rank", { x: r.warden.x, y: r.warden.y, rank: rank + 1 });
         tale(r, `Your Warden is now a ${RANKS[rank + 1].name}.`);
+      }
+      if (learned("fed") && r.stats.wardenKills % 8 === 0) {
+        r.bursts++;
+        event(r, "rekindle", { x: r.warden.x, y: r.warden.y });
       }
     }
   };
@@ -2076,6 +2098,7 @@ function simulate(r) {
       const damage =
         (b.branch === "pierce" ? 10 : BUILDINGS.tower.damage) *
           (1 + CRAFT.tower.damage * (b.craft || 0)) *
+          (learned("bright") && litBy(slot) ? 1.35 : 1) *
           (mist && b.branch !== "pierce" ? 0.65 : 1) +
         (r.tonight.polish ? 2 : 0);
       const from = { x: slot.x, y: slot.y };
@@ -2352,7 +2375,7 @@ function simulate(r) {
         lane: enemy.lane,
       });
       if (keeper.hp <= 0) {
-        keeper.rest = WATCH_REST;
+        keeper.rest = learned("muster") ? 4 : WATCH_REST;
         event(r, "fallback", { x: keeper.x, y: keeper.y, lane: enemy.lane });
       }
     } else if (target) {
@@ -2379,6 +2402,10 @@ function simulate(r) {
         target.building = null;
         r.stats.lost++;
         event(r, "fall", { x: target.x, y: target.y, lane: enemy.lane });
+        if (learned("pyre"))
+          for (const other of r.enemies)
+            if (distance(target, positions.get(other.id)) < PYRE.reach)
+              hurt(other, PYRE.damage, "pyre", { x: target.x, y: target.y });
         r.lastLoss = `${name} fell on ${mapLanes(r.town)[enemy.lane].name}.`;
         tale(r, r.lastLoss);
         incident(r, "fall", enemy.lane, r.lastLoss);
@@ -2451,7 +2478,7 @@ function simulate(r) {
       income:
         !r.endless && r.completed >= nightsOf(r)
           ? 0
-          : dawnIncome(r) + beckonGlow(r) + hiveGlow(r),
+          : dawnIncome(r) + beckonGlow(r) + hiveGlow(r) + rowGlow(r),
       farms: r.slots
         .filter((s) => s.building?.type === "farm")
         .reduce((sum, s) => sum + farmIncome(s.building, r.kit), 0),
@@ -2469,7 +2496,7 @@ function simulate(r) {
       tale(r, "The beacon is whole. The village will see another spring.");
       return;
     }
-    r.glow += dawnIncome(r) + beckonGlow(r) + hiveGlow(r);
+    r.glow += dawnIncome(r) + beckonGlow(r) + hiveGlow(r) + rowGlow(r);
     if (r.tonight.wager === r.stats.damage) {
       r.glow += 28;
       tale(r, "The crow returns, and leaves two coins and then some.");
@@ -2534,6 +2561,7 @@ function watchPost(r, slot, i) {
 // Returns who is held, so that an enemy stops for the one in front of it.
 function keepWatch(r, positions, hurt) {
   const held = new Map();
+  const muster = r.blessings.includes("muster");
   for (const slot of r.slots) {
     const b = slot.building;
     if (!b?.watch) continue;
@@ -2572,7 +2600,13 @@ function keepWatch(r, positions, hurt) {
         held.set(foe.id, one);
         if (one.cooldown < 1e-8) {
           const from = { x: one.x, y: one.y };
-          hurt(foe, b.branch === "spears" ? 7 : 3, "watch", from, slot);
+          hurt(
+            foe,
+            (b.branch === "spears" ? 7 : 3) + (muster ? 3 : 0),
+            "watch",
+            from,
+            slot,
+          );
           one.cooldown = 1;
         }
       } else if (!foe && b.branch === "carpenters") {
@@ -2606,7 +2640,8 @@ function toll(r, slot, positions, hurt) {
   if (!heard.some((e) => e.deaf <= 0)) return;
   b.cooldown =
     (weather(r).tolls || BUILDINGS.bell.interval) -
-    CRAFT.bell.haste * (b.craft || 0);
+    CRAFT.bell.haste * (b.craft || 0) -
+    (r.blessings.includes("echo") ? 2 : 0);
   for (const enemy of heard) {
     if (enemy.deaf <= 0) {
       surface(enemy);
@@ -2625,7 +2660,7 @@ function toll(r, slot, positions, hurt) {
     enemy.warned = false;
     enemy.windup = ENEMIES[enemy.type].interval;
     enemy.call = CALL;
-    enemy.stun = Math.max(enemy.stun, 1.2);
+    enemy.stun = Math.max(enemy.stun, r.blessings.includes("echo") ? 2 : 1.2);
     enemy.deaf = 6.2;
   }
   if (b.branch === "refuge")
@@ -2694,7 +2729,7 @@ export function replayRound(record) {
           record.endless,
           record.challenge || "standard",
           record.tier || 0,
-          [2, 3, 4, 5, 6, 7, 8, 9].includes(record.skies)
+          [2, 3, 4, 5, 6, 7, 8, 9, 10].includes(record.skies)
             ? record.skies
             : Boolean(record.skies),
         );

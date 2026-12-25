@@ -175,6 +175,78 @@ const MARKS = {
       {flame(24, 25, 0.55)}
     </>
   ),
+  bright: (
+    <>
+      {lamp(13, 27, 0.75)}
+      <path stroke={GOLD} strokeWidth="2.6" d="M22 27h17" />
+      <path fill={PALE} d="M37 21l8 6-8 6z" />
+      <path stroke={EMBER} strokeWidth="2.4" d="M25 18l9-4M25 36l9 4" />
+    </>
+  ),
+  echo: (
+    <>
+      <path fill={GOLD} d="M24 10q9 1 9 14l4 8H11l4-8q0-13 9-14z" />
+      <circle cx="24" cy="36" r="3.500" fill={PALE} />
+      <path
+        fill="none"
+        stroke={PALE}
+        strokeWidth="2.4"
+        d="M8 14q-4 8 0 16M40 14q4 8 0 16"
+      />
+    </>
+  ),
+  muster: (
+    <>
+      {[12, 24, 36].map((x) => (
+        <g key={x}>
+          <path fill="#a8453f" d={`M${x - 5} 40q-1-14 5-16 6 2 5 16z`} />
+          <circle cx={x} cy="20" r="4" fill="#e3c79f" />
+          <path stroke={STONE} strokeWidth="2" d={`M${x + 6} 40V12`} />
+        </g>
+      ))}
+    </>
+  ),
+  orchard: (
+    <>
+      <path stroke={WOOD} strokeWidth="3" d="M6 39h36" />
+      {[12, 24, 36].map((x) => (
+        <g key={x}>
+          <path
+            fill="none"
+            stroke={LEAF}
+            strokeWidth="2.6"
+            d={`M${x} 38V22M${x} 32l-5-5M${x} 32l5-5`}
+          />
+          <circle cx={x} cy="17" r="4.500" fill={GOLD} />
+        </g>
+      ))}
+    </>
+  ),
+  pyre: (
+    <>
+      <path fill={WOOD} d="M9 41l9-24 5 2-9 24zM39 41l-9-24-5 2 9 24z" />
+      {flame(24, 25, 1.15)}
+    </>
+  ),
+  fed: (
+    <>
+      {flame(24, 24, 0.75)}
+      <path
+        fill="none"
+        stroke={GOLD}
+        strokeWidth="2.6"
+        d="M9 27a15 15 0 0 1 24-14M39 22a15 15 0 0 1-24 14"
+      />
+      <path fill={GOLD} d="M31 7l6 7-9 2zM17 42l-6-7 9-2z" />
+    </>
+  ),
+  stride: (
+    <>
+      <path fill="#4f8d92" d="M18 27q0-15 8-18 9 4 7 18z" />
+      <path stroke={WOOD} strokeWidth="4" d="M23 27l-7 13M28 27l8 11" />
+      <path stroke={GOLD} strokeWidth="2.4" d="M4 16h9M3 23h11M6 30h7" />
+    </>
+  ),
   arc: (
     <>
       <path stroke={WOOD} strokeWidth="4" d="M10 40L26 20" />

@@ -792,6 +792,47 @@ export const BLESSINGS = {
     detail:
       "Once each vigil, when the Hearth falls below 40, every enemy is thrown back and stunned for 4 seconds.",
   },
+  // From the tenth dating on. Most ask for something already standing.
+  bright: {
+    since: 10,
+    needs: ["tower", "lantern"],
+    building: "tower",
+    name: "Lamplit arrows",
+    detail: "Towers standing in lantern light deal 35% more damage.",
+  },
+  echo: {
+    since: 10,
+    needs: ["bell"],
+    name: "A longer echo",
+    detail:
+      "Bells toll 2 seconds sooner, and hold enemies for 2 seconds instead of 1.2.",
+  },
+  muster: {
+    since: 10,
+    needs: ["lodge"],
+    name: "Every hand",
+    detail:
+      "Watchfolk strike for 3 more, and a beaten one is back in 4 seconds.",
+  },
+  orchard: {
+    since: 10,
+    needs: ["farm"],
+    economy: true,
+    name: "An unbroken row",
+    detail: "Every farm at full health at dawn pays 6 more Glow.",
+  },
+  pyre: {
+    since: 10,
+    name: "Built to burn",
+    detail:
+      "A building that falls takes its breakers with it: 25 damage to every enemy close by.",
+  },
+  fed: {
+    since: 10,
+    flare: true,
+    name: "Light for light",
+    detail: "Every eighth enemy the Warden banishes gives back a flare.",
+  },
 };
 // What the Warden can learn once his rank is high enough. Kept with the
 // blessings, but never drawn among them.
@@ -809,6 +850,12 @@ const TEACHINGS = {
     name: "A lamp of his own",
     detail:
       "He always strikes as if standing in lantern light, and the cold cannot slow him.",
+  },
+  stride: {
+    since: 10,
+    name: "The long stride",
+    detail:
+      "He walks 60% faster, and every wisp he fetches mends the Hearth by 2.",
   },
 };
 for (const [id, def] of Object.entries(TEACHINGS))

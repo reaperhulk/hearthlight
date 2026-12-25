@@ -427,13 +427,17 @@ describe("what the Warden learns", () => {
   it("is owed once for each of his higher ranks, and only in new vigils", () => {
     const { round } = steadfast();
     expect(teachings(steadfast(RANKS[1].kills).round)).toEqual([]);
-    expect(teachings(round)).toEqual(["arc", "stand", "lamp"]);
+    expect(teachings({ ...round, skies: 9 })).toEqual(["arc", "stand", "lamp"]);
+    const now = teachings(round);
+    expect(now.length).toBe(3);
+    expect(teachings(round)).toEqual(now);
     expect(teachings({ ...round, skies: 4 })).toEqual([]);
     expect(teachings({ ...round, blessings: ["arc"] })).toEqual([]);
     round.stats.wardenKills = RANKS[3].kills;
     expect(teachings({ ...round, blessings: ["arc"] })).toEqual([
       "stand",
       "lamp",
+      "stride",
     ]);
   });
   it("follows a blessing, survives a reload, and is never drawn as one", () => {
@@ -443,10 +447,11 @@ describe("what the Warden learns", () => {
     );
     s.round.offers = ["steady", "shelter"];
     s = command(s, { type: "blessing", id: "steady" });
-    expect(s.round.offers).toEqual(["arc", "stand", "lamp"]);
+    const learned = teachings(s.round);
+    expect(s.round.offers).toEqual(learned);
     s = migrateGame(JSON.parse(JSON.stringify(s)));
-    expect(s.round.offers).toEqual(["arc", "stand", "lamp"]);
-    s = command(s, { type: "blessing", id: "stand" });
+    expect(s.round.offers).toEqual(learned);
+    s = command(s, { type: "blessing", id: learned[1] });
     expect(s.round.offers).toEqual([]);
     expect(command(s, { type: "start" }).round.phase).toBe("night");
   });
@@ -868,7 +873,7 @@ describe("strays on harder tiers", () => {
   });
   it("replay exactly", () => {
     const end = playTier("meadow", 1, 9).round;
-    expect(end.skies).toBe(9);
+    expect(end.skies).toBe(10);
     const again = replayRound(end).round;
     expect([again.phase, again.heart, again.time]).toEqual([
       end.phase,

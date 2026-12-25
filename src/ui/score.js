@@ -800,6 +800,7 @@ export function soundEvent(event) {
         ),
       );
       break;
+    case "rekindle":
     case "wisp":
       [79, 84, 88, 91].forEach((n, i) =>
         note(

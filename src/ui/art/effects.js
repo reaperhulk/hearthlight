@@ -113,6 +113,14 @@ export function createEffects() {
         });
         label(p.x, p.y - 24, `+${e.glow} Glow`, "#d9fbff", 15);
         break;
+      case "rekindle":
+        burst(p.x, p.y - 20, n(20), ["#fff4c4", "#ffb35c", "#ffe29a"], {
+          speed: 95,
+          life: 0.8,
+          lift: -40,
+        });
+        label(p.x, p.y - 46, "+1 flare", "#ffe7a8", 14);
+        break;
       case "fallback":
         burst(p.x, p.y, n(10), ["#d8c7a0", "#c98260"], {
           speed: 60,

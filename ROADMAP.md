@@ -20,7 +20,7 @@
       function of town, night and seed (`skyFor`), shown in the plan first.
 - [x] Strays on harder tiers and past the end of an endless watch. Bots were
       untouched until the finale and then wiped out; pressure now climbs.
-      `round.skies` dates a vigil (absent, true, 2, 3, 4, 5, 6, 7, 8, 9) so older ones keep the
+      `round.skies` dates a vigil (absent, true, 2 to 10) so older ones keep the
       weather, waves, callers and crowns they began with.
 - [x] Finer work: five more levels per specialized building. Glow had gone
       unspent from the tenth night of an endless watch.
@@ -62,8 +62,10 @@
       nights each. The Hearth, blessings and the Warden’s rank are carried;
       buildings are not. `src/engine/road.js` holds its pace. A plain script
       finishes about half of its roads, which says nothing about a person’s odds.
+- [x] Six more blessings and a fourth teaching. Four are only offered to a
+      village that already has the building they help.
 - [x] The village dresses up for midwinter, midsummer and All Hallows. The
-  calendar only reaches paint (`src/ui/art/festival.js`).
+      calendar only reaches paint (`src/ui/art/festival.js`).
 - [x] Three later seasons for the long road, each opened by finishing the one
       before. The veteran script holds 4.6, 3.9, 3.1 and 2.1 towns of five on
       average, summer to midwinter (10 to 16 matched seeds each).
