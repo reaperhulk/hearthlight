@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { BUILDINGS, ENEMIES, mapLanes } from "../engine/content.js";
+import { BUILDINGS, ENEMIES, counted, mapLanes } from "../engine/content.js";
 import { setSpriteScale } from "./art/creatures.js";
 import {
   SIZE,
@@ -156,7 +156,7 @@ export function VillageMap({
           current.round.slots
             .map((s) =>
               s.building
-                ? `${s.building.type}:${s.building.branch}:${Math.ceil((s.building.hp / maxHp(s.building, current.round)) * 24)}`
+                ? `${s.building.type}:${s.building.branch}:${s.building.craft || 0}:${Math.ceil((s.building.hp / maxHp(s.building, current.round)) * 24)}`
                 : "",
             )
             .join("|") +
@@ -346,10 +346,10 @@ export function VillageMap({
           const coming = round.wave.filter(
             (e) => e.lane === lane.id && (round.phase === "day" || !e.spawned),
           );
-          const summary = Object.entries(ENEMIES)
-            .map(([type, def]) => {
+          const summary = Object.keys(ENEMIES)
+            .map((type) => {
               const n = coming.filter((e) => e.type === type).length;
-              return n ? `${n} ${def.name}` : null;
+              return n ? counted(n, type) : null;
             })
             .filter(Boolean)
             .join(", ");

@@ -20,6 +20,7 @@ import {
 import {
   BUILDINGS,
   AIMS,
+  CRAFT,
   AURA,
   SKIES,
   drawOrder,
@@ -431,6 +432,10 @@ function validRound(r) {
             Number.isFinite(s.building.hp) &&
             s.building.hp > 0 &&
             Number.isFinite(s.building.cooldown) &&
+            (s.building.craft === undefined ||
+              (Number.isInteger(s.building.craft) &&
+                s.building.craft >= 0 &&
+                s.building.craft <= CRAFT.levels)) &&
             (!s.building.aim || known(AIMS, s.building.aim)) &&
             (!s.building.branch ||
               known(BUILDINGS[s.building.type].branches, s.building.branch)))),
@@ -720,7 +725,8 @@ export function maxHp(building, r) {
     BUILDINGS[building.type].hp +
     (building.type === "wall" && r.kit === "mason" ? 25 : 0) +
     (building.type === "wall" && r.keepsakes?.includes("nails") ? 12 : 0) +
-    (building.branch === "stone" ? 70 : 0)
+    (building.branch === "stone" ? 70 : 0) +
+    (building.type === "wall" ? CRAFT.wall.hp * (building.craft || 0) : 0)
   );
 }
 export function repairCost(r) {
@@ -731,6 +737,11 @@ export function repairCost(r) {
       (r.blessings.includes("thrift") ? 5 : 0),
   );
 }
+// Zero when there is no finer work left to do.
+export function craftCost(building) {
+  const level = building?.craft || 0;
+  return building?.branch && level < CRAFT.levels ? CRAFT.cost(level) : 0;
+}
 export function moveCost(r) {
   return r.blessings.includes("thrift") ? 0 : 3;
 }
@@ -738,7 +749,8 @@ export function farmIncome(building, kit) {
   return building.type === "farm"
     ? BUILDINGS.farm.income +
         (kit === "gardener" ? 5 : 0) +
-        (building.branch === "harvest" ? 14 : 0)
+        (building.branch === "harvest" ? 14 : 0) +
+        CRAFT.farm.glow * (building.craft || 0)
     : 0;
 }
 export function dawnIncome(r) {
@@ -786,7 +798,10 @@ export function wardenDamage(r, lamp = null) {
     (r.rules === RULES ? wardenRank(r.stats.wardenKills) * 1.5 : 0) +
     (r.tonight?.drill ? 4 : 0) +
     (weather(r).strike || 0) +
-    (lamp ? (lamp.building.branch === "courage" ? 6 : 3) : 0)
+    (lamp
+      ? (lamp.building.branch === "courage" ? 6 : 3) +
+        CRAFT.lantern.strike * (lamp.building.craft || 0)
+      : 0)
   );
 }
 export function reward(r) {
@@ -1020,7 +1035,11 @@ function applyCommand(state, action) {
       event(r, "undo");
       return record();
     }
-    if (["build", "repair", "upgrade", "sell", "move"].includes(action.type)) {
+    if (
+      ["build", "repair", "upgrade", "craft", "sell", "move"].includes(
+        action.type,
+      )
+    ) {
       if (!slot) return state;
       const snapshot = {
         slots: copy(r.slots),
@@ -1072,6 +1091,18 @@ function applyCommand(state, action) {
         slot.building.branch = action.branch;
         slot.building.hp = maxHp(slot.building, r);
         r.glow -= branch.cost;
+        event(r, "upgrade", { x: slot.x, y: slot.y });
+      } else if (action.type === "craft") {
+        const cost = craftCost(slot.building);
+        if (
+          !cost ||
+          r.glow < cost ||
+          (slot.building.type === "farm" && !hasFutureDawn(r))
+        )
+          return state;
+        slot.building.craft = (slot.building.craft || 0) + 1;
+        slot.building.hp = maxHp(slot.building, r);
+        r.glow -= cost;
         event(r, "upgrade", { x: slot.x, y: slot.y });
       } else if (action.type === "sell") {
         if (!slot.building) return state;
@@ -1439,6 +1470,7 @@ function simulate(r) {
         near("mist", enemy) || (enemy.type === "mist" && enemy.stun <= 0);
       const damage =
         (b.branch === "pierce" ? 10 : BUILDINGS.tower.damage) *
+        (1 + CRAFT.tower.damage * (b.craft || 0)) *
         (mist && b.branch !== "pierce" ? 0.65 : 1);
       const from = { x: slot.x, y: slot.y };
       r.projectiles.push({ target: enemy.id, damage, from, ttl: 0.15 });
@@ -1755,7 +1787,7 @@ function simulate(r) {
     r.night++;
     r.phase = "day";
     r.undo = null;
-    r.wave = makeWave(r.town, r.night, r.seed, r.skies >= 2 ? r.tier : 0);
+    r.wave = makeWave(r.town, r.night, r.seed, r.skies >= 2 ? stirring(r) : 0);
     if (r.completed % 2 === 0) {
       r.offers = blessingOffers(r);
     }
@@ -1768,6 +1800,10 @@ function simulate(r) {
   }
 }
 
+// Past its story, an endless watch meets strays on any tier.
+function stirring(r) {
+  return Math.max(r.tier, r.night > TOWNS[r.town].nights ? 1 : 0);
+}
 function toll(r, slot, positions, hurt) {
   const b = slot.building;
   if (b?.type !== "bell") return;
@@ -1778,7 +1814,9 @@ function toll(r, slot, positions, hurt) {
     (e) => e.hp > 0 && distance(slot, positions.get(e.id)) <= range,
   );
   if (!heard.some((e) => e.deaf <= 0)) return;
-  b.cooldown = weather(r).tolls || BUILDINGS.bell.interval;
+  b.cooldown =
+    (weather(r).tolls || BUILDINGS.bell.interval) -
+    CRAFT.bell.haste * (b.craft || 0);
   for (const enemy of heard) {
     if (b.branch === "toll") hurt(enemy, 5, "bell", { x: slot.x, y: slot.y });
     if (enemy.deaf > 0 || enemy.hp <= 0) continue;

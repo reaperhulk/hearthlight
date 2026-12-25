@@ -314,6 +314,32 @@ describe("strays on harder tiers", () => {
   });
 });
 
+describe("finer work", () => {
+  const rich = () => {
+    const s = startGame(veteran(), "meadow", 9, true);
+    return { ...s, round: { ...s.round, glow: 900 } };
+  };
+  it("needs a specialty, costs more each time, and stops at five", () => {
+    let s = rich();
+    s = command(s, { type: "build", slot: "0-0", building: "wall" });
+    expect(command(s, { type: "craft", slot: "0-0" })).toBe(s);
+    s = command(s, { type: "upgrade", slot: "0-0", branch: "stone" });
+    const spent = [];
+    for (let i = 0; i < 7; i++) {
+      const next = command(s, { type: "craft", slot: "0-0" });
+      if (next !== s) spent.push(s.round.glow - next.round.glow);
+      s = next;
+    }
+    expect(spent).toEqual([28, 42, 56, 70, 84]);
+    expect(s.round.slots[0].building.hp).toBe(65 + 70 + 5 * 35);
+    expect(command(s, { type: "undo" }).round.slots[0].building.craft).toBe(4);
+    const saved = JSON.parse(JSON.stringify(s));
+    expect(migrateGame(saved).round.slots[0].building.craft).toBe(5);
+    saved.round.slots[0].building.craft = 99;
+    expect(migrateGame(saved).round).toBeNull();
+  });
+});
+
 describe("weather", () => {
   it("is fixed by the seed, never repeats, and spares tuned nights", () => {
     for (const town of Object.keys(TOWNS))

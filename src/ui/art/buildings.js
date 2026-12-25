@@ -806,6 +806,13 @@ export function drawBuilding(ctx, type, x, y, scale = 1, branch = null) {
   ctx.restore();
 }
 
+function star(x, y, size) {
+  return Array.from({ length: 10 }, (_, i) => {
+    const a = (i * Math.PI) / 5 - Math.PI / 2,
+      d = i % 2 ? size * 0.45 : size;
+    return [x + Math.cos(a) * d, y + Math.sin(a) * d];
+  });
+}
 export function paintBuildings(ctx, r, contrast = false) {
   if (r.town === "first" || r.town === "meadow")
     windmillBody(ctx, MILL.x, MILL.y);
@@ -923,6 +930,15 @@ export function paintBuildings(ctx, r, contrast = false) {
       }
     }
     stampBuilding(ctx, b.type, p.x, p.y, b.branch);
+    if (b.craft)
+      for (let i = 0; i < b.craft; i++)
+        path(
+          ctx,
+          star(p.x + (i - (b.craft - 1) / 2) * 9, p.y + 37, 5),
+          "#ffe08a",
+          INK,
+          1,
+        );
     const hp = b.hp / maxHp(b, r);
     if (contrast) {
       ctx.strokeStyle = "#fff4c9";

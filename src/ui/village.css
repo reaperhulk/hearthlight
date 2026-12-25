@@ -2658,3 +2658,8 @@ kbd {
 .chronicle > small:empty {
   display: none;
 }
+.craft-pips {
+  display: block;
+  color: #ffe08a;
+  letter-spacing: 3px;
+}

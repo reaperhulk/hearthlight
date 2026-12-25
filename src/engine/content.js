@@ -219,6 +219,8 @@ export const ENEMIES = {
   },
 };
 ENEMIES.king.boss = true;
+export const counted = (n, type) =>
+  `${n} ${ENEMIES[type].name}${n === 1 ? "" : "s"}`;
 export const AURA = 0.14;
 
 // `might` scales enemy health to suit what a town lets you build.
@@ -811,6 +813,22 @@ export function createMap(town = "first", rules = 5, layout = null) {
   );
   return { lanes, slots };
 }
+// Once a building has its specialty, spare Glow can go into finer work.
+export const CRAFT = {
+  levels: 5,
+  cost: (level) => 28 + 14 * level,
+  farm: { glow: 6, detail: "+6 Glow every dawn." },
+  wall: { hp: 35, detail: "+35 maximum health." },
+  tower: {
+    damage: 0.25,
+    detail: "Shots deal 25% more damage.",
+  },
+  lantern: {
+    strike: 1.5,
+    detail: "The Warden hits for 1.5 more in its light.",
+  },
+  bell: { haste: 0.7, detail: "Tolls 0.7 seconds sooner." },
+};
 // Whom a watchtower shoots when several enemies are in range.
 export const AIMS = {
   first: { name: "Leading", detail: "Whoever is closest to the Hearth." },

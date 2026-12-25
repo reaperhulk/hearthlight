@@ -1,6 +1,7 @@
 import {
   currentEncounter,
   farmIncome,
+  craftCost,
   hasFutureDawn,
   skyOf,
   maxHp,
@@ -9,6 +10,8 @@ import {
 } from "../engine/campaign.js";
 import {
   AIMS,
+  CRAFT,
+  counted,
   BLESSINGS,
   SKIES,
   nameSky,
@@ -216,6 +219,14 @@ export function Planning({
               ✧ {BUILDINGS[b.type].branches[b.branch].name}
               <br />
               {BUILDINGS[b.type].branches[b.branch].detail}
+              {b.craft > 0 && (
+                <span className="craft-pips">
+                  {"★".repeat(b.craft)}
+                  <span className="sr-only">
+                    Fine work, level {b.craft} of {CRAFT.levels}
+                  </span>
+                </span>
+              )}
             </p>
           ) : (
             <div className="upgrade-list">
@@ -242,6 +253,27 @@ export function Planning({
                   </button>
                 ),
               )}
+            </div>
+          )}
+          {r.rules >= 5 && craftCost(b) > 0 && (
+            <div className="upgrade-list">
+              <button
+                disabled={
+                  r.glow < craftCost(b) ||
+                  (b.type === "farm" && !hasFutureDawn(r))
+                }
+                onClick={() => act({ type: "craft", slot: selected })}
+              >
+                <strong>
+                  Finer work{" "}
+                  {"I"
+                    .repeat((b.craft || 0) + 1)
+                    .replace("IIIII", "V")
+                    .replace("IIII", "IV")}{" "}
+                  <em>✦ {craftCost(b)}</em>
+                </strong>
+                <span>{CRAFT[b.type].detail}</span>
+              </button>
             </div>
           )}
           <div className="button-row">
@@ -388,8 +420,10 @@ export function Planning({
                 {types.map((type) => (
                   <span className="forecast-enemy" key={type}>
                     <EnemyIcon type={type} />
-                    {enemies.filter((e) => e.type === type).length}{" "}
-                    {ENEMIES[type].name}
+                    {counted(
+                      enemies.filter((e) => e.type === type).length,
+                      type,
+                    )}
                   </span>
                 ))}
               </span>
@@ -398,8 +432,8 @@ export function Planning({
         })}
         {strays.length > 0 && (
           <p className="stray-note">
-            Not in the old story: {strays.length} {ENEMIES[strays[0].type].name}{" "}
-            on {mapLanes(r.town)[strays[0].lane].name}.
+            Not in the old story: {counted(strays.length, strays[0].type)} on{" "}
+            {mapLanes(r.town)[strays[0].lane].name}.
           </p>
         )}
         {sky && (
