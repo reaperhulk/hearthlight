@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { tierLimit, townUnlocked } from "../engine/campaign.js";
+import { longestWatch, tierLimit, townUnlocked } from "../engine/campaign.js";
 import {
   ENEMIES,
   KEEPSAKES,
@@ -229,6 +229,8 @@ export function Home({ state, act, begin, motion, onEnding }) {
                     onClick={() => begin(chosen, { tier, endless: true })}
                   >
                     Endless watch
+                    {longestWatch(state, chosen) > 0 &&
+                      ` · best ${longestWatch(state, chosen)}`}
                   </button>
                 </>
               )}

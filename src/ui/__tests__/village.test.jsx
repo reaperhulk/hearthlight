@@ -212,6 +212,25 @@ describe("the playable interface", () => {
     expect(document.body.textContent).toContain("best 9 nights");
     expect(button("The wandering light").disabled).toBe(false);
   });
+  it("shows the longest endless watch, and says when it is beaten", async () => {
+    let s = startGame(
+      { ...freshGame(), wins: { first: 1 }, records: { first: 7 } },
+      "first",
+      5,
+      true,
+    );
+    s = {
+      ...s,
+      round: { ...s.round, phase: "lost", heart: 0, completed: 9, night: 10 },
+    };
+    await mount(s);
+    expect(document.querySelector(".record").textContent).toBe("best 7");
+    expect(document.body.textContent).toContain(
+      "The longest watch The First Fire has seen: 9 nights.",
+    );
+    await click(button("Carry the fire home"));
+    expect(window.__game.getState().records.first).toBe(9);
+  });
   it("replays a completed campaign exactly from its seed and commands", () => {
     let state = startGame(freshGame(), "first", 987);
     for (

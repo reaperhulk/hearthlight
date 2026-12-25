@@ -357,6 +357,25 @@ details p {
   font-weight: 500;
   color: #ebd5a0;
 }
+.run-stats .record {
+  margin-left: 6px;
+  font-size: 12px;
+  color: #b7cf9d;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .run-stats small:has(+ strong .record) .held {
+    display: none;
+  }
+}
+@media (max-width: 400px) {
+  .in-game .run-stats:has(.record) small {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    overflow: hidden;
+  }
+}
 .danger-text {
   color: #f3a391 !important;
 }

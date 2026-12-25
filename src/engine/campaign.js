@@ -613,6 +613,11 @@ export function skyOf(r) {
   return lastSky.id;
 }
 const weather = (r) => SKIES[skyOf(r)] || {};
+// The longest endless watch in a town, or 0 while its story sets the record.
+export function longestWatch(state, town) {
+  const nights = state.records[town] || 0;
+  return nights > TOWNS[town].nights ? nights : 0;
+}
 export function hasFutureDawn(r) {
   return r.endless || r.night < TOWNS[r.town].nights;
 }

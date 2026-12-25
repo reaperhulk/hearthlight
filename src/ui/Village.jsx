@@ -5,6 +5,7 @@ import {
   dawnIncome,
   currentEncounter,
   hasFutureDawn,
+  longestWatch,
   maxHeart,
   beckonGlow,
   beckonSkip,
@@ -366,6 +367,7 @@ export function Village() {
   const selectedSlot = r?.slots.find((s) => s.id === selected),
     b = selectedSlot?.building;
   const lesson = r && state.settings.guide ? introduction(r) : null;
+  const watchToBeat = r?.endless ? longestWatch(state, r.town) : 0;
   const over = r && !["day", "night"].includes(r.phase);
   const defeat = r?.phase === "lost" ? defeatExplanation(r) : null;
   if (workshop)
@@ -469,9 +471,14 @@ export function Village() {
                 </strong>
               </span>
               <span>
-                <small>NIGHTS HELD</small>
+                <small>
+                  NIGHTS<span className="held"> HELD</span>
+                </small>
                 <strong>
                   {r.completed} / {r.endless ? "∞" : TOWNS[r.town].nights}
+                  {r.endless && watchToBeat > 0 && (
+                    <span className="record">best {watchToBeat}</span>
+                  )}
                 </strong>
               </span>
               <span>
@@ -532,7 +539,9 @@ export function Village() {
                         : r.completed
                           ? hasFutureDawn(r)
                             ? r.endless
-                              ? "The watch goes on."
+                              ? watchToBeat && r.completed === watchToBeat + 1
+                                ? "The longest watch yet."
+                                : "The watch goes on."
                               : `${TOWNS[r.town].nights - r.completed} nights to the beacon.`
                             : "One last night."
                           : TOWNS[r.town].subtitle}

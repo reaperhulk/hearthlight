@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { keptOath, reward } from "../engine/campaign.js";
+import { keptOath, longestWatch, reward } from "../engine/campaign.js";
 import { Chronicle } from "./Chronicle.jsx";
 import { dailySeed } from "./daily.js";
 import { OATHS, OATH_BONUS, TIERS, TOWNS } from "../engine/content.js";
@@ -9,6 +9,7 @@ export function Results({ r, state, defeat, onCollect, onRetry, onNext }) {
   const total =
     reward(r) + deeds.reduce((sum, id) => sum + DEEDS[id].embers, 0);
   const won = r.phase === "won";
+  const best = longestWatch(state, r.town);
   // What this victory opens, if it is the first of its kind.
   const nextTown =
     won &&
@@ -112,6 +113,13 @@ export function Results({ r, state, defeat, onCollect, onRetry, onNext }) {
         <span>Total carried home</span>
         <strong>{total} Embers</strong>
       </div>
+      {r.endless && r.completed > TOWNS[r.town].nights && (
+        <p className="opened">
+          {r.completed > best
+            ? `The longest watch ${TOWNS[r.town].name} has seen: ${r.completed} nights.`
+            : `Your longest watch here is ${best} nights.`}
+        </p>
+      )}
       {opened.length > 0 && (
         <p className="opened">Now open: {opened.join(" · ")}</p>
       )}
