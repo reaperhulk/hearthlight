@@ -10,6 +10,7 @@ export function introduction(r) {
           r.paused && r.lessons?.includes("wall")
             ? "The wall is holding. Now help it."
             : "Watch the north wall",
+        brief: "Tap Guard on North road to send the Warden.",
         text: "Send the Warden to North road. He guards that road, follows its attackers and fights automatically until you change his order.",
       };
     if (r.night >= 2 && r.stats.bursts === 0)
@@ -18,10 +19,12 @@ export function introduction(r) {
           r.paused && r.lessons?.includes("burst")
             ? "Try a Hearth flare"
             : "Keep a spark in reserve",
+        brief: "Tap Flare on a road with enemies to throw them back.",
         text: "Use Flare on a road with enemies. It damages, interrupts and pushes them back. Charges return each night.",
       };
     return {
       title: "Hold until dawn",
+      brief: "Move the Warden when another road needs help.",
       text: "Your Warden keeps guarding his assigned road. Trust your walls and towers; change his road when another defense needs help.",
     };
   }
@@ -30,18 +33,21 @@ export function introduction(r) {
     if (!r.slots.some((s) => s.building?.type === "wall"))
       return {
         title: "1 · Protect the Hearth",
+        brief: "Tap Timber wall, then the marked plot.",
         text: "The village already has a farm. Place a Timber wall on North plot 1 to stop the first attackers before they reach the Hearth.",
         card: "wall",
         plot: "0-0",
       };
     return {
       title: "2 · Let the first night come",
+      brief: "Start Night, then send your Warden to help.",
       text: "Start Night. Watch enemies meet the wall, then send your Warden to help.",
     };
   }
   if (r.night === 2 && !r.slots.some((s) => s.building?.type === "tower"))
     return {
       title: "A dawn earned. A tower to build.",
+      brief: "Tap Watchtower, then the marked plot.",
       text: "Choose Watchtower, then the marked River plot 2. Cover this new approach; a wall in front buys it time to fire.",
       card: "tower",
       plot: "1-1",
@@ -49,10 +55,12 @@ export function introduction(r) {
   return !hasFutureDawn(r)
     ? {
         title: "One last night",
+        brief: "Repair, strengthen, and keep the Hearth alive.",
         text: "Choose a blessing, repair and strengthen your defenses. Keep the Hearth alive to save the village.",
       }
     : {
         title: "Make the next night your own",
+        brief: "Repair the wall, build, or plant another farm.",
         text: `${TOWNS.first.nights - r.completed} nights remain. Repair the north wall, strengthen a tower, or plant a second farm for future income. Choose which road your Warden will support.`,
       };
 }

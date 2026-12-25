@@ -702,7 +702,8 @@ export function Village() {
                         <span className="guide-star">✧</span>
                         <div>
                           <strong>{lesson.title}</strong>
-                          <p>{lesson.text}</p>
+                          <p className="full">{lesson.text}</p>
+                          <p className="brief">{lesson.brief}</p>
                           <button
                             className="skip-guide"
                             onClick={() =>
