@@ -28,7 +28,6 @@ import {
 import {
   SIZE,
   TAU,
-  blob,
   circle,
   ellipse,
   line,
@@ -38,6 +37,7 @@ import {
   stamp,
 } from "./art/shapes.js";
 import { MILL, paintSails } from "./art/buildings.js";
+import { paintDaylife } from "./art/daylife.js";
 import {
   HEAD,
   WATCH,
@@ -220,36 +220,6 @@ function flameSprite() {
   ellipse(ctx, 10, 14, 2.8, 6, "#ffb257");
   ellipse(ctx, 10, 15.5, 1.4, 3.2, "#fff4c9");
   return flameImage;
-}
-
-function villager(ctx, x, y, tone, clock, i, left) {
-  const bob = Math.abs(Math.sin(clock * 6 + i)) * 1.6;
-  ellipse(ctx, x, y + 8, 6, 2.2, "#10201a55");
-  blob(
-    ctx,
-    [
-      [x - 5, y + 7 - bob],
-      [x - 3, y - 3 - bob],
-      [x + 3, y - 3 - bob],
-      [x + 5, y + 7 - bob],
-    ],
-    tone,
-    "#2b2a28",
-    1,
-  );
-  circle(ctx, x, y - 6 - bob, 3, "#edc79a");
-  ctx.fillStyle = i % 2 ? "#6b4a32" : "#c9a25c";
-  ctx.fillRect(x - 3.5, y - 10 - bob, 7, 3);
-  if (i === 1)
-    line(
-      ctx,
-      [
-        [x + (left ? -5 : 5), y + 2 - bob],
-        [x + (left ? -10 : 10), y - 8 - bob],
-      ],
-      "#8a6742",
-      1.6,
-    );
 }
 
 function arrange(r, lanes, placed, effects, dt) {
@@ -533,21 +503,7 @@ export function paintLiving(
   if (r.town === "first" || r.town === "meadow")
     paintSails(ctx, lively ? clock * (night ? 0.9 : 0.55) : 0.5);
   if (lively && !["night", "lost"].includes(r.phase)) {
-    const tones = ["#7e9f94", "#c48f6a", "#a58bb0", "#8ba35e"];
-    for (let i = 0; i < Math.min(4, 2 + r.completed); i++) {
-      const a = clock * (i % 2 ? -0.16 : 0.13) + i * 1.9;
-      const x = 360 + Math.cos(a) * (62 + i * 5),
-        y = 366 + Math.sin(a) * (54 + i * 4);
-      villager(
-        ctx,
-        x,
-        y,
-        tones[i],
-        clock,
-        i,
-        Math.sin(a) * (i % 2 ? -1 : 1) > 0,
-      );
-    }
+    paintDaylife(ctx, r, lanes, clock);
     for (const [i, [x, y]] of [
       [0, [320, 362]],
       [1, [399, 351]],

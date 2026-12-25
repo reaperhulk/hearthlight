@@ -35,6 +35,8 @@
       fortress won 26 of 48 vigils on Cold ashes before them and 46 after. The
       last two nights of the harder tellings now weigh 10–20% more (38 of 48).
 - [x] Salts that colour the Hearth, so Embers still buy something late on.
+- [x] Daylife: gardeners hoe, somebody mends the worst wall and walkers go as far
+      as the last standing building. Paint only, still under reduced motion.
 - [x] Postcards: any finished vigil can be kept as a picture of the village.
 - [x] High tide: twice a night the marsh covers its outer roads. Enemies wade
       at half pace, and whatever stands on plot 1 loses 8 health.
