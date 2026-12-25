@@ -127,11 +127,14 @@ export function VillageMap({
       darkSince = null;
     // Scenery fills the frame beside the square map; play stays inside it.
     const size = () => {
+      if (!frameRef.current) return;
       const width = live.parentElement.clientWidth;
-      const frameWidth = frameRef.current.getBoundingClientRect().width;
+      const frameWidth = frameRef.current.clientWidth;
+      // Big monitors enlarge the whole page, and the canvas with it.
+      const zoom = live.currentCSSZoom || 1;
       const scale = Math.min(
         2,
-        Math.max(0.75, (width * (window.devicePixelRatio || 1)) / SIZE),
+        Math.max(0.75, (width * zoom * (window.devicePixelRatio || 1)) / SIZE),
       );
       margin = width
         ? Math.max(0, Math.ceil((((frameWidth / width - 1) * SIZE) / 2) * 1.01))

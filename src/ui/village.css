@@ -778,7 +778,7 @@ details p {
 }
 .settings {
   width: min(540px, 100%);
-  max-height: 90dvh;
+  max-height: calc(90dvh / var(--grown, 1));
   overflow: auto;
   box-shadow: 0 30px 100px #0008;
 }
@@ -1825,12 +1825,17 @@ kbd {
 /* Title scene */
 .welcome {
   isolation: isolate;
-  padding: 62px 0 262px;
+  /* The painted village grows with the window, so it is given more room. */
+  padding: 62px 0 calc(262px + max(0px, (var(--across) - 1600px) * 0.19));
+}
+.hearthlight {
+  --grown: 1;
+  --across: calc(100vw / var(--grown));
 }
 .hero-scene {
   position: absolute;
   z-index: -1;
-  inset: -106px calc(50% - 50vw) 0;
+  inset: -106px calc(50% - var(--across) / 2) 0;
   overflow: hidden;
   pointer-events: none;
 }
@@ -3210,7 +3215,7 @@ kbd {
     padding: 6px 0 150px;
   }
   .hero-scene {
-    inset: -50px calc(50% - 50vw) 0;
+    inset: -50px calc(50% - var(--across) / 2) 0;
   }
   .hero-canvas {
     width: max(100%, 1100px);
@@ -3938,4 +3943,24 @@ kbd {
   color: #b9ccb4;
   font-size: 12px;
   line-height: 1.5;
+}
+
+/* On a big monitor the page grows, rather than sitting small in the middle. */
+@media (min-width: 2200px) and (min-height: 1200px) {
+  .hearthlight {
+    --grown: 1.35;
+    zoom: 1.35;
+  }
+  .in-game {
+    height: calc(100dvh / 1.35);
+  }
+}
+@media (min-width: 3300px) and (min-height: 1800px) {
+  .hearthlight {
+    --grown: 2;
+    zoom: 2;
+  }
+  .in-game {
+    height: calc(100dvh / 2);
+  }
 }
