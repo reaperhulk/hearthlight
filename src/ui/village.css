@@ -1575,6 +1575,18 @@ textarea {
   box-shadow: 0 0 6px 2px #ffd58a88;
   vertical-align: 1px;
 }
+/* No room for a name on a phone, so the lamp stands for its owner. */
+@media (max-width: 760px) {
+  .road-guest {
+    margin-right: 6px;
+    font-size: 0;
+  }
+  .road-guest::before {
+    width: 8px;
+    height: 8px;
+    margin-right: 0;
+  }
+}
 .threat-card em {
   display: block;
   font-style: normal;
