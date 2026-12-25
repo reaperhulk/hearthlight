@@ -86,7 +86,12 @@ export function Home({
   return (
     <>
       <section className="welcome">
-        <HeroScene saved={saved.length} motion={motion} burning={state.fire} />
+        <HeroScene
+          saved={saved.length}
+          motion={motion}
+          burning={state.fire}
+          guests={Object.keys(state.guestbook).join("|")}
+        />
         <div className="eyebrow">
           {FESTIVALS[festival()]?.says || "BUILD BY DAY · DEFEND BY NIGHT"}
         </div>

@@ -1,3 +1,4 @@
+import { drawGuest } from "./guests.js";
 import {
   TAU,
   circle,
@@ -110,8 +111,57 @@ function house(ctx, x, y, w, h, lit) {
     ctx.fillRect(x + dx * w - w * 0.07, y - h * 0.68, w * 0.14, h * 0.36);
   }
 }
+// Places about the fire, the best of them first: how far off, and how far down.
+const PLACES = [
+  [-112, 0],
+  [146, 6],
+  [-166, 4],
+  [196, 2],
+  [-140, 27],
+  [172, 29],
+  [-218, 0],
+  [246, 4],
+  [-194, 30],
+  [222, 31],
+  [-268, 10],
+  [294, 12],
+];
+/** Everyone who ever came in from the dark, with the fire on their faces. */
+function company(ctx, guests, middle) {
+  const size = 84,
+    sheet = document.createElement("canvas");
+  sheet.width = sheet.height = size * 2;
+  const one = sheet.getContext("2d");
+  const seated = guests
+    .slice(0, PLACES.length)
+    .map((name, i) => [name, ...PLACES[i]])
+    // Those in front stand in front.
+    .sort((a, b) => a[2] - b[2]);
+  for (const [name, away, down] of seated) {
+    const left = away > 0;
+    one.setTransform(1, 0, 0, 1, 0, 0);
+    one.globalCompositeOperation = "source-over";
+    one.clearRect(0, 0, size * 2, size * 2);
+    one.setTransform(4, 0, 0, 4, size, size + 30);
+    drawGuest(one, name, { left });
+    one.setTransform(1, 0, 0, 1, 0, 0);
+    one.globalCompositeOperation = "source-atop";
+    const shade = one.createLinearGradient(
+      left ? size * 0.55 : size * 1.45,
+      0,
+      left ? size * 1.5 : size * 0.5,
+      0,
+    );
+    shade.addColorStop(0, "#7a441c30");
+    shade.addColorStop(0.45, "#12201f80");
+    shade.addColorStop(1, "#0c181ac8");
+    one.fillStyle = shade;
+    one.fillRect(0, 0, size * 2, size * 2);
+    ctx.drawImage(sheet, middle + away - size / 2, 426 + down, size, size);
+  }
+}
 // `spread` draws the beacons in toward the fire where a phone shows less sky.
-export function paintHero(ctx, saved = 0, spread = 1) {
+export function paintHero(ctx, saved = 0, spread = 1, guests = []) {
   const { width, height, fire } = HERO;
   const sky = ctx.createLinearGradient(0, 0, 0, height);
   sky.addColorStop(0, "#0a161d");
@@ -310,6 +360,7 @@ export function paintHero(ctx, saved = 0, spread = 1) {
       "#cfd4c8",
     );
   }
+  company(ctx, guests, fire.x);
   // Fade into the page.
   const fade = ctx.createLinearGradient(0, height - 90, 0, height);
   fade.addColorStop(0, "#101c1c00");

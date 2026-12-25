@@ -44,7 +44,11 @@ export function Ending({ state, motion, onClose }) {
       aria-labelledby="ending-title"
       onClick={() => setLit(NAMES.length)}
     >
-      <HeroScene saved={lit} motion={motion} />
+      <HeroScene
+        saved={lit}
+        motion={motion}
+        guests={Object.keys(state.guestbook).join("|")}
+      />
       <ol aria-label="Beacons lit">
         {NAMES.map((name, i) => (
           <li key={name} className={i < lit ? "lit" : ""}>
