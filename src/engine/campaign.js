@@ -105,6 +105,9 @@ const LEGACY = {
 };
 const legacyFor = (round) =>
   round && round.rules !== RULES ? LEGACY[round.rules || 2] : null;
+// Dates a vigil, so that one already begun keeps the rules it began with. Raise
+// it with every change that would alter how an older record replays.
+export const EDITION = 20;
 export const STEP = 0.05;
 export const REPAIR_COST = 8;
 export const ACTIVE = ["day", "night"];
@@ -902,7 +905,7 @@ export function startGame(
   endless = false,
   challenge = "standard",
   tier = 0,
-  skies = 19,
+  skies = EDITION,
 ) {
   if (
     state.round ||
@@ -2240,6 +2243,16 @@ function arrive(r, guest) {
   });
   tale(r, `${guest.name}, ${guest.who}, came in from the road.`);
 }
+/** How far along somebody is who needs the Warden more than the road does. */
+function companion(r, lane, threat) {
+  const guest = r.tonight.guest;
+  return r.skies >= 20 &&
+    guest?.state === "walking" &&
+    guest.lane === lane &&
+    !(threat?.progress > 0.7)
+    ? guest.progress
+    : null;
+}
 function walkIn(r) {
   if (!r.tonight.guest || r.waveTime < r.tonight.guest.at) return;
   const guest = (r.tonight.guest = { ...r.tonight.guest });
@@ -2254,7 +2267,9 @@ function walkIn(r) {
   const road = r.enemies.filter(
     (e) => e.hp > 0 && e.lane === guest.lane && !e.raid && !(e.dive > 0),
   );
+  // A newcomer gets a few steps in before anything notices them.
   const scare =
+    !(r.skies >= 20 && guest.progress < WAYFARER.unseen) &&
     !beside &&
     road.some(
       (e) =>
@@ -2362,9 +2377,12 @@ function simulate(r) {
     const threat = r.enemies
       .filter((e) => e.hp > 0 && e.lane === w.lane)
       .sort((a, b) => b.progress - a.progress)[0];
-    const pos = threat
-      ? enemyPosition(r, threat)
-      : routePoint(mapLanes(r.town)[w.lane], 0.38, r.town, RULES, r.layout);
+    const beside = companion(r, w.lane, threat);
+    const pos = beside
+      ? routePoint(mapLanes(r.town)[w.lane], beside, r.town, RULES, r.layout)
+      : threat
+        ? enemyPosition(r, threat)
+        : routePoint(mapLanes(r.town)[w.lane], 0.38, r.town, RULES, r.layout);
     w.targetX = pos.x;
     w.targetY = pos.y;
   }
@@ -3216,9 +3234,9 @@ export function replayRound(record) {
           record.endless,
           record.challenge || "standard",
           record.tier || 0,
-          [
-            2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
-          ].includes(record.skies)
+          Number.isInteger(record.skies) &&
+            record.skies >= 2 &&
+            record.skies <= EDITION
             ? record.skies
             : Boolean(record.skies),
         );

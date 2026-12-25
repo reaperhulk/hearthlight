@@ -74,6 +74,7 @@ export const WAYFARER = {
   wary: 0.09, // stops short of an enemy ahead
   reach: 0.055, // an enemy this close is frightening
   escort: 0.13,
+  unseen: 0.04,
   nerve: 1.5, // seconds of that before leaving the road
 };
 function lot(seed, night, salt) {

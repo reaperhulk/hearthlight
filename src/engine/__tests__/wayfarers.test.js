@@ -8,7 +8,7 @@ import {
   startGame,
   traveller,
 } from "../campaign.js";
-import { TOWNS } from "../content.js";
+import { TOWNS, mapLanes, routePoint } from "../content.js";
 import { WAYFARER } from "../wayfarers.js";
 
 const wins = Object.fromEntries(Object.keys(TOWNS).map((id) => [id, 1]));
@@ -28,6 +28,13 @@ const lone = (s, enemy) => {
   n.round.enemies = enemy ? [enemy] : [];
   return n;
 };
+const makeFoe = () => {
+  let s = command(vigil("meadow", 1), { type: "start" });
+  while (!s.round.enemies.length) s = advance(s, 0.1);
+  return s.round.enemies[0];
+};
+const spot = (r, lane, progress) =>
+  routePoint(mapLanes(r.town)[lane], progress, r.town, r.rules, r.layout);
 const until = (s, state, seconds = 120) => {
   for (
     let i = 0;
@@ -84,11 +91,8 @@ describe("somebody on the road", () => {
     const meet = (escorted) => {
       let s = until(lone(expected()), "walking");
       const { lane } = s.round.tonight.guest;
-      const from = startGame({ ...freshGame(), wins }, "meadow", 1);
-      let foe = command(from, { type: "start" });
-      while (!foe.round.enemies.length) foe = advance(foe, 0.1);
       s.round.enemies = [
-        { ...foe.round.enemies[0], lane, progress: 0.03, hp: 900, maxHp: 900 },
+        { ...makeFoe(), lane, progress: 0.03, hp: 900, maxHp: 900 },
       ];
       for (let i = 0; i < 400; i++) {
         const g = s.round.tonight.guest;
@@ -107,6 +111,27 @@ describe("somebody on the road", () => {
     expect(alone.round.tonight.guest.state).toBe("hidden");
     expect(alone.round.guests).toBeUndefined();
     expect(meet(true).round.tonight.guest.state).toBe("home");
+  });
+  it("keeps a guarding Warden beside them, unless the Hearth is close to harm", () => {
+    const s = until(lone(expected()), "walking");
+    const { lane } = s.round.tonight.guest;
+    const foe = { ...makeFoe(), lane, progress: 0.5 };
+    const heading = (state) => {
+      const n = advance(command(state, { type: "rally", lane }), 0.1).round;
+      const gap = (progress) =>
+        Math.hypot(
+          n.warden.targetX - spot(n, lane, progress).x,
+          n.warden.targetY - spot(n, lane, progress).y,
+        );
+      return gap(n.tonight.guest.progress) < 0.02 ? "guest" : "enemy";
+    };
+    s.round.enemies = [foe];
+    expect(heading(s)).toBe("guest");
+    s.round.enemies = [{ ...foe, progress: 0.85 }];
+    expect(heading(s)).toBe("enemy");
+    s.round.enemies = [foe];
+    s.round.skies = 19;
+    expect(heading(s)).toBe("enemy");
   });
   it("survives a save and a replay", () => {
     let s = command(expected(), { type: "start" });
