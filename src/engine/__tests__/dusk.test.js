@@ -113,7 +113,7 @@ describe("new enemies", () => {
     expect(new Set(s.round.enemies.map((e) => e.id)).size).toBe(3);
     expect(s.round.phase).toBe("night");
   });
-  it("a herald hurries its neighbours until it is stunned", () => {
+  it("a herald hurries its neighbors until it is stunned", () => {
     const pace = (stun) => {
       let s = run(encounter("herald"), 3);
       const [herald] = s.round.enemies;
@@ -209,7 +209,7 @@ describe("the bell tower", () => {
     s = run(s, 5);
     expect(types(s).filter((x) => x === "toll").length).toBe(tolls);
   });
-  it("mends its neighbours when it is a refuge", () => {
+  it("mends its neighbors when it is a refuge", () => {
     let s = encounter("shade", [
       ["0-0", "wall"],
       ["0-1", "bell", "refuge"],

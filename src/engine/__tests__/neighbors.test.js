@@ -30,7 +30,7 @@ function road(types, skies = 15) {
 }
 const at = (s, i) => s.round.slots.find((x) => x.id === `0-${i}`);
 
-describe("good neighbours", () => {
+describe("good neighbors", () => {
   it("pairs known buildings that some town can build together", () => {
     const known = buildable(road([]).round);
     for (const { pair } of Object.values(NEIGHBORS)) {

@@ -13,7 +13,7 @@ beacon before the dark takes the Hearth.
   lanterns, bell towers, watch lodges whose two watchfolk hold enemies on
   the road, and bee skeps whose swarm follows the toughest one. Inspect ranges and health, repair, move, salvage, or undo
   the last change. The forecast shows the actual approaching wave.
-- **Mind the neighbours.** Some buildings help whoever stands next to them on
+- **Mind the neighbors.** Some buildings help whoever stands next to them on
   the same road; a garland on the map shows a pair at work.
 - **Hold physical roads.** Walls block the road; ordinary attackers pass towers
   and lanterns. Skitters leave the road to raid farms. Only visible attackers
@@ -21,7 +21,7 @@ beacon before the dark takes the Hearth.
   or select a plot to hold a position. Hearth flares interrupt heavy strikes,
   damage attackers, and push them back. Charges return each night.
   Glow kept back at dusk can mend a road while it is under attack.
-- **See travellers in.** On about half of nights somebody is walking for your
+- **See travelers in.** On about half of nights somebody is walking for your
   light, and the plan says by which road. An enemy close by frightens them
   off, unless the Warden is told to guard that road and walks beside them.
 - **Fetch what was taken.** A few enemies carry a wisp. It hangs in the air
@@ -37,7 +37,7 @@ beacon before the dark takes the Hearth.
   walls toward lanterns, Husks split when they break, and a Drum herald hurries
   everything near it until a flare or a bell silences it.
 - **Answer the door.** On the dawns between blessings, someone calls: a mason,
-  travellers who were followed, a crow with a wager, two retired wardens.
+  travelers who were followed, a crow with a wager, two retired wardens.
   Each brings one choice.
 - **Watch the sky.** Most middle nights carry weather: rain slows feet and
   shortens sight, a full moon does the opposite, fog hides the Warden, wind

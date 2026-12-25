@@ -601,7 +601,7 @@ export const VISITORS = {
     },
   },
   travellers: {
-    name: "Travellers at the gate",
+    name: "Travelers at the gate",
     text: "“We were followed. If you take us in, they will come here.”",
     options: {
       shelter: {
@@ -634,7 +634,7 @@ export const VISITORS = {
         cost: 12,
         detail: "Towers shoot 30% faster tonight.",
       },
-      lesson: { name: "Let her practise on the ridge", detail: "Gain 6 Glow." },
+      lesson: { name: "Let her practice on the ridge", detail: "Gain 6 Glow." },
     },
   },
   crow: {
@@ -1544,7 +1544,7 @@ function strays(town, night, seed, tier, edition) {
   const definition = encounterFor(town, night);
   if (night < 2 || definition.finale || town === "first") return [];
   const lanes = mapLanes(town).length;
-  // Neighbouring seeds stay close in the plain sequence, so scatter them first.
+  // Neighboring seeds stay close in the plain sequence, so scatter them first.
   const draw = (n) => {
     let h =
       (seed ^ Math.imul(night * 4 + tier, 0x9e3779b1) ^ (n * 0x5bd1)) >>> 0;

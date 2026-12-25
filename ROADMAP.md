@@ -149,6 +149,8 @@
       frightens them off unless the Warden is beside them; at the fire they share
       8 Glow and take a bed. A script that pays no heed brings in about three
       in four, and one that sends the Warden to them 98 in 100, losing no more vigils.
+      On harder tellings the detour costs something: always going wins 47 of 84
+      vigils on Cold ashes against 63 for keeping to the busiest road.
       Each signs the guest book, and sits by the fire on the title screen from then on.
 - [x] A gentler telling, offered once an unsaved town has fallen twice: a quarter less
       enemy health and one more flare, no deeds or marks. A stand-in that takes 15

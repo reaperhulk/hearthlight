@@ -84,7 +84,7 @@ export const DEEDS = {
       r.slots.filter((s) => s.building?.type === "bell").length >= 3,
   },
   neighbors: {
-    name: "Good neighbours",
+    name: "Good neighbors",
     detail: "Save a town with five garlands strung between its buildings.",
     embers: 5,
     test: (r) => r.phase === "won" && garlands(r).length >= 5,
@@ -100,7 +100,7 @@ export const DEEDS = {
   },
   door: {
     name: "The door is open",
-    detail: "See three travellers safely to the fire in one vigil.",
+    detail: "See three travelers safely to the fire in one vigil.",
     embers: 6,
     test: (r) => r.guests?.length >= 3,
   },

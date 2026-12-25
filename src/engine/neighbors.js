@@ -60,7 +60,7 @@ export function garlands(r) {
       .map((other) => [slot, other]),
   );
 }
-/** Whether this building gains by a pairing. Two such neighbours count once. */
+/** Whether this building gains by a pairing. Two such neighbors count once. */
 export function gains(r, slot, id) {
   return (
     slot.building?.type === NEIGHBORS[id].pair[0] &&
