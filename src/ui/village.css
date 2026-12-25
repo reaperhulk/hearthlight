@@ -692,8 +692,10 @@ details p {
   flex-wrap: wrap;
   gap: 6px;
 }
-.held-blessings span {
-  font-size: 10px;
+.held-blessings button {
+  font-size: 12px;
+  border: 1px solid transparent;
+  min-height: 36px;
   background: #c8bb7811;
   color: #d6cba4;
   border-radius: 5px;
@@ -2466,6 +2468,7 @@ kbd {
   padding: 0;
   border: 0;
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 .aim-choice legend {
@@ -3614,7 +3617,7 @@ kbd {
 .gift span {
   align-self: start;
 }
-.held-blessings span {
+.held-blessings button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -4019,4 +4022,21 @@ kbd {
 }
 .guide.tip > div {
   padding-right: 0;
+}
+
+.held-blessings button[aria-expanded="true"] {
+  border-color: #c8bb7866;
+}
+.held-blessings p {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 13px;
+}
+.held-blessings p:empty {
+  display: none;
+}
+.aim-choice small {
+  flex-basis: 100%;
+  color: #b9ccb4;
+  font-size: 12px;
 }

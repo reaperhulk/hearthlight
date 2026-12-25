@@ -1,6 +1,6 @@
 import { wear } from "./art/cloak.js";
 import { buzz } from "./buzz.js";
-import { Sigil } from "./art/Sigil.jsx";
+import { HeldBlessings } from "./HeldBlessings.jsx";
 import {
   lazy,
   Suspense,
@@ -919,15 +919,7 @@ export function Village() {
                         press={lesson?.press || tip?.press}
                       />
                     )}
-                    {r.blessings.length > 0 && (
-                      <div className="held-blessings">
-                        {r.blessings.map((id) => (
-                          <span key={id} title={BLESSINGS[id].detail}>
-                            <Sigil id={id} /> {BLESSINGS[id].name}
-                          </span>
-                        ))}
-                      </div>
-                    )}
+                    <HeldBlessings ids={r.blessings} />
                     <button
                       className="retire"
                       onClick={() => {

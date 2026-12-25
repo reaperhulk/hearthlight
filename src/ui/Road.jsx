@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BLESSINGS, ENEMIES, KITS, TOWNS } from "../engine/content.js";
+import { ENEMIES, KITS, TOWNS } from "../engine/content.js";
 import {
   BOONS,
   LEGS,
@@ -13,7 +13,7 @@ import {
 } from "../engine/road.js";
 import { EnemyIcon } from "./EnemyIcon.jsx";
 import { TownScene } from "./Scenes.jsx";
-import { Sigil } from "./art/Sigil.jsx";
+import { HeldBlessings } from "./HeldBlessings.jsx";
 
 const STOPS = [
   [96, 122],
@@ -177,12 +177,8 @@ export function Road({ state, act, onSetOut, onWalk }) {
         </span>
         <span>{KITS[road.kit].name}</span>
         {road.embers > 0 && <span>✧ {road.embers} Embers sent home</span>}
-        {road.blessings.map((id) => (
-          <span key={id} title={BLESSINGS[id].detail}>
-            <Sigil id={id} /> {BLESSINGS[id].name}
-          </span>
-        ))}
       </div>
+      <HeldBlessings ids={road.blessings} />
       <h3>
         {road.leg === 0
           ? "Two roads leave the village."

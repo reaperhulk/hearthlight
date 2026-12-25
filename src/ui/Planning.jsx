@@ -404,6 +404,7 @@ export function Planning({
                   {aim.name}
                 </button>
               ))}
+              <small>{AIMS[b.aim || "first"].detail}</small>
             </fieldset>
           )}
           {beside.length > 0 ? (
