@@ -205,6 +205,14 @@ export function createEffects() {
         });
         label(p.x, p.y - 44, RANKS[e.rank].name, "#ffe9a6", 15);
         break;
+      case "named":
+        burst(p.x, p.y - 20, n(16), ["#ffe9a6", "#fff6d8", "#e9c77d"], {
+          speed: 70,
+          life: 1,
+          lift: -40,
+        });
+        label(p.x, p.y - 48, e.name, "#ffe9a6", 15);
+        break;
       case "lastlight":
         burst(360, 340, n(40), ["#fff6d8", "#ffcf83", "#ff9d5c"], {
           speed: 230,

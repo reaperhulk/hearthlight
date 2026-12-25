@@ -165,7 +165,7 @@ export function VillageMap({
           current.round.slots
             .map((s) =>
               s.building
-                ? `${s.building.type}:${s.building.branch}:${s.building.craft || 0}:${Math.ceil((s.building.hp / maxHp(s.building, current.round)) * 24)}`
+                ? `${s.building.type}:${s.building.branch}:${s.building.craft || 0}:${s.building.name || ""}:${Math.ceil((s.building.hp / maxHp(s.building, current.round)) * 24)}`
                 : "",
             )
             .join("|") +
@@ -351,11 +351,11 @@ export function VillageMap({
               onFocus={() => onPreview?.(slot.id)}
               onBlur={() => onPreview?.(null)}
               onClick={() => onSlot(slot, touchInput.current)}
-              aria-label={`${mapLanes(round.town)[slot.lane].name}, plot ${slot.index + 1}${slot.building ? `, ${BUILDINGS[slot.building.type].name}, ${Math.ceil(slot.building.hp)} health` : `, empty${card ? `, build ${BUILDINGS[card].name}` : ""}`}`}
+              aria-label={`${mapLanes(round.town)[slot.lane].name}, plot ${slot.index + 1}${slot.building ? `, ${slot.building.name ? `${slot.building.name}, ` : ""}${BUILDINGS[slot.building.type].name}, ${Math.ceil(slot.building.hp)} health` : `, empty${card ? `, build ${BUILDINGS[card].name}` : ""}`}`}
               aria-describedby={
                 recommended === slot.id ? "plot-recommendation" : undefined
               }
-              title={`${mapLanes(round.town)[slot.lane].name} · ${slot.building ? BUILDINGS[slot.building.type].name : `plot ${slot.index + 1}`}`}
+              title={`${mapLanes(round.town)[slot.lane].name} · ${slot.building ? slot.building.name || BUILDINGS[slot.building.type].name : `plot ${slot.index + 1}`}`}
             >
               {!slot.building && (
                 <span className="plot-number">{slot.index + 1}</span>

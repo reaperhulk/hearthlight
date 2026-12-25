@@ -9,6 +9,7 @@ export function Results({ r, state, defeat, onCollect, onRetry, onNext }) {
   const total =
     reward(r) + deeds.reduce((sum, id) => sum + DEEDS[id].embers, 0);
   const won = r.phase === "won";
+  const named = r.slots.map((s) => s.building?.name).filter(Boolean);
   const best = longestWatch(state, r.town);
   // What this victory opens, if it is the first of its kind.
   const nextTown =
@@ -73,6 +74,14 @@ export function Results({ r, state, defeat, onCollect, onRetry, onNext }) {
           : ""}
         .
       </p>
+      {named.length > 0 && (
+        <p className="settlement-result">
+          {named.length > 1
+            ? `${named.slice(0, -1).join(", ")} and ${named.at(-1)}`
+            : named[0]}{" "}
+          stood to the end.
+        </p>
+      )}
       {r.phase === "won" && (
         <p className="mastery-badges">
           Beacon lit{r.stats.damage === 0 ? " · Hearth unbroken" : ""}

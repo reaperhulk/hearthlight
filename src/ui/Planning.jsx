@@ -201,7 +201,7 @@ export function Planning({
       {b && (
         <section className="panel inspector">
           <div className="section-heading">
-            <h2>{BUILDINGS[b.type].name}</h2>
+            <h2>{b.name || BUILDINGS[b.type].name}</h2>
             <button
               onClick={() => setSelected(null)}
               aria-label="Close building details"
@@ -214,6 +214,10 @@ export function Planning({
             <span>
               {Math.ceil(b.hp)} / {maxHp(b, r)} health
             </span>
+            {b.kills > 0 && <span>{b.kills} banished</span>}
+            {b.type === "wall" && b.borne > 0 && (
+              <span>{b.borne} harm borne</span>
+            )}
             {b.type === "farm" && (
               <span>+{farmIncome(b, r.kit)} Glow at dawn</span>
             )}

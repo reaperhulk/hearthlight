@@ -27,6 +27,7 @@ import {
 import {
   BLESSINGS,
   RANKS,
+  RENOWN,
   BUILDINGS,
   skyFor,
   ENEMIES,
@@ -449,6 +450,40 @@ describe("what the Warden learns", () => {
     expect(Math.max(...wounds(fight("lamp")))).toBeGreaterThan(
       Math.max(...wounds(plain)),
     );
+  });
+});
+
+describe("buildings that earn a name", () => {
+  it("are named once for what they banish, and fall under that name", () => {
+    let s = startGame(veteran(), "marsh", 4);
+    s = command(s, { type: "build", slot: "0-1", building: "tower" });
+    const tower = () => s.round.slots.find((x) => x.id === "0-1").building;
+    tower().kills = RENOWN.kills - 1;
+    s = command(s, { type: "start" });
+    s.round.wave = s.round.wave.map((e, i) => ({
+      ...e,
+      type: i ? "runner" : "shade",
+      lane: 0,
+      at: i < 2 ? 2 : 500,
+    }));
+    while (!tower().name) s = run(s, 0.5);
+    expect(RENOWN.names.tower).toContain(tower().name);
+    expect(s.round.events.some((e) => e.type === "named")).toBe(true);
+    const saved = migrateGame(JSON.parse(JSON.stringify(s)));
+    expect(saved.round.slots.find((x) => x.id === "0-1").building.name).toBe(
+      tower().name,
+    );
+    const odd = JSON.parse(JSON.stringify(s));
+    odd.round.slots.find((x) => x.id === "0-1").building.name = "Nonsense";
+    expect(migrateGame(odd).round).toBe(null);
+  });
+  it("lets a wall earn one by standing there", () => {
+    let s = encounter("brute", [["0-0", "wall"]], "marsh");
+    s.round.skies = 5;
+    const wall = () => s.round.slots.find((x) => x.id === "0-0").building;
+    wall().borne = RENOWN.borne - 1;
+    for (let i = 0; i < 60 && !wall().name; i++) s = run(s, 0.5);
+    expect(RENOWN.names.wall).toContain(wall().name);
   });
 });
 

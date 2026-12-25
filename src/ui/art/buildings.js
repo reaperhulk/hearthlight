@@ -1126,6 +1126,29 @@ export function paintBuildings(ctx, r, contrast = false) {
       }
     }
     stampBuilding(ctx, b.type, p.x, p.y, b.branch);
+    if (b.name) {
+      // A named building flies the village's colours.
+      line(
+        ctx,
+        [
+          [p.x + 21, p.y + 26],
+          [p.x + 21, p.y - 6],
+        ],
+        "#5f4527",
+        2.4,
+      );
+      path(
+        ctx,
+        [
+          [p.x + 22, p.y - 6],
+          [p.x + 38, p.y - 1],
+          [p.x + 22, p.y + 5],
+        ],
+        "#f0c868",
+        INK,
+        1.1,
+      );
+    }
     if (b.craft)
       for (let i = 0; i < b.craft; i++)
         path(

@@ -31,6 +31,7 @@ import {
   OATHS,
   OATH_BONUS,
   RANKS,
+  RENOWN,
   SHELF_COST,
   TIERS,
   VISITORS,
@@ -485,6 +486,11 @@ function validRound(r) {
               (Number.isInteger(s.building.craft) &&
                 s.building.craft >= 0 &&
                 s.building.craft <= CRAFT.levels)) &&
+            [s.building.kills, s.building.borne].every(
+              (n) => n === undefined || (Number.isFinite(n) && n >= 0),
+            ) &&
+            (s.building.name === undefined ||
+              RENOWN.names[s.building.type]?.includes(s.building.name)) &&
             (!s.building.aim || known(AIMS, s.building.aim)) &&
             (s.building.watch === undefined || validWatch(s.building)) &&
             (!s.building.branch ||
@@ -797,6 +803,26 @@ function event(r, type, data = {}) {
 function tale(r, text) {
   r.tale.push(text);
   if (r.tale.length > 12) r.tale.shift();
+}
+// A building that has banished or borne enough is given a name.
+function renown(r, slot, kills, borne) {
+  const b = slot?.building;
+  if (!b || !(r.skies >= 5)) return;
+  b.kills = (b.kills || 0) + kills;
+  b.borne = (b.borne || 0) + borne;
+  const names = RENOWN.names[b.type];
+  if (!names || b.name) return;
+  if (b.kills < RENOWN.kills && !(b.type === "wall" && b.borne >= RENOWN.borne))
+    return;
+  const taken = r.slots.map((s) => s.building?.name);
+  const free = names.filter((name) => !taken.includes(name));
+  if (!free.length) return;
+  b.name = free[(r.seed + r.slots.indexOf(slot) * 5 + r.night) % free.length];
+  event(r, "named", { x: slot.x, y: slot.y, name: b.name });
+  tale(
+    r,
+    `The ${BUILDINGS[b.type].name.toLowerCase()} on ${mapLanes(r.town)[slot.lane].name} has earned a name: ${b.name}.`,
+  );
 }
 // These accept a round, so kits, keepsakes, blessings and town rules all count.
 export function maxHp(building, r) {
@@ -1662,7 +1688,7 @@ function simulate(r) {
     event(r, "arrive", { x: w.x, y: w.y, lane: w.lane });
   }
   const positions = new Map(r.enemies.map((e) => [e.id, enemyPosition(r, e)]));
-  const hurt = (enemy, damage, source, from) => {
+  const hurt = (enemy, damage, source, from, by) => {
     if (enemy.hp <= 0 || enemy.dive > 0) return;
     if (CRACKS[source]) crack(r, enemy, CRACKS[source]);
     enemy.hp -= damage * (enemy.shell > 0 ? 0.35 : 1);
@@ -1672,6 +1698,7 @@ function simulate(r) {
       to: positions.get(enemy.id),
       enemy: enemy.id,
     });
+    if (enemy.hp <= 0 && by) renown(r, by, 1, 0);
     if (enemy.hp <= 0 && source === "warden") {
       const rank = wardenRank(r.stats.wardenKills++);
       if (wardenRank(r.stats.wardenKills) > rank) {
@@ -1685,7 +1712,12 @@ function simulate(r) {
     shot.ttl -= STEP;
     if (shot.ttl > 1e-8) continue;
     const target = r.enemies.find((e) => e.id === shot.target && e.hp > 0);
-    if (target) hurt(target, shot.damage, "tower", shot.from);
+    if (target) {
+      const by = r.slots.find(
+        (s) => s.x === shot.from.x && s.y === shot.from.y,
+      );
+      hurt(target, shot.damage, "tower", shot.from, by);
+    }
   }
   r.projectiles = r.projectiles.filter((shot) => shot.ttl > 1e-8);
   if (r.blessings.includes("mortar"))
@@ -1995,6 +2027,7 @@ function simulate(r) {
       }
     } else if (target) {
       target.building.hp -= damage;
+      if (target.building.hp > 0) renown(r, target, 0, damage);
       event(r, "bite", {
         x: target.x,
         y: target.y,
@@ -2003,11 +2036,12 @@ function simulate(r) {
         lane: enemy.lane,
       });
       if (target.building.branch === "thorns") {
-        hurt(enemy, 4, "thorns", { x: target.x, y: target.y });
+        hurt(enemy, 4, "thorns", { x: target.x, y: target.y }, target);
         enemy.stun = 0.6;
       }
       if (target.building.hp <= 0) {
-        const name = BUILDINGS[target.building.type].name;
+        const name =
+          target.building.name || BUILDINGS[target.building.type].name;
         if (r.blessings.includes("salvage"))
           r.glow += Math.floor(BUILDINGS[target.building.type].cost / 2);
         r.ruins = r.ruins.filter((x) => x.slot !== target.id);
@@ -2201,10 +2235,8 @@ function keepWatch(r, positions, hurt) {
       if (foe && distance(one, goal) <= reach + 1e-6) {
         held.set(foe.id, one);
         if (one.cooldown < 1e-8) {
-          hurt(foe, b.branch === "spears" ? 7 : 3, "watch", {
-            x: one.x,
-            y: one.y,
-          });
+          const from = { x: one.x, y: one.y };
+          hurt(foe, b.branch === "spears" ? 7 : 3, "watch", from, slot);
           one.cooldown = 1;
         }
       } else if (!foe && b.branch === "carpenters") {
@@ -2245,7 +2277,7 @@ function toll(r, slot, positions, hurt) {
       crack(r, enemy, BELL_CRACK);
     }
     const strike = (b.branch === "toll" ? 5 : 0) + (r.tonight.polish ? 2 : 0);
-    if (strike) hurt(enemy, strike, "bell", { x: slot.x, y: slot.y });
+    if (strike) hurt(enemy, strike, "bell", { x: slot.x, y: slot.y }, slot);
     if (enemy.deaf > 0 || enemy.hp <= 0) continue;
     if (enemy.warned) {
       r.stats.interrupts++;

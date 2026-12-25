@@ -1008,6 +1008,35 @@ export const CRAFT = {
   bell: { haste: 0.7, detail: "Tolls 0.7 seconds sooner." },
   lodge: { hp: 6, detail: "Watchfolk have 6 more health." },
 };
+// What the village calls a building that has proved itself.
+export const RENOWN = {
+  kills: 8,
+  borne: 100,
+  names: {
+    tower: [
+      "Old Marrow",
+      "The Long Eye",
+      "Widow’s Watch",
+      "Tall Tam",
+      "The Heron",
+      "Grey Annet",
+      "Slow and Sure",
+      "The Needle",
+    ],
+    wall: [
+      "The Stubborn Mile",
+      "Gran’s Back",
+      "Stone Betty",
+      "The Long No",
+      "Old Grudge",
+      "Hob’s Shoulder",
+      "The Patient One",
+      "Not Today",
+    ],
+    bell: ["Loud Meg", "Hollow Tom", "The Scold", "Sweet Agnes"],
+    lodge: ["The Late Shift", "Warm Boots", "The Open Door", "Two Cloaks"],
+  },
+};
 // Whom a watchtower shoots when several enemies are in range.
 export const AIMS = {
   first: { name: "Leading", detail: "Whoever is closest to the Hearth." },
