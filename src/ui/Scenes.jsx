@@ -9,7 +9,7 @@ import {
 } from "./village-draw.js";
 import { HERO, paintHero, paintHeroFire } from "./art/hero.js";
 
-export function HeroScene({ saved, motion }) {
+export function HeroScene({ saved, motion, burning }) {
   const back = useRef(null),
     fire = useRef(null);
   useEffect(() => {
@@ -41,7 +41,7 @@ export function HeroScene({ saved, motion }) {
     };
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  }, [motion]);
+  }, [motion, burning]);
   return (
     <div className="hero-scene" aria-hidden="true">
       <div className="hero-canvas">

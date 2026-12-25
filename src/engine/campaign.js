@@ -27,6 +27,7 @@ import {
   skyFor,
   BLESSINGS,
   ENEMIES,
+  FIRES,
   KEEPSAKES,
   OATHS,
   OATH_BONUS,
@@ -145,6 +146,8 @@ export function freshGame() {
     wins: {},
     tiers: {},
     keepsakes: [],
+    fires: ["amber"],
+    fire: "amber",
     shelf: [],
     shelfSize: 1,
     deeds: [],
@@ -225,6 +228,15 @@ export function migrateGame(saved) {
       ? [...new Set(list.filter((id) => known(KEEPSAKES, id)))]
       : [];
   state.keepsakes = owned(saved.keepsakes);
+  state.fires = [
+    ...new Set([
+      "amber",
+      ...(Array.isArray(saved.fires)
+        ? saved.fires.filter((id) => known(FIRES, id))
+        : []),
+    ]),
+  ];
+  state.fire = state.fires.includes(saved.fire) ? saved.fire : "amber";
   state.shelfSize = saved.shelfSize === 2 ? 2 : 1;
   state.shelf = owned(saved.shelf)
     .filter((id) => state.keepsakes.includes(id))
@@ -998,6 +1010,18 @@ function applyCommand(state, action) {
         state.shelf.length < state.shelfSize
           ? [...state.shelf, action.id]
           : state.shelf,
+    };
+  }
+  if (action.type === "fire") {
+    if (state.round || !known(FIRES, action.id)) return state;
+    if (state.fires.includes(action.id)) return { ...state, fire: action.id };
+    const { cost } = FIRES[action.id];
+    if (state.embers < cost) return state;
+    return {
+      ...state,
+      embers: state.embers - cost,
+      fires: [...state.fires, action.id],
+      fire: action.id,
     };
   }
   if (action.type === "display") {

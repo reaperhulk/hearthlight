@@ -434,6 +434,14 @@ export const OATHS = {
   },
 };
 export const OATH_BONUS = 1.25;
+// Salts that colour the Hearth. For the look of it, and nothing else.
+export const FIRES = {
+  amber: { name: "Plain wood", cost: 0 },
+  copper: { name: "Copper salts", cost: 20 },
+  rose: { name: "Rose ash", cost: 30 },
+  frost: { name: "Lake ice", cost: 40 },
+  violet: { name: "Dusk violet", cost: 60 },
+};
 export const KEEPSAKES = {
   quilt: {
     name: "Grandmother’s quilt",

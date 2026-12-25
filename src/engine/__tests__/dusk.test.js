@@ -501,6 +501,21 @@ describe("buildings that earn a name", () => {
   });
 });
 
+describe("salts for the fire", () => {
+  it("are bought once, then burn when asked, and survive a reload", () => {
+    let s = { ...freshGame(), embers: 25 };
+    expect(command(s, { type: "fire", id: "frost" })).toBe(s);
+    s = command(s, { type: "fire", id: "copper" });
+    expect([s.embers, s.fire]).toEqual([5, "copper"]);
+    s = command(s, { type: "fire", id: "amber" });
+    s = command(s, { type: "fire", id: "copper" });
+    expect([s.embers, s.fire]).toEqual([5, "copper"]);
+    const back = migrateGame(JSON.parse(JSON.stringify(s)));
+    expect([back.fire, back.fires]).toEqual(["copper", ["amber", "copper"]]);
+    expect(migrateGame({ ...s, fires: [], fire: "copper" }).fire).toBe("amber");
+  });
+});
+
 describe("the marsh tide", () => {
   it("halves the pace of whoever wades, wets plot 1, and never fells it", () => {
     const night = (skies) => {

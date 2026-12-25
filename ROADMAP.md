@@ -31,6 +31,7 @@
 - [x] Layouts for the sizes phones and tablets really have: 390×664 with the
       browser's bars showing, a phone on its side, and an upright tablet. The
       browser gate checks every plot and control at each.
+- [x] Salts that colour the Hearth, so Embers still buy something late on.
 - [x] Postcards: any finished vigil can be kept as a picture of the village.
 - [x] High tide: twice a night the marsh covers its outer roads. Enemies wade
       at half pace, and whatever stands on plot 1 loses 8 health.

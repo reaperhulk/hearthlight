@@ -2,6 +2,7 @@ import { useState } from "react";
 import { longestWatch, tierLimit, townUnlocked } from "../engine/campaign.js";
 import {
   ENEMIES,
+  FIRES,
   KEEPSAKES,
   KITS,
   OATHS,
@@ -12,6 +13,7 @@ import {
 import { DEEDS } from "../engine/deeds.js";
 import { EnemyIcon } from "./EnemyIcon.jsx";
 import { HeroScene, TownScene } from "./Scenes.jsx";
+import { flameColor } from "./art/fire.js";
 import { dailyVigil } from "./daily.js";
 
 const MARKS = {
@@ -49,7 +51,7 @@ export function Home({ state, act, begin, motion, onEnding }) {
   return (
     <>
       <section className="welcome">
-        <HeroScene saved={saved.length} motion={motion} />
+        <HeroScene saved={saved.length} motion={motion} burning={state.fire} />
         <div className="eyebrow">BUILD BY DAY · DEFEND BY NIGHT</div>
         <h1>
           Give the dark
@@ -275,6 +277,7 @@ export function Home({ state, act, begin, motion, onEnding }) {
             ))}
           </div>
           <Mantel state={state} act={act} />
+          {saved.length > 1 && <Salts state={state} act={act} />}
         </section>
       )}
       {state.history.length > 0 && <WatchBook state={state} />}
@@ -383,6 +386,40 @@ function WatchBook({ state }) {
         </ul>
       </details>
     </section>
+  );
+}
+
+function Salts({ state, act }) {
+  return (
+    <div className="mantel">
+      <div className="section-heading">
+        <h3>Salts for the fire</h3>
+        <span>Only for the look of it</span>
+      </div>
+      <div className="salts">
+        {Object.entries(FIRES).map(([id, { name, cost }]) => {
+          const owned = state.fires.includes(id);
+          return (
+            <button
+              key={id}
+              aria-pressed={state.fire === id}
+              disabled={!owned && state.embers < cost}
+              onClick={() => act({ type: "fire", id })}
+            >
+              <i style={{ background: flameColor(id) }} aria-hidden="true" />
+              <strong>{name}</strong>
+              <small>
+                {state.fire === id
+                  ? "Burning"
+                  : owned
+                    ? "Yours"
+                    : `${cost} Embers`}
+              </small>
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 

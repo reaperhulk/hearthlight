@@ -3,6 +3,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -38,6 +39,7 @@ import { Settings } from "./Settings.jsx";
 import { Planning } from "./Planning.jsx";
 import { BattleControls } from "./BattleControls.jsx";
 import { AnimatedNumber } from "./AnimatedNumber.jsx";
+import { burn } from "./art/fire.js";
 import { Home } from "./Home.jsx";
 import { NightHud } from "./NightHud.jsx";
 import { Ending } from "./Ending.jsx";
@@ -75,6 +77,8 @@ export function Village() {
     [view, setView] = useState("build");
   const soundCursor = useRef({ seed: null, event: 0 }),
     metrics = useRef({ frames: [], paint: [] });
+  // Before any canvas paints: their own effects run after this one.
+  useLayoutEffect(() => burn(state.fire), [state.fire]);
   const [reduce, setReduce] = useState(
     () =>
       typeof matchMedia === "function" &&

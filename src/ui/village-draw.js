@@ -40,6 +40,7 @@ import {
   paintWarden,
   spriteScale,
 } from "./art/creatures.js";
+import { flame } from "./art/fire.js";
 import { boltStyle } from "./art/effects.js";
 
 export { SIZE };
@@ -115,12 +116,13 @@ function hearth(ctx, r, clock, lively) {
   const size = (0.72 + 0.3 * (r.heart / 100)) * (1 + r.completed * 0.035);
   const t = lively ? clock : 0;
   const halo = 48 * size + (lively ? Math.sin(clock * 7) * 2 : 0);
-  glow(ctx, 360, 344, halo, "#ffc070", 0.46);
+  const { halo: warmth, tongues } = flame();
+  glow(ctx, 360, 344, halo, warmth, 0.46);
   for (const [w, h, color, speed, offset] of [
-    [15, 46, "#df6b36", 5.1, 0],
-    [11, 36, "#f5a04d", 6.7, 1.6],
-    [7.4, 25, "#ffd278", 8.3, 3.1],
-    [3.8, 14, "#fff6d2", 9.7, 4.4],
+    [15, 46, tongues[0], 5.1, 0],
+    [11, 36, tongues[1], 6.7, 1.6],
+    [7.4, 25, tongues[2], 8.3, 3.1],
+    [3.8, 14, tongues[3], 9.7, 4.4],
   ]) {
     const sway = Math.sin(t * speed + offset) * w * 0.32,
       tall = h * size * (1 + Math.sin(t * speed * 1.37 + offset) * 0.09),
@@ -151,8 +153,8 @@ function beacon(ctx, r, clock, lively) {
   if (r.phase !== "won") return;
   const pulse = lively ? Math.sin(clock * 1.7) * 0.06 : 0;
   const beam = ctx.createLinearGradient(0, 350, 0, 0);
-  beam.addColorStop(0, `rgba(255,232,165,${0.85 + pulse})`);
-  beam.addColorStop(1, "rgba(255,232,165,0)");
+  beam.addColorStop(0, `rgba(${flame().beam},${0.85 + pulse})`);
+  beam.addColorStop(1, `rgba(${flame().beam},0)`);
   for (const w of [12, 26, 44]) {
     ctx.globalAlpha = 0.45;
     path(

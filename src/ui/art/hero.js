@@ -8,6 +8,7 @@ import {
   path,
   radial,
 } from "./shapes.js";
+import { flame } from "./fire.js";
 
 // The title horizon: one painted night, one small animated fire.
 export const HERO = { width: 1600, height: 560, fire: { x: 800, y: 452 } };
@@ -224,7 +225,8 @@ export function paintHero(ctx, saved = 0, spread = 1) {
 // Draws the fire in a 240 × 260 canvas whose base sits at (120, 230).
 export function paintHeroFire(ctx, clock) {
   ctx.clearRect(0, 0, 240, 260);
-  glow(ctx, 120, 178, 100 + Math.sin(clock * 6) * 3, "#ffb35c", 0.5);
+  const { halo, tongues, sparks } = flame();
+  glow(ctx, 120, 178, 100 + Math.sin(clock * 6) * 3, halo, 0.5);
   for (const a of [0.3, -0.3]) {
     ctx.save();
     ctx.translate(120, 226);
@@ -236,10 +238,10 @@ export function paintHeroFire(ctx, clock) {
     ctx.restore();
   }
   for (const [w, h, color, speed, offset] of [
-    [34, 122, "#c9552c", 4.3, 0],
-    [27, 98, "#ee8a3d", 5.7, 1.6],
-    [18, 70, "#ffc566", 7.1, 3.1],
-    [9, 38, "#fff3cb", 8.3, 4.4],
+    [34, 122, tongues[0], 4.3, 0],
+    [27, 98, tongues[1], 5.7, 1.6],
+    [18, 70, tongues[2], 7.1, 3.1],
+    [9, 38, tongues[3], 8.3, 4.4],
   ]) {
     const sway = Math.sin(clock * speed + offset) * w * 0.3,
       tall = h * (1 + Math.sin(clock * speed * 1.37 + offset) * 0.07);
@@ -272,7 +274,7 @@ export function paintHeroFire(ctx, clock) {
       120 + Math.sin(f * 6 + i * TAU * 0.3) * (12 + f * 40),
       206 - f * 200,
       1.7,
-      i % 2 ? "#ffcf83" : "#ff9d5c",
+      sparks[i % 2],
     );
   }
   ctx.globalAlpha = 1;
