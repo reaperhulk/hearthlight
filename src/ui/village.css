@@ -3322,3 +3322,15 @@ kbd {
 .still .wisp {
   animation: none;
 }
+/* The light itself is painted on the map; this keeps it above road names. */
+.wisp::before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(#fff 25%, #aef3ff 45%, #aef3ff00 72%);
+  transform: translateX(-50%);
+}

@@ -274,7 +274,7 @@ export function paintLiving(
     dt = 0.016,
   } = {},
 ) {
-  ctx.clearRect(0, 0, SIZE, SIZE);
+  ctx.clearRect(-SIZE, 0, SIZE * 3, SIZE);
   beginFrame();
   const lanes = mapLanes(r.town);
   const lively = motion && intensity > 0;

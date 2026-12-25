@@ -16,6 +16,7 @@ import { createEffects } from "./art/effects.js";
 
 // Shared by every map in this visit, so a slow device is measured only once.
 let detail = 1;
+const BLEED = 100;
 export function VillageMap({
   round,
   selected,
@@ -89,8 +90,15 @@ export function VillageMap({
     const sizeLiving = () => {
       const scale = resolution * detail;
       setSpriteScale(scale);
-      live.width = live.height = Math.round(SIZE * scale);
-      live.getContext("2d").setTransform(scale, 0, 0, scale, 0, 0);
+      // Mist, reach and sparks spill past the square, where there is room.
+      const bleed = Math.min(margin, BLEED);
+      live.width = Math.round((SIZE + bleed * 2) * scale);
+      live.height = Math.round(SIZE * scale);
+      live.style.width = `${(1 + (bleed * 2) / SIZE) * 100}%`;
+      live.style.left = `${(-bleed / SIZE) * 100}%`;
+      live
+        .getContext("2d")
+        .setTransform(scale, 0, 0, scale, Math.round(bleed * scale), 0);
     };
     const adapt = (interval) => {
       if (interval > 200) return;
@@ -108,7 +116,7 @@ export function VillageMap({
       darkSince = null;
     // Scenery fills the frame beside the square map; play stays inside it.
     const size = () => {
-      const width = live.getBoundingClientRect().width;
+      const width = live.parentElement.clientWidth;
       const frameWidth = frameRef.current.getBoundingClientRect().width;
       const scale = Math.min(
         2,
@@ -144,7 +152,7 @@ export function VillageMap({
       painted = null;
     };
     const observer = new ResizeObserver(size);
-    observer.observe(live);
+    observer.observe(live.parentElement);
     observer.observe(frameRef.current);
     size();
     let last = 0;
