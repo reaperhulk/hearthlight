@@ -14,6 +14,19 @@
       veteran still wins every town. Crowned enemies live about twice as long.
 - [x] An Ember sink: seven keepsakes and a second place on the mantel.
 - [x] Today’s vigil: town, tier and seed from the date.
+- [x] Eighteen deeds and a watch book of creatures met; calling the next group
+      early for Glow at dawn; a night-by-night record that can be copied.
+- [x] Six skies from the second night to the eve of a finale. Each is a pure
+      function of town, night and seed (`skyFor`), shown in the plan first.
+- [x] Strays on harder tiers and past the end of an endless watch. Bots were
+      untouched until the finale and then wiped out; pressure now climbs.
+      `round.skies` dates a vigil (absent, true, 2, 3) so older ones keep the
+      weather, waves and callers they began with.
+- [x] Finer work: five more levels per specialized building. Glow had gone
+      unspent from the tenth night of an endless watch.
+- [x] Tower orders, mending a road by night, and five more dawn callers.
+- [x] Crowded battles draw for about a third less main-thread time. Poses are cropped,
+      copied on whole pixels and warmed while the player plans.
 - [ ] Human play of the new towns and tiers; the numbers above are bots only.
 
 ## Second improvement plan (September 6, 2026)

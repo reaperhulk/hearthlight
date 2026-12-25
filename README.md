@@ -15,14 +15,20 @@ beacon before the dark takes the Hearth.
   at the Hearth can hurt it. Assign the Warden to guard a road persistently,
   or select a plot to hold a position. Hearth flares interrupt heavy strikes,
   damage attackers, and push them back. Charges return each night.
-- **Make a build.** Each building has two exclusive specializations.
+  Glow kept back at dusk can mend a road while it is under attack.
+- **Make a build.** Each building has two exclusive specializations, then
+  five levels of finer work for whoever has Glow to spare.
   Every second dawn offers a choice of blessings. Different enemy roles
   favor different defenses; a veil bearer protects nearby enemies until
   interrupted, while Sunlance shots pierce its protection. Dusk moths fly over
   walls toward lanterns, Husks split when they break, and a Drum herald hurries
   everything near it until a flare or a bell silences it.
 - **Answer the door.** On the dawns between blessings, someone calls: a mason,
-  travellers who were followed, a crow with a wager. Each brings one choice.
+  travellers who were followed, a crow with a wager, two retired wardens.
+  Each brings one choice.
+- **Watch the sky.** Most middle nights carry weather: rain slows feet and
+  shortens sight, a full moon does the opposite, fog hides the Warden, wind
+  speeds arrows and dims lanterns. The plan always shows it first.
 - **Win something.** The First Fire teaches the game over three nights.
   Save Briar Hollow, the Sunken Crossing and Cinder Ridge over six nights each,
   Winterhold over seven and the Last Beacon over eight. Each town has its own
@@ -31,7 +37,7 @@ beacon before the dark takes the Hearth.
   every roof, keeping the Hearth unbroken, or winning without flares. Saving
   all six towns completes the campaign; endless watches are optional.
 - **Tell it again, darker.** A saved town opens three harder tiers in turn,
-  worth up to three times the Embers. Today’s vigil picks a town, tier and seed
+  worth up to three times the Embers, with strays the old story never mentioned. Today’s vigil picks a town, tier and seed
   from the date.
 - **Carry earned Embers home.** Completed nights and victories pay for
   alternative starting kits and for keepsakes, one of which (later two) comes
