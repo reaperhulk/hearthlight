@@ -3029,3 +3029,53 @@ kbd {
     display: none;
   }
 }
+/* The way onward stays in reach however long the record below it is. */
+.outcome .primary {
+  position: sticky;
+  bottom: 4px;
+  z-index: 1;
+  box-shadow:
+    0 0 0 8px #20352b,
+    0 -14px 18px #20352b;
+}
+/* A finished vigil is a picture, not a plan. */
+.battlefield:is(.won, .lost, .retired) :is(.plot-buttons, .road-label) {
+  display: none;
+}
+@media (max-width: 760px), (max-height: 720px) {
+  .outcome-mark {
+    display: none;
+  }
+  .command-panel .outcome h2 {
+    font-size: 24px;
+  }
+}
+@media (max-width: 760px) and (min-height: 621px) {
+  .in-game .play-layout:has(> :is(.won, .lost, .retired)) {
+    grid-template-rows: minmax(230px, 40%) minmax(0, 1fr);
+  }
+}
+@media (max-height: 500px) and (min-width: 560px) {
+  .hearthlight:not(.in-game) .masthead {
+    min-height: 48px;
+  }
+  .wordmark small,
+  .welcome .eyebrow {
+    display: none;
+  }
+  .welcome {
+    padding: 6px 0 150px;
+  }
+  .hero-scene {
+    inset: -50px calc(50% - 50vw) 0;
+  }
+  .hero-canvas {
+    width: max(100%, 1100px);
+  }
+  .welcome h1 {
+    font-size: 36px;
+  }
+  .welcome h1 + p {
+    margin: 8px 0 12px;
+  }
+}

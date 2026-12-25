@@ -34,11 +34,13 @@ export function Results({ r, state, defeat, onCollect, onRetry, onNext }) {
             ? "Nothing earned is lost."
             : "The beacon went dark."}
       </h2>
-      <p>
-        {r.phase === "won"
-          ? TOWNS[r.town].epilogue
-          : r.lastLoss || "You banked the fire before the next assault."}
-      </p>
+      {!defeat?.chain.includes(r.lastLoss) && (
+        <p>
+          {r.phase === "won"
+            ? TOWNS[r.town].epilogue
+            : r.lastLoss || "You banked the fire before the next assault."}
+        </p>
+      )}
       {defeat && (
         <div className="advice">
           <ol>
