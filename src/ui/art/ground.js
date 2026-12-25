@@ -74,6 +74,16 @@ export const THEMES = {
     flowers: ["#c7b8e0", "#8f7fb5", "#d9c9a0"],
     plot: ["#5d544e", "#7c7063"],
   },
+  shore: {
+    outer: "#4a5b45",
+    middle: "#8d8f63",
+    inner: "#c2b283",
+    tuft: ["#8c9660", "#c0b777", "#66784f"],
+    road: ["#5a5640", "#b9a77b", "#d2c294", "#e6d9b0"],
+    trees: ["#4a6a50", "#5a7752", "#3e5c49"],
+    flowers: ["#f0e6d0", "#d5a3b8", "#e9cf7e"],
+    plot: ["#8f8b62", "#b0a878"],
+  },
 };
 const themeOf = (town) => THEMES[town] || THEMES.meadow;
 
@@ -441,6 +451,136 @@ function laneInfo(town, rules, layout) {
   };
 }
 
+// Where Farlight's land stops, for any height on the map.
+const COAST = [
+  [-40, 612],
+  [60, 652],
+  [150, 676],
+  [250, 662],
+  [330, 672],
+  [430, 660],
+  [510, 622],
+  [600, 596],
+  [680, 606],
+  [780, 630],
+];
+export function coast(y) {
+  const i = Math.max(
+    1,
+    COAST.findIndex(([at]) => at >= y),
+  );
+  const [a, from] = COAST[i - 1],
+    [b, to] = COAST[i];
+  const f = Math.max(0, Math.min(1, (y - a) / (b - a)));
+  return from + (to - from) * f * f * (3 - 2 * f);
+}
+function sea(ctx, right) {
+  const shape = (inset, fill) => {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.moveTo(right + 10, -10);
+    for (let y = -10; y <= SIZE + 10; y += 10)
+      ctx.lineTo(coast(y) + inset + Math.sin(y * 0.07 + inset) * 3, y);
+    ctx.lineTo(right + 10, SIZE + 10);
+    ctx.fill();
+  };
+  shape(-30, "#d9c99a66");
+  shape(-16, "#dccfa3");
+  shape(-3, "#a99a6d");
+  shape(3, "#e6f1e4");
+  shape(8, "#4f9a9a");
+  shape(24, "#367f88");
+  shape(58, "#28677a");
+  shape(130, "#205468");
+  for (let i = 0; i < 26 + (right - SIZE) / 9; i++) {
+    const y = hash(i + 3100) * SIZE,
+      x = coast(y) + 34 + hash(i + 3200) * (right - coast(y) - 30);
+    line(
+      ctx,
+      [
+        [x - 9, y],
+        [x, y - 2],
+        [x + 9, y],
+      ],
+      "#cfeee555",
+      1.4,
+    );
+  }
+}
+// Tall enough to be seen from the Last Beacon.
+export const LIGHTHOUSE = { x: 594, y: 128, lamp: 92 };
+function lighthouse(ctx) {
+  const { x, y, lamp } = LIGHTHOUSE;
+  for (const [dx, dy, s] of [
+    [-26, 12, 15],
+    [27, 10, 17],
+    [6, 18, 20],
+  ])
+    boulder(ctx, x + dx, y + dy, s, "#8b8876");
+  ellipse(ctx, x + 6, y + 9, 34, 9, "#10201a55");
+  const at = (h) => 15 - h * 0.075;
+  const band = (from, to, fill) =>
+    path(
+      ctx,
+      [
+        [x - at(from), y + 6 - from],
+        [x - at(to), y + 6 - to],
+        [x + at(to), y + 6 - to],
+        [x + at(from), y + 6 - from],
+      ],
+      fill,
+    );
+  band(0, 78, "#f1ead6");
+  band(16, 32, "#b8503f");
+  band(48, 64, "#b8503f");
+  path(
+    ctx,
+    [
+      [x + 3, y + 6],
+      [x + 2, y - 72],
+      [x + at(78), y - 72],
+      [x + at(0), y + 6],
+    ],
+    "#1c2a3030",
+  );
+  ctx.fillStyle = "#3b3128";
+  ctx.fillRect(x - 4, y - 8, 8, 14);
+  ctx.fillStyle = "#2c3a40";
+  ctx.fillRect(x - 13, y - 76, 26, 5);
+  ctx.fillStyle = "#5c6d70";
+  ctx.fillRect(x - 7, y - lamp - 8, 14, 24);
+  ctx.fillStyle = "#e9e2c4";
+  ctx.fillRect(x - 5, y - lamp - 5, 10, 16);
+  path(
+    ctx,
+    [
+      [x - 11, y - lamp - 8],
+      [x, y - lamp - 21],
+      [x + 11, y - lamp - 8],
+    ],
+    "#8d3b31",
+  );
+}
+function duneGrass(ctx, x, y, s) {
+  ellipse(ctx, x, y + 3, s * 0.95, s * 0.3, "#e3d5a566");
+  for (let i = 0; i < 7; i++) {
+    const lean = (i - 3) * 0.16 + 0.18;
+    line(
+      ctx,
+      [
+        [x + (i - 3) * s * 0.13, y + 2],
+        [x + (i - 3) * s * 0.17 + lean * s * 0.5, y - s * 0.45],
+        [
+          x + (i - 3) * s * 0.2 + lean * s * 1.3,
+          y - s * (0.75 + hash(x + i) * 0.3),
+        ],
+      ],
+      i % 2 ? "#7f8f57" : "#a7ab6b",
+      1.8,
+    );
+  }
+}
+
 // margin adds scenery to both sides of the playable square, in logical units.
 export function paintGround(ctx, town, rules = 5, layout = null, margin = 0) {
   const theme = themeOf(town);
@@ -480,6 +620,7 @@ export function paintGround(ctx, town, rules = 5, layout = null, margin = 0) {
   const ponds = [];
   let stream = [];
   const wet = (x, y, pad = 0) =>
+    (town === "shore" && x > coast(y) - 26 - pad) ||
     ponds.some(
       ([px, py, rx, ry]) =>
         ((x - px) / (rx + 12 + pad)) ** 2 + ((y - py) / (ry + 12 + pad)) ** 2 <
@@ -566,6 +707,8 @@ export function paintGround(ctx, town, rules = 5, layout = null, margin = 0) {
       ellipse(ctx, x, y, w, w * 0.22, "#dfe9ea");
       ellipse(ctx, x - w * 0.12, y - 2, w * 0.7, w * 0.12, "#fafdfb");
     }
+  } else if (town === "shore") {
+    sea(ctx, SIZE + margin);
   } else if (town === "hollow") {
     for (let i = 0; i < 9; i++) {
       // Old ring-stones and cold violet seams under the ash.
@@ -725,6 +868,13 @@ export function paintGround(ctx, town, rules = 5, layout = null, margin = 0) {
       32,
     );
 
+  if (town === "shore") {
+    // The Slipway runs out over the water and does not come back.
+    const y = lanes[1].points[0].y;
+    for (let x = coast(y) + 8; x < SIZE + margin + 40; x += 48)
+      planks(ctx, { x, y }, 0, 48, 34);
+  }
+
   // A worn gate stands where each road leaves the village's care.
   for (const { points } of lanes) {
     const p = points[1],
@@ -761,7 +911,12 @@ export function paintGround(ctx, town, rules = 5, layout = null, margin = 0) {
   trees.sort((a, b) => a[1] - b[1]);
   for (const [x, y, s, i] of trees) {
     const tone = theme.trees[i % 3];
-    if (town === "frost") {
+    if (town === "shore") {
+      if (Math.hypot(x - LIGHTHOUSE.x, y - LIGHTHOUSE.y + 30) < 78) continue;
+      if (i % 5 < 3) duneGrass(ctx, x, y, s * 0.9);
+      else if (i % 5 === 3) boulder(ctx, x, y, s * 0.55, "#97927c");
+      else pine(ctx, x, y, s * 0.95, tone);
+    } else if (town === "frost") {
       if (i % 7 === 3) boulder(ctx, x, y, s * 0.6, "#8d9aa2");
       else if (i % 7 === 5) deadTree(ctx, x, y, s * 1.05);
       else snowPine(ctx, x, y, s * 1.06, tone);
@@ -865,6 +1020,44 @@ function landmark(ctx, town) {
         [580, 530],
       ],
       "#d1b07d",
+      2,
+    );
+  } else if (town === "shore") {
+    lighthouse(ctx);
+    // Somebody's boat, turned over for a winter that never ended.
+    ellipse(ctx, 440, 440, 30, 8, "#10201a55");
+    blob(
+      ctx,
+      [
+        [410, 438],
+        [418, 424],
+        [440, 417],
+        [462, 424],
+        [471, 438],
+        [440, 443],
+      ],
+      "#7d97a0",
+      "#33434a",
+      2,
+    );
+    line(
+      ctx,
+      [
+        [413, 433],
+        [440, 427],
+        [468, 433],
+      ],
+      "#b8503f",
+      3,
+    );
+    line(
+      ctx,
+      [
+        [424, 422],
+        [440, 418],
+        [457, 422],
+      ],
+      "#dfe8e2",
       2,
     );
   } else if (town === "frost") {

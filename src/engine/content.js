@@ -266,6 +266,18 @@ ENEMIES.slag = {
   description:
     "Its crust turns aside most of every blow until it is broken. Warden strikes crack it, bells and thorns crack it more, and a flare most of all. Broken, it walks faster.",
 };
+// Whoever kept the first fire, before he went out to look at the dark.
+ENEMIES.elder = {
+  name: "First keeper",
+  hp: 330,
+  speed: 0.021,
+  damage: 18,
+  interval: 3.3,
+  color: "#8fa3a8",
+  boss: true,
+  description:
+    "Every 9 seconds he lifts his lamp, and everyone on his road is mended by 14 health. A flare or a bell delays it.",
+};
 ENEMIES.king.boss = true;
 export const counted = (n, type) =>
   `${n} ${ENEMIES[type].name}${n === 1 ? "" : "s"}`;
@@ -373,7 +385,28 @@ export const TOWNS = {
     twist:
       "Thick dark: watchtowers see 15% less far unless a lantern’s light touches them.",
   },
+  // Found after the story is over. The six beacons do not depend on it.
+  shore: {
+    name: "Farlight",
+    subtitle: "A seventh light, past the last map. Nobody lit it.",
+    might: 1.6,
+    intro:
+      "The old keeper’s staff was in the ash at the Last Beacon. His footprints were not. They go this way.",
+    epilogue:
+      "He puts the lamp down on the sea wall and asks whose watch it is. Yours, you tell him. He sits by the fire, and for the first time in years he sleeps until morning.",
+    nights: 7,
+    income: 34,
+    start: 84,
+    reward: 50,
+    theme: "shore",
+    requires: "hollow",
+    coda: true,
+    twist:
+      "The lighthouse: its beam rests on each road in turn for 7 seconds. Enemies in the light walk at half pace, and every blow lands a quarter harder.",
+  },
 };
+// The six towns the story is about.
+export const STORY = Object.keys(TOWNS).filter((id) => !TOWNS[id].coda);
 // Harder retellings of a saved town.
 export const TIERS = [
   {
@@ -777,7 +810,7 @@ BLESSINGS.chain.lantern = true;
 BLESSINGS.kindle.flare = BLESSINGS.reserves.flare = true;
 BLESSINGS.shelter.economy = BLESSINGS.salvage.economy = true;
 
-const FOUR_ROADS = new Set(["ridge", "hollow"]);
+const FOUR_ROADS = new Set(["ridge", "hollow", "shore"]);
 const laneCache = new Map();
 export function mapLanes(town = "first") {
   if (laneCache.has(town)) return laneCache.get(town);
@@ -788,6 +821,7 @@ export function mapLanes(town = "first") {
     ridge: ["North gate", "East ridge", "South pass", "West road"],
     hollow: ["Crown stair", "Bone road", "Ash gate", "Old bridge"],
     frost: ["Mill road", "Lake road", "Pine road"],
+    shore: ["Cliff path", "Slipway", "Dune road", "Keeper’s way"],
   }[town] || ["North road", "River road", "Orchard road"];
   const lanes = Object.freeze(
     angles.map((angle, id) => Object.freeze({ id, name: names[id], angle })),
@@ -916,6 +950,36 @@ export const ROUTES = {
       [0.25, 0.54],
       [0.36, 0.54],
       [0.43, 0.51],
+    ],
+  ],
+  shore: [
+    [
+      [0.35, 0.025],
+      [0.4, 0.11],
+      [0.59, 0.19],
+      [0.56, 0.36],
+      [0.51, 0.43],
+    ],
+    [
+      [0.975, 0.385],
+      [0.82, 0.38],
+      [0.74, 0.52],
+      [0.67, 0.45],
+      [0.57, 0.48],
+    ],
+    [
+      [0.61, 0.975],
+      [0.57, 0.83],
+      [0.39, 0.79],
+      [0.41, 0.64],
+      [0.48, 0.57],
+    ],
+    [
+      [0.025, 0.48],
+      [0.15, 0.4],
+      [0.27, 0.5],
+      [0.35, 0.47],
+      [0.43, 0.5],
     ],
   ],
 };
@@ -1142,7 +1206,7 @@ export function nightOf(town, night, edition, seed) {
   );
   roll();
   roll();
-  const homes = Object.keys(TOWNS).filter((id) => id !== "first");
+  const homes = ["meadow", "marsh", "ridge", "frost", "hollow"];
   const home = homes[Math.floor(roll() * homes.length)];
   const arc = Array.from({ length: TOWNS[home].nights }, (_, i) =>
     encounterFor(home, i + 1, edition),

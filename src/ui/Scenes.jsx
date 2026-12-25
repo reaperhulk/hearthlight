@@ -87,7 +87,9 @@ export function TownScene({ town, saved, locked }) {
         };
       }),
     };
-    ctx.setTransform(scale, 0, 0, scale, 0, -195 * scale);
+    // Farlight is framed higher, to show what it is named for.
+    const top = town === "shore" ? 4 : 195;
+    ctx.setTransform(scale, 0, 0, scale, 0, -top * scale);
     paintGround(ctx, town);
     paintBuildings(ctx, round);
     if (!saved || locked) {

@@ -662,6 +662,7 @@ const PACE = {
   mother: 0.5,
   queen: 0.55,
   slag: 0.5,
+  elder: 0.55,
 };
 const FOOT = {
   shade: 18,
@@ -676,6 +677,7 @@ const FOOT = {
   mother: 28,
   queen: 29,
   slag: 27,
+  elder: 28,
 };
 export function paintCreature(
   ctx,
@@ -714,6 +716,7 @@ export const HEAD = {
   mother: 64,
   queen: 62,
   slag: 64,
+  elder: 62,
 };
 
 // The Warden: a small hooded keeper whose staff carries the village's flame.

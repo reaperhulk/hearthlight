@@ -68,6 +68,10 @@
 - [x] An endless watch used to repeat its town’s story in order. Past the story
       it is now visited by nights from the other towns, by other roads. Bots
       last about as long as before.
+- [x] Farlight, a seventh town that is only mentioned once the six are saved.
+      A lighthouse beam rests on each road in turn, and the First keeper
+      mends whoever walks with him. The fortress script wins 7 of 12 there on
+      the third tier and none on the fourth; the veteran wins all five.
 - [ ] Human play of the new towns and tiers; the numbers above are bots only.
 
 ## Second improvement plan (September 6, 2026)

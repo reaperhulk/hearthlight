@@ -13,7 +13,10 @@ import {
   watchHp,
   WATCH_REST,
   WISP_TIME,
+  BEAM,
+  CALL,
   DOG,
+  beamOf,
   TIDE,
   hasDog,
   VENT,
@@ -43,6 +46,7 @@ import {
   paintWarden,
   spriteScale,
 } from "./art/creatures.js";
+import { LIGHTHOUSE, coast } from "./art/ground.js";
 import { flame } from "./art/fire.js";
 import { boltStyle } from "./art/effects.js";
 
@@ -320,6 +324,87 @@ function paintTide(ctx, r, lanes, clock, lively) {
   ctx.lineDashOffset = 0;
   ctx.globalAlpha = 1;
 }
+// The lighthouse beam lies along one road at a time and swings to the next.
+function paintBeam(ctx, r, lanes, clock, lively, contrast) {
+  const beam = beamOf(r);
+  if (!beam) return;
+  const x = LIGHTHOUSE.x,
+    y = LIGHTHOUSE.y - LIGHTHOUSE.lamp + 3;
+  const road = (lane, at) =>
+    pt(routePoint(lanes[lane], at, r.town, r.rules || 2, r.layout));
+  const swing = Math.max(0, 1 - beam.left / 0.9),
+    f = swing * swing * (3 - 2 * swing);
+  const here = road(beam.lane, 0.42),
+    there = road(beam.next, 0.42);
+  const to = {
+    x: here.x + (there.x - here.x) * f,
+    y: here.y + (there.y - here.y) * f,
+  };
+  const angle = Math.atan2(to.y - y, to.x - x),
+    reach = Math.hypot(to.x - x, to.y - y) + 90;
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.globalAlpha = 1 - f;
+  ctx.beginPath();
+  for (let i = 0; i <= 12; i++) {
+    const p = road(beam.lane, i / 12);
+    if (i) ctx.lineTo(p.x, p.y);
+    else ctx.moveTo(p.x, p.y);
+  }
+  for (const [w, color] of [
+    [58, "#fff1b81c"],
+    [36, "#fff1b830"],
+  ]) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = w;
+    ctx.stroke();
+  }
+  if (contrast) {
+    ctx.setLineDash([10, 9]);
+    ctx.strokeStyle = "#fff6cf";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.globalAlpha = lively ? 0.94 + 0.06 * Math.sin(clock * 9) : 1;
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  const wash = ctx.createLinearGradient(0, 0, reach, 0);
+  wash.addColorStop(0, "#fff6cfb8");
+  wash.addColorStop(0.35, "#fff1b84a");
+  wash.addColorStop(1, "#fff1b800");
+  ctx.fillStyle = wash;
+  ctx.beginPath();
+  ctx.moveTo(0, -4);
+  ctx.lineTo(reach, -reach * 0.2);
+  ctx.lineTo(reach, reach * 0.2);
+  ctx.lineTo(0, 4);
+  ctx.fill();
+  ctx.restore();
+  glow(ctx, x, y, 34, "#fff3c2", 0.95);
+  circle(ctx, x, y, 5.5, "#fffbe8");
+}
+// Two thin lines of surf that breathe along the sand.
+function paintSurf(ctx, clock) {
+  for (const [out, phase] of [
+    [4, 0],
+    [15, 2.4],
+  ]) {
+    const breath = Math.sin(clock * 0.7 + phase);
+    ctx.globalAlpha = 0.4 + 0.25 * breath;
+    ctx.strokeStyle = "#eefaf0";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    for (let y = -10; y <= SIZE + 10; y += 26) {
+      const x = coast(y) + out - breath * 5 + Math.sin(y * 0.05 + phase) * 3;
+      if (y < 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
 // A crack in the road: dull by day, and brighter as the next burst nears.
 function paintVent(ctx, r, vent, clock, lively) {
   const { x, y } = pt(vent);
@@ -452,6 +537,7 @@ export function paintLiving(
         );
       }
   }
+  if (r.town === "shore") paintSurf(ctx, lively ? clock : 0);
   hearth(ctx, r, clock, lively);
   candleFlames(ctx, r, clock, lively);
   beacon(ctx, r, clock, lively);
@@ -482,6 +568,7 @@ export function paintLiving(
   effects?.remember(placed);
   for (const vent of ventsOf(r)) paintVent(ctx, r, vent, clock, lively);
   if (night) paintTide(ctx, r, lanes, clock, lively);
+  if (night) paintBeam(ctx, r, lanes, clock, lively, contrast);
   // Where the scenery runs on beside the square, they are seen coming.
   const entering = bleed > 40 ? 0.55 : 0.15;
   if (night && bleed > 40) {
@@ -577,6 +664,14 @@ export function paintLiving(
         );
       }
       continue;
+    }
+    if (enemy.type === "elder" && enemy.stun <= 0 && enemy.call < 2.5) {
+      // The lamp brightens before it is lifted.
+      const f = 1 - enemy.call / 2.5;
+      ctx.globalAlpha = 0.35 + 0.65 * f;
+      ring(ctx, p.x, p.y, 66 - f * 30, "#bdf4ff", 2 + f * 2);
+      ctx.globalAlpha = 1;
+      glow(ctx, p.x, p.y - 36, 26 + f * 34, "#9fefff", 0.3 + f * 0.6);
     }
     if (enemy.wisp && r.skies >= 5) {
       // It carries somebody's light, and drops it when banished.
@@ -748,6 +843,12 @@ export function paintLiving(
           ),
     );
   }
+  // Relieved of his watch, he sits by the fire at last.
+  if (r.town === "shore" && r.phase === "won")
+    paintCreature(ctx, { type: "elder", id: "0" }, 300, 352, 0, {
+      left: false,
+      moving: false,
+    });
   if (hasDog(r)) {
     const dog = r.tonight.dog || DOG.home,
       was = previous?.tonight?.dog || dog;

@@ -410,6 +410,87 @@ export const ENCOUNTERS = {
       true,
     ),
   ],
+  shore: [
+    encounter(
+      "Wet footprints",
+      "They walk up the Slipway out of the sea. The beam turns every seven seconds; let it work for you.",
+      [
+        [2, 1, "shade", 5, 2.2],
+        [12, 0, "shade", 3, 2.2],
+        [20, 3, "runner", 3, 2.2],
+      ],
+    ),
+    encounter(
+      "What the gulls saw",
+      "Wings over the dunes, and Husks on the Cliff path.",
+      [
+        [2, 2, "moth", 4, 2],
+        [9, 0, "brood", 2, 5],
+        [20, 1, "shade", 5, 1.8],
+      ],
+    ),
+    encounter(
+      "A drum under the pier",
+      "Two drums, two roads. One bell or one flare each.",
+      [
+        [2, 1, "herald", 1, 1],
+        [3, 1, "shade", 5, 1.7],
+        [16, 3, "herald", 1, 1],
+        [17, 3, "runner", 5, 1.7],
+        [31, 2, "brute", 2, 5],
+      ],
+    ),
+    encounter(
+      "She followed you here",
+      "Two assaults. The Drowned queen takes the Slipway; the second wave comes over the dunes.",
+      [
+        [2, 1, "queen", 1, 1],
+        [6, 1, "shade", 3, 2],
+        [15, 0, "moth", 4, 2],
+        [33, 2, "brood", 3, 4],
+        [36, 3, "shade", 5, 1.7],
+      ],
+      true,
+    ),
+    encounter(
+      "Fog off the water",
+      "Veils on both sides of the village. Lamplight and piercing towers see through them.",
+      [
+        [2, 3, "mist", 1, 1],
+        [3, 3, "shade", 6, 1.6],
+        [16, 1, "mist", 1, 1],
+        [17, 1, "brood", 3, 3.5],
+        [31, 0, "brute", 3, 4],
+      ],
+    ),
+    encounter(
+      "The road he walked",
+      "Every road is walked at once. Somebody out there is holding a lamp.",
+      [
+        [2, 0, "runner", 5, 1.7],
+        [8, 2, "herald", 1, 1],
+        [9, 2, "shade", 6, 1.5],
+        [20, 3, "moth", 5, 1.6],
+        [30, 1, "brute", 3, 4],
+        [42, 0, "brood", 3, 3.5],
+      ],
+    ),
+    encounter(
+      "The first keeper",
+      "Two assaults. He comes by the Keeper’s way and mends whoever walks beside him. Flares and bells lower his lamp.",
+      [
+        [2, 3, "elder", 1, 1],
+        [6, 3, "shade", 4, 2],
+        [15, 1, "brood", 2, 5],
+        [22, 0, "runner", 4, 2],
+        [36, 2, "herald", 1, 1],
+        [37, 2, "shade", 6, 1.5],
+        [47, 1, "brute", 2, 5],
+        [52, 0, "moth", 5, 1.6],
+      ],
+      true,
+    ),
+  ],
 };
 // The crowns two towns wore before they had their own, for vigils already begun.
 const BORROWED = {

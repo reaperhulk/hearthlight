@@ -4,6 +4,7 @@ import { SIZE, pt, radial, TAU } from "./shapes.js";
 const NIGHT = {
   first: ["#0d1f33a8", "#0b1a2ebf", "#07111fdc"],
   frost: ["#14294da0", "#0f2145b8", "#0a1532d6"],
+  shore: ["#10304590", "#0c2740b0", "#071a30d8"],
   hollow: ["#1d1530b4", "#170f28cc", "#0d0818e8"],
 };
 const MOONLIT = ["#24406690", "#1c345ca0", "#122447bd"];

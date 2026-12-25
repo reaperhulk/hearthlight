@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { ENEMIES, SKIES, mapLanes, nameSky } from "../engine/content.js";
-import { TIDE, skyOf, tideOf } from "../engine/campaign.js";
+import { TIDE, beamOf, skyOf, tideOf } from "../engine/campaign.js";
 
 // The wave is copied every step, but its marks move only when a group enters
 // or is called early, both of which change one of these numbers.
@@ -37,6 +37,7 @@ export function NightHud({ r }) {
   const sky = r.rules >= 5 && nameSky(r.town, SKIES[skyOf(r)]);
   const lanes = mapLanes(r.town);
   const tide = tideOf(r);
+  const beam = beamOf(r);
   return (
     <div className="night-hud">
       {bosses.map((boss) => (
@@ -89,6 +90,12 @@ export function NightHud({ r }) {
         {tide && (tide.up || tide.in <= 6) && (
           <em className="tide">
             {tide.up ? "≈ High tide" : `≈ Tide in ${Math.ceil(tide.in)}s`}
+          </em>
+        )}
+        {beam && (
+          <em className="beam">
+            ☼ {lanes[beam.lane].name} · {Math.ceil(beam.left)}s →{" "}
+            {lanes[beam.next].name}
           </em>
         )}
         {next

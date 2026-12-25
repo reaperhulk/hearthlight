@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { TOWNS } from "../engine/content.js";
+import { STORY, TOWNS } from "../engine/content.js";
 import { HeroScene } from "./Scenes.jsx";
 import { soundEvent } from "./score.js";
 
-const NAMES = Object.values(TOWNS).map((town) => town.name);
+const NAMES = STORY.map((id) => TOWNS[id].name);
 const PACE = 1500;
 
 // Played once, when the sixth beacon is first carried home, and again on request.
@@ -57,6 +57,8 @@ export function Ending({ state, motion, onClose }) {
         <p>
           Six fires, and a road between each of them that anyone can walk after
           dark. The dark will be back. So will you.
+          {!state.wins.shore &&
+            " And far out past the last map, a seventh light is burning that nobody lit."}
         </p>
         <p className="ending-count">
           {saved} {saved === 1 ? "village" : "villages"} saved

@@ -1398,7 +1398,10 @@ function applyCommand(state, action) {
         enemy.detour = 0;
         surface(enemy);
         crack(r, enemy, 4);
-        enemy.hp -= 9 * (enemy.shell > 0 ? 0.35 : 1);
+        enemy.hp -=
+          9 *
+          (enemy.shell > 0 ? 0.35 : 1) *
+          (beamOf(r)?.lane === enemy.lane ? BEAM.harm : 1);
         enemy.stun = Math.max(enemy.stun, 2 + (weather(r).daze || 0));
         enemy.progress = Math.max(0, enemy.progress - 0.12);
         enemy.windup = ENEMIES[enemy.type].interval;
@@ -1636,7 +1639,7 @@ function makeEnemy(r, spawn, progress = 0) {
 }
 // What each raider leaves the road for.
 const QUARRY = { runner: "farm", moth: "lantern" };
-const HEAVY = ["brute", "king", "mother", "queen", "slag"];
+const HEAVY = ["brute", "king", "mother", "queen", "slag", "elder"];
 // Two of the ridge's roads crack open; the seed says which. They burst in turn.
 export const VENT = { every: 12, reach: 0.07, damage: 9, at: 0.445 };
 export function ventsOf(r) {
@@ -1664,6 +1667,22 @@ export function tideOf(r) {
   return at === undefined
     ? null
     : { in: Math.max(0, at - r.waveTime), up: r.waveTime >= at - 1e-8 };
+}
+// Farlight's beam rests on each road in turn. The seed says where it starts
+// and which way it swings.
+export const BEAM = { every: 7, slow: 0.5, harm: 1.25 };
+export const LAMP = 14;
+export function beamOf(r) {
+  if (r.town !== "shore" || r.scenario) return null;
+  const n = mapLanes(r.town).length,
+    way = r.seed & 4 ? n - 1 : 1,
+    turn = Math.floor(r.waveTime / BEAM.every + 1e-8);
+  const road = (i) => ((r.seed % n) + i * way) % n;
+  return {
+    lane: road(turn),
+    next: road(turn + 1),
+    left: (turn + 1) * BEAM.every - r.waveTime,
+  };
 }
 // Bramble keeps the mill, and comes out when something gets close to the fire.
 export const DOG = {
@@ -1804,10 +1823,14 @@ function simulate(r) {
     event(r, "arrive", { x: w.x, y: w.y, lane: w.lane });
   }
   const positions = new Map(r.enemies.map((e) => [e.id, enemyPosition(r, e)]));
+  const beam = beamOf(r);
   const hurt = (enemy, damage, source, from, by) => {
     if (enemy.hp <= 0 || enemy.dive > 0) return;
     if (CRACKS[source]) crack(r, enemy, CRACKS[source]);
-    enemy.hp -= damage * (enemy.shell > 0 ? 0.35 : 1);
+    enemy.hp -=
+      damage *
+      (enemy.shell > 0 ? 0.35 : 1) *
+      (beam?.lane === enemy.lane ? BEAM.harm : 1);
     event(r, "hit", {
       source,
       from,
@@ -2031,6 +2054,16 @@ function simulate(r) {
         }
       }
     }
+    if (enemy.type === "elder") {
+      enemy.call -= STEP;
+      if (enemy.call <= 1e-8) {
+        enemy.call = CALL;
+        for (const other of r.enemies)
+          if (other.hp > 0 && other.lane === enemy.lane)
+            other.hp = Math.min(other.maxHp, other.hp + LAMP);
+        event(r, "lamp", { ...positions.get(enemy.id), lane: enemy.lane });
+      }
+    }
     if (enemy.progress >= 1) surface(enemy);
     const keeper = held.get(enemy.id);
     let target = null;
@@ -2109,6 +2142,7 @@ function simulate(r) {
               (tide?.up && !flies && !under && enemy.progress < TIDE.reach
                 ? 0.5
                 : 1) *
+              (beam?.lane === enemy.lane ? BEAM.slow : 1) *
               (learned("stand") &&
               w.deployed &&
               distance(w, positions.get(enemy.id)) < wardenReach(r)

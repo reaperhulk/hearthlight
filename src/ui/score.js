@@ -288,6 +288,17 @@ function ambience(at) {
     );
   const pan = chance() * 1.4 - 0.7;
   if (sky) weatherSound(at, pan);
+  if (town === "shore") {
+    // Long swells, and by day a gull with an opinion.
+    if (chance() < 0.09) {
+      percussion(3.2, 480 + chance() * 260, 0.42, "ambience", at, pan);
+      percussion(2.2, 2100, 0.06, "ambience", at + 0.8, pan);
+    }
+    if (mood === "day" && chance() < 0.03)
+      for (let i = 0; i < 3; i++)
+        note(84 - i * 2, 0.22, 0.018, "ambience", "flute", at + i * 0.26, pan);
+    return;
+  }
   if (mood === "day") {
     if (["frost", "hollow"].includes(town)) wind(at, pan);
     else if (town !== "ridge" && chance() < 0.05) {
@@ -669,6 +680,11 @@ export function soundEvent(event) {
       note(70, 0.7, 0.06, "effects", "flute");
       note(75, 0.7, 0.05, "effects", "flute", ctx.currentTime + 0.22);
       break;
+    case "lamp":
+      [57, 64, 69].forEach((n, i) =>
+        note(n, 1.1, 0.055, "effects", "bell", ctx.currentTime + i * 0.13),
+      );
+      break;
     case "crack":
       percussion(0.7, 520, 0.9);
       percussion(0.2, 2600, 0.5, "effects", ctx.currentTime + 0.04);
@@ -813,6 +829,7 @@ export function soundEvent(event) {
           slag: 31,
           queen: 65,
           mother: 73,
+          elder: 41,
           brute: 43,
           brood: 47,
           runner: 76,

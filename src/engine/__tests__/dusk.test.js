@@ -8,7 +8,11 @@ import {
   CALL,
   WATCH_REST,
   TIDE,
+  BEAM,
   DOG,
+  LAMP,
+  beamOf,
+  townUnlocked,
   hasDog,
   tideOf,
   VENT,
@@ -34,6 +38,8 @@ import {
 import {
   BLESSINGS,
   RANKS,
+  STORY,
+  routeLength,
   RENOWN,
   BUILDINGS,
   skyFor,
@@ -572,6 +578,63 @@ describe("an endless watch past its story", () => {
       makeWave("meadow", 9, 5, 0, edition).map((e) => e.type);
     expect(types(8)).toContain("brute");
     expect(nightOf("meadow", 9, 8, 5).name).toBe("The hollow knock");
+  });
+});
+
+describe("Farlight", () => {
+  const night = (seed = 4) => {
+    const s = command(startGame(veteran(), "shore", seed), { type: "start" });
+    return s;
+  };
+  it("opens only once the story is over, and the story does not wait for it", () => {
+    const wins = Object.fromEntries(STORY.map((id) => [id, 1]));
+    expect(STORY).toHaveLength(6);
+    expect(townUnlocked({ ...freshGame(), wins }, "shore")).toBe(true);
+    expect(
+      townUnlocked({ ...freshGame(), wins: { ...wins, hollow: 0 } }, "shore"),
+    ).toBe(false);
+  });
+  it("rests its beam on every road in turn", () => {
+    for (let seed = 0; seed < 8; seed++) {
+      const { round } = night(seed);
+      const lit = [0, 1, 2, 3].map(
+        (i) => beamOf({ ...round, waveTime: i * BEAM.every + 1 }).lane,
+      );
+      expect(new Set(lit).size).toBe(4);
+      expect(beamOf({ ...round, waveTime: 1 }).next).toBe(lit[1]);
+      expect(beamOf({ ...round, waveTime: 1 }).left).toBe(BEAM.every - 1);
+    }
+    expect(beamOf(startGame(veteran(), "marsh", 4).round)).toBeNull();
+  });
+  it("slows whoever stands in the light", () => {
+    const walk = (offset) => {
+      const s = night();
+      const { lane } = beamOf(s.round);
+      s.round.wave = [
+        { ...s.round.wave[0], type: "brute", lane: (lane + offset) % 4, at: 0 },
+        { ...s.round.wave[0], id: "x", type: "brute", lane, at: 500 },
+      ];
+      const { round } = run(s, BEAM.every - 0.5);
+      const e = round.enemies[0];
+      return e.progress * routeLength("shore", e.lane);
+    };
+    expect(walk(0)).toBeCloseTo(walk(2) * BEAM.slow, 3);
+  });
+  it("lets the First keeper mend his road until a flare delays him", () => {
+    const walk = (flare) => {
+      let s = night();
+      s.round.wave = [
+        { ...s.round.wave[0], type: "elder", lane: 0, at: 0 },
+        { ...s.round.wave[0], id: "x", type: "brute", lane: 0, at: 500 },
+      ];
+      s = run(s, 5);
+      s.round.enemies[0].hp = 50;
+      if (flare) s = command(s, { type: "burst", lane: 0 });
+      return run(s, 5).round;
+    };
+    expect(walk(false).enemies[0].hp).toBe(50 + LAMP);
+    expect(walk(true).enemies[0].hp).toBeLessThan(50);
+    expect(types({ round: walk(false) })).toContain("lamp");
   });
 });
 

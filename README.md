@@ -41,7 +41,8 @@ beacon before the dark takes the Hearth.
   geography, music and authored encounter arc, ending with a crowned enemy and
   a second assault. Earn mastery for preserving
   every roof, keeping the Hearth unbroken, or winning without flares. Saving
-  all six towns completes the campaign; endless watches are optional.
+  all six towns completes the campaign; endless watches and what lies past the
+  last beacon are optional.
 - **Tell it again, darker.** A saved town opens three harder tiers in turn,
   worth up to three times the Embers, with strays the old story never mentioned. Oaths ask more: no towers, no walls, no
   flares or no repairs, for a quarter more Embers. Today’s vigil picks a town, tier and seed

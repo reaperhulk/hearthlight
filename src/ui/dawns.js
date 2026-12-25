@@ -43,6 +43,14 @@ const DAWNS = {
     "The dark did not leave at sunrise. It only sat down.",
     "Nobody says it is the last night. Everybody has brought the good cups.",
   ],
+  shore: [
+    "The lamp room is locked from the inside. The lamp is trimmed anyway.",
+    "Somebody has swept the sea wall. The broom is still wet.",
+    "The gulls will not land on the Keeper’s way.",
+    "There is a second cup on the lighthouse step, and it is warm.",
+    "A keeper’s log, open at today. The last entry is in your handwriting.",
+    "The footprints come back up the beach. They stop outside your door.",
+  ],
 };
 // Mornings nobody expected to see, after the story is over.
 const BEYOND = [

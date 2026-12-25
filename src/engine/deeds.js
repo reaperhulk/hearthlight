@@ -54,6 +54,12 @@ export const DEEDS = {
     embers: 4,
     test: (r) => r.felled?.slag > 0,
   },
+  elder: {
+    name: "Whose watch it is",
+    detail: "Relieve the First keeper.",
+    embers: 8,
+    test: (r) => r.felled?.elder > 0,
+  },
   callers: {
     name: "The door is open",
     detail: "Answer three callers in one vigil.",

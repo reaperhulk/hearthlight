@@ -42,6 +42,12 @@ export const MUSIC = {
     night: 0.4,
     lead: ["cello", "bell", "cello", "flute"],
   },
+  shore: {
+    chords: [M(53), M(48), m(50), m(45), M(46), M(53), M(46), M(48)],
+    day: 0.54,
+    night: 0.44,
+    lead: ["flute", "lute", "bell", "flute"],
+  },
 };
 export const themeFor = (town) => MUSIC[town] || MUSIC.meadow;
 // Four 32-pulse sentences, with rests for the world to be heard through.
@@ -404,5 +410,14 @@ export const BATTLES = {
         _,
       ]),
     ],
+  },
+  // The tune of the first town, as somebody might remember it.
+  elder: {
+    pulse: 0.42,
+    force: 1.35,
+    bass: [0, _, 7, _, 3, _, 7, _],
+    drums: [[0, 4], [], [2, 6]],
+    voice: "lute",
+    lines: [PHRASES[0], PHRASES[1]],
   },
 };

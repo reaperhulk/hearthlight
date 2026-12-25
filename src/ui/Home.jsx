@@ -8,6 +8,7 @@ import {
   OATHS,
   SHELF_COST,
   TIERS,
+  STORY,
   TOWNS,
 } from "../engine/content.js";
 import { DEEDS } from "../engine/deeds.js";
@@ -32,18 +33,19 @@ export function Home({ state, act, begin, motion, onEnding }) {
   const [wanted, setTier] = useState(null);
   const [oath, setOath] = useState("standard");
   const saved = Object.keys(TOWNS).filter((id) => state.wins[id]);
-  const finished = saved.length === Object.keys(TOWNS).length;
+  const finished = STORY.every((id) => state.wins[id]);
+  const complete = saved.length === Object.keys(TOWNS).length;
   // With the story complete, suggest the town with the most left untold.
-  const nextTown = finished
+  const nextTown = complete
     ? [...saved].sort((a, b) => state.tiers[a] - state.tiers[b])[0]
     : Object.keys(TOWNS).find(
         (id) => !state.wins[id] && townUnlocked(state, id),
       );
-  const nextTier = finished ? tierLimit(state, nextTown) : 0;
+  const nextTier = complete ? tierLimit(state, nextTown) : 0;
   const chosen = town ?? nextTown;
   const limit = tierLimit(state, chosen);
   const sworn = limit > 0 ? oath : "standard";
-  const tier = Math.min(wanted ?? (finished ? limit : 0), limit);
+  const tier = Math.min(wanted ?? (complete ? limit : 0), limit);
   const firstPurchase =
     state.wins.first &&
     state.unlocked.length === 1 &&
@@ -51,7 +53,11 @@ export function Home({ state, act, begin, motion, onEnding }) {
   return (
     <>
       <section className="welcome">
-        <HeroScene saved={saved.length} motion={motion} burning={state.fire} />
+        <HeroScene
+          saved={Math.min(STORY.length, saved.length)}
+          motion={motion}
+          burning={state.fire}
+        />
         <div className="eyebrow">BUILD BY DAY · DEFEND BY NIGHT</div>
         <h1>
           Give the dark
@@ -68,13 +74,13 @@ export function Home({ state, act, begin, motion, onEnding }) {
           onClick={() => begin(nextTown, { tier: nextTier })}
         >
           {state.wins.first
-            ? `${finished ? "Return" : "Continue"} to ${TOWNS[nextTown].name}`
+            ? `${complete ? "Return" : finished ? "Follow the footprints" : "Continue"} to ${TOWNS[nextTown].name}`
             : "Light the first fire"}{" "}
           <span>→</span>
         </button>
         <small>
           {state.wins.first
-            ? finished
+            ? complete
               ? `Told as “${TIERS[nextTier].name}”. ${TIERS[nextTier].bonus}× Embers.`
               : `${nightsText(TOWNS[nextTown].nights)} to restore the beacon.`
             : "A guided three-night story. Plan at your own pace."}
@@ -108,9 +114,12 @@ export function Home({ state, act, begin, motion, onEnding }) {
         <section className="panel completion" aria-label="Campaign complete">
           <h2>Every beacon is burning.</h2>
           <p>
-            You have saved all six towns. The story is complete. Return to any
-            of them with a different kit, tell the story again under longer
-            shadows, or see how long your village lasts in Endless watch.
+            You have saved all six towns.{" "}
+            {complete
+              ? "The seventh light has a keeper again."
+              : "One light is left over: Farlight, out past the last map, and nobody lit it."}{" "}
+            Return to any town with a different kit, tell the story again under
+            longer shadows, or see how long your village lasts in Endless watch.
           </p>
           <button onClick={onEnding}>Watch the beacons light again</button>
         </section>
@@ -121,37 +130,41 @@ export function Home({ state, act, begin, motion, onEnding }) {
           <span className="ember-count">✧ {state.embers} Embers</span>
         </div>
         <div className="town-grid">
-          {Object.entries(TOWNS).map(([id, def], i) => (
-            <button
-              key={id}
-              className={`town-card ${chosen === id ? "chosen" : ""} ${!townUnlocked(state, id) ? "locked" : ""}`}
-              disabled={!townUnlocked(state, id)}
-              aria-pressed={chosen === id}
-              style={{ order: i * 2 }}
-              onClick={() => setTown(id)}
-            >
-              <TownScene
-                town={id}
-                saved={Boolean(state.wins[id])}
-                locked={!townUnlocked(state, id)}
-              />
-              <strong>{def.name}</strong>
-              <span>{def.subtitle}</span>
-              <small>
-                {state.wins[id]
-                  ? "✓ Beacon restored"
-                  : townUnlocked(state, id)
-                    ? `${def.nights} nights`
-                    : `Save ${TOWNS[def.requires].name} to unlock`}
-                {state.tiers[id] > 1 && ` · ${TIERS[state.tiers[id] - 1].name}`}
-              </small>
-              {state.mastery?.[id]?.length > 0 && (
-                <span className="mastery-badges">
-                  {state.mastery[id].map((mark) => MARKS[mark]).join(" · ")}
-                </span>
-              )}
-            </button>
-          ))}
+          {/* Nobody is told about the coda until the story is over. */}
+          {Object.entries(TOWNS)
+            .filter(([id, def]) => !def.coda || townUnlocked(state, id))
+            .map(([id, def], i) => (
+              <button
+                key={id}
+                className={`town-card ${def.coda ? "coda" : ""} ${chosen === id ? "chosen" : ""} ${!townUnlocked(state, id) ? "locked" : ""}`}
+                disabled={!townUnlocked(state, id)}
+                aria-pressed={chosen === id}
+                style={{ order: i * 2 }}
+                onClick={() => setTown(id)}
+              >
+                <TownScene
+                  town={id}
+                  saved={Boolean(state.wins[id])}
+                  locked={!townUnlocked(state, id)}
+                />
+                <strong>{def.name}</strong>
+                <span>{def.subtitle}</span>
+                <small>
+                  {state.wins[id]
+                    ? "✓ Beacon restored"
+                    : townUnlocked(state, id)
+                      ? `${def.nights} nights`
+                      : `Save ${TOWNS[def.requires].name} to unlock`}
+                  {state.tiers[id] > 1 &&
+                    ` · ${TIERS[state.tiers[id] - 1].name}`}
+                </small>
+                {state.mastery?.[id]?.length > 0 && (
+                  <span className="mastery-badges">
+                    {state.mastery[id].map((mark) => MARKS[mark]).join(" · ")}
+                  </span>
+                )}
+              </button>
+            ))}
           <div
             className="panel town-detail"
             style={{ order: Object.keys(TOWNS).indexOf(chosen) * 2 + 1 }}

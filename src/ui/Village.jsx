@@ -27,6 +27,7 @@ import {
   BUILDINGS,
   KITS,
   OATHS,
+  STORY,
   TOWNS,
   mapLanes,
   TIERS,
@@ -62,7 +63,7 @@ const Workbench = lazy(() =>
   import("./Workbench.jsx").then((module) => ({ default: module.Workbench })),
 );
 const SPEEDS = [0.5, 1, 2, 3];
-const finished = (state) => Object.keys(TOWNS).every((id) => state.wins[id]);
+const finished = (state) => STORY.every((id) => state.wins[id]);
 const freshSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 export function Village() {
   const { state, setState, current, foreign, elsewhere, setElsewhere, notice } =

@@ -190,6 +190,14 @@ export function createEffects() {
         });
         label(p.x, p.y - 70, "She calls", "#dce9ff", 13);
         break;
+      case "lamp":
+        burst(p.x, p.y - 30, n(20), ["#ffffff", "#bdf4ff", "#8fd6e8"], {
+          speed: 95,
+          life: 0.8,
+          lift: -30,
+        });
+        label(p.x, p.y - 78, "He mends them", "#d3f7ff", 13);
+        break;
       case "toll":
         burst(p.x, p.y - 12, n(8), ["#ffe9ad", "#e2b765"], {
           speed: 70,
