@@ -20,7 +20,7 @@
       function of town, night and seed (`skyFor`), shown in the plan first.
 - [x] Strays on harder tiers and past the end of an endless watch. Bots were
       untouched until the finale and then wiped out; pressure now climbs.
-      `round.skies` dates a vigil (absent, true, 2 to 16) so older ones keep the
+      `round.skies` dates a vigil (absent, true, 2 to 17) so older ones keep the
       weather, waves, callers and crowns they began with.
 - [x] Finer work: five more levels per specialized building. Glow had gone
       unspent from the tenth night of an endless watch.
@@ -49,6 +49,10 @@
 - [x] Checked, no change needed: five fully refined villages (towers, bells,
       lodges, skeps, thorns) hold 17 to 34 nights of an endless watch, so none
       stands out. Every number in the game’s text matches its rule.
+- [x] A stranger comes every fifth dawn of an endless watch with two of six
+      bargains: something for the rest of the watch, and something against it.
+      Four scripted villages in three towns held 26.8 nights without one, and
+      26.1 to 27.9 with each, so none is simply right.
 - [x] Postcards: any finished vigil can be kept as a picture of the village.
 - [x] High tide: twice a night the marsh covers its outer roads. Enemies wade
       at half pace, and whatever stands on plot 1 loses 8 health.

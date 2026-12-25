@@ -67,6 +67,13 @@ export const DEEDS = {
     embers: 3,
     test: (r) => r.commands.filter((c) => c.type === "visitor").length >= 3,
   },
+  bargains: {
+    name: "Paid in full",
+    detail:
+      "Strike two bargains in one endless watch, and hold fifteen nights.",
+    embers: 6,
+    test: (r) => r.bargains?.length >= 2 && r.completed >= 15,
+  },
   bells: {
     name: "Carillon",
     detail: "Save a town with three bell towers standing.",

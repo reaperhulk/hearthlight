@@ -32,6 +32,7 @@ import {
   startGame,
   startScenario,
   tierLimit,
+  answers,
   visitorAt,
   wardenDamage,
 } from "../campaign.js";
@@ -305,7 +306,7 @@ describe("tiers, keepsakes and callers", () => {
     s.round.completed = 1;
     s.round.night = 2;
     for (const [id, { options }] of Object.entries(VISITORS))
-      for (const choice of Object.keys(options)) {
+      for (const choice of answers({ ...s.round, visitor: id })) {
         const visit = structuredClone(s);
         visit.round.visitor = id;
         visit.round.glow = 0;
@@ -888,7 +889,7 @@ describe("strays on harder tiers", () => {
   });
   it("replay exactly", () => {
     const end = playTier("meadow", 1, 9).round;
-    expect(end.skies).toBe(16);
+    expect(end.skies).toBe(17);
     const again = replayRound(end).round;
     expect([again.phase, again.heart, again.time]).toEqual([
       end.phase,

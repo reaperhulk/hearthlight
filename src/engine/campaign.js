@@ -26,6 +26,7 @@ import {
   SNUFF,
   drawOrder,
   skyFor,
+  BARGAINS,
   BLESSINGS,
   BOX,
   ENEMIES,
@@ -451,6 +452,12 @@ function validRound(r) {
         ([type, n]) => known(ENEMIES, type) && Number.isFinite(n),
       )) ||
     (r.visitor !== null && !known(VISITORS, r.visitor)) ||
+    (r.bargains !== undefined &&
+      !(
+        Array.isArray(r.bargains) &&
+        r.bargains.length === new Set(r.bargains).size &&
+        r.bargains.every((id) => BARGAINS.includes(id))
+      )) ||
     !r.tonight ||
     typeof r.tonight !== "object" ||
     Array.isArray(r.tonight) ||
@@ -793,11 +800,38 @@ export function storied(r) {
     .filter((s) => s.building?.branch && craftCost(s.building) > 0)
     .sort((a, b) => deedsOf(b) - deedsOf(a))[0];
 }
+// Bargains the stranger still has to offer, two at a time.
+export const struck = (r, id) => Boolean(r.bargains?.includes(id));
+export function bargainsFor(r) {
+  const open = BARGAINS.filter(
+    (id) =>
+      !struck(r, id) &&
+      (id !== "purse" || r.challenge !== "no-bursts") &&
+      (id !== "thin" || !["no-walls", "no-towers"].includes(r.challenge)),
+  );
+  return drawOrder(open, r.seed + r.completed * 911 + 3).slice(0, 2);
+}
+// What the caller at the gate will hear for an answer.
+export const answers = (r) =>
+  r.visitor === "stranger"
+    ? [...bargainsFor(r), "refuse"]
+    : Object.keys(VISITORS[r.visitor].options);
 // Callers arrive on the dawns between blessings, once the tutorial is over.
 export function visitorAt(r) {
-  if (r.town === "first" || r.scenario || r.completed % 2 === 0) return null;
+  if (r.town === "first" || r.scenario) return null;
+  if (
+    r.endless &&
+    dated(r, VISITORS.stranger) &&
+    r.completed > 0 &&
+    r.completed % 5 === 0 &&
+    bargainsFor(r).length
+  )
+    return "stranger";
+  if (r.completed % 2 === 0) return null;
   const order = drawOrder(
-    Object.keys(VISITORS).filter((id) => dated(r, VISITORS[id])),
+    Object.keys(VISITORS).filter(
+      (id) => id !== "stranger" && dated(r, VISITORS[id]),
+    ),
     r.seed + Math.floor(r.completed / 12) * 6151 + 17,
   );
   const callers = order.filter(
@@ -837,7 +871,7 @@ export function startGame(
   endless = false,
   challenge = "standard",
   tier = 0,
-  skies = 16,
+  skies = 17,
 ) {
   if (
     state.round ||
@@ -1000,7 +1034,8 @@ export function maxHp(building, r) {
     BUILDINGS[building.type].hp +
     (building.type === "wall" && r.kit === "mason" ? 25 : 0) -
     (building.type === "wall" && r.kit === "ringer" ? 10 : 0) +
-    (building.type === "wall" && r.keepsakes?.includes("nails") ? 12 : 0) +
+    (building.type === "wall" && r.keepsakes?.includes("nails") ? 12 : 0) -
+    (building.type === "wall" && struck(r, "thin") ? 25 : 0) +
     (building.branch === "stone" ? 70 : 0) +
     (building.type === "wall" ? CRAFT.wall.hp * (building.craft || 0) : 0)
   );
@@ -1046,11 +1081,14 @@ export function plotIncome(r, slot) {
     : 0;
 }
 export function dawnIncome(r) {
-  return (
+  return Math.max(
+    0,
     TOWNS[r.town].income -
-    (r.tier >= 2 ? 5 : 0) +
-    (r.blessings.includes("gleaning") ? 9 : 0) +
-    r.slots.reduce((sum, slot) => sum + plotIncome(r, slot), 0)
+      (r.tier >= 2 ? 5 : 0) -
+      (struck(r, "purse") ? 12 : 0) +
+      (struck(r, "company") ? 22 : 0) +
+      (r.blessings.includes("gleaning") ? 9 : 0) +
+      r.slots.reduce((sum, slot) => sum + plotIncome(r, slot), 0),
   );
 }
 export function buildingRange(b, r, site = null) {
@@ -1061,7 +1099,8 @@ export function buildingRange(b, r, site = null) {
     return (
       (b.branch === "reach" ? 0.33 : BUILDINGS.lantern.range) *
       (sky.glow || 1) *
-      (r?.tonight?.oil ? 1.25 : 1)
+      (r?.tonight?.oil ? 1.25 : 1) *
+      (r && struck(r, "dim") ? 0.85 : 1)
     );
   if (b.type !== "tower") return 0;
   const dim =
@@ -1098,6 +1137,7 @@ export function wardenDamage(r, lit = null) {
       (r.rules === RULES ? wardenRank(r.stats.wardenKills) * 1.5 : 0) +
       (r.keepsakes?.includes("staff") ? 2 : 0) +
       (r.tonight?.drill ? 4 : 0) +
+      (struck(r, "quick") ? 5 : 0) +
       (weather(r).strike || 0) +
       (lamp
         ? (lamp.building.branch === "courage" ? 6 : 3) +
@@ -1612,6 +1652,7 @@ function applyCommand(state, action) {
           : flareCharges(r.kit, r.keepsakes) +
             (r.blessings.includes("reserves") ? 1 : 0) +
             Number(r.tonight.flare || 0) +
+            (struck(r, "purse") ? 2 : 0) +
             (weather(r).flare || 0);
       r.visitor = null;
       r.assault = 1;
@@ -1805,9 +1846,33 @@ export function twinsPost(r) {
     ? routePoint(mapLanes(r.town)[twins.lane], 0.56, r.town, RULES, r.layout)
     : null;
 }
+function strike(r, id) {
+  r.bargains = [...(r.bargains || []), id];
+  // What it changes about tonight is settled now, so the plan can show it.
+  if (id === "company") r.wave = withCompany(r, r.wave);
+  for (const { building } of r.slots)
+    if (building) building.hp = Math.min(building.hp, maxHp(building, r));
+}
+function withCompany(r, wave) {
+  if (!struck(r, "company") || wave.length > 100) return wave;
+  const rng = randomSequence(r.seed + r.night * 2203 + 11);
+  rng();
+  const lane = Math.floor(rng() * mapLanes(r.town).length);
+  return [
+    ...wave,
+    ...[0, 1, 2, 3].map((i) => ({
+      id: `${r.night}-company-${i}`,
+      type: "shade",
+      lane,
+      at: 9 + i * 1.5,
+      assault: 1,
+    })),
+  ].sort((a, b) => a.at - b.at);
+}
 function welcome(r, id) {
   const { options, name } = VISITORS[r.visitor];
-  if (!known(options, id) || r.glow < (options[id].cost || 0)) return false;
+  if (!answers(r).includes(id) || r.glow < (options[id].cost || 0))
+    return false;
   r.glow -= options[id].cost || 0;
   const heal = (n) => (r.heart = Math.min(maxHeart(r), r.heart + n));
   const effects = {
@@ -1887,8 +1952,10 @@ function welcome(r, id) {
       if (found === "nails") effects.hire();
     },
     carry: () => (r.glow += 6),
+    refuse: () => {},
   };
-  effects[id]();
+  if (r.visitor === "stranger" && id !== "refuse") strike(r, id);
+  else effects[id]();
   r.visitor = null;
   r.undo = null;
   event(r, "visitor", { choice: id });
@@ -1976,6 +2043,7 @@ function makeEnemy(r, spawn, progress = 0) {
     (r.skies >= 8 && !r.scenario && !r.endless && r.night >= nightsOf(r) - 1
       ? TIERS[r.tier].late
       : 1) *
+    (def.boss && struck(r, "crown") ? 1.3 : 1) *
     (def.boss && r.keepsakes.includes("antler") ? 1 / 1.2 : 1);
   return {
     ...spawn,
@@ -2321,6 +2389,7 @@ function simulate(r) {
         (b.branch === "pierce" ? 10 : BUILDINGS.tower.damage) *
           (1 + CRAFT.tower.damage * (b.craft || 0)) *
           (learned("bright") && litBy(slot) ? 1.35 : 1) *
+          (struck(r, "thin") ? 1.3 : 1) *
           (mist && b.branch !== "pierce" ? 0.65 : 1) +
         (r.tonight.polish ? 2 : 0);
       const from = { x: slot.x, y: slot.y };
@@ -2557,6 +2626,7 @@ function simulate(r) {
                 ? 0.75
                 : 1) *
               (sticky.has(enemy.id) ? 0.65 : 1) *
+              (struck(r, "quick") ? 1.12 : 1) *
               (near("herald", enemy) ? 1.45 : 1) *
               (under ? 1.4 : 1) *
               (enemy.type === "slag" && enemy.enraged ? 1.35 : 1) *
@@ -2677,6 +2747,7 @@ function simulate(r) {
       r.stats.kills++;
       r.felled[enemy.type] = (r.felled[enemy.type] || 0) + 1;
       event(r, "banish", positions.get(enemy.id));
+      if (struck(r, "crown") && ENEMIES[enemy.type].boss) r.glow += 60;
       if (enemy.wisp && r.skies >= 5) {
         const { x, y } = drift(r, positions.get(enemy.id), enemy);
         r.wisps.push({ id: enemy.id, x, y, ttl: WISP_TIME });
@@ -2752,14 +2823,18 @@ function simulate(r) {
     r.night++;
     r.phase = "day";
     r.undo = null;
-    r.wave = makeWave(
-      r.town,
-      storyNight(r),
-      r.seed,
-      r.skies >= 2 ? stirring(r) : 0,
-      Number(r.skies || 0),
-      wanders(r),
+    r.wave = withCompany(
+      r,
+      makeWave(
+        r.town,
+        storyNight(r),
+        r.seed,
+        r.skies >= 2 ? stirring(r) : 0,
+        Number(r.skies || 0),
+        wanders(r),
+      ),
     );
+    if (struck(r, "dim")) r.heart = Math.min(maxHeart(r), r.heart + 16);
     const learned = r.road || r.completed % 2 ? teachings(r) : [];
     r.offers =
       learned.length || (r.completed % 2 && !r.road)
@@ -3012,7 +3087,7 @@ export function replayRound(record) {
           record.endless,
           record.challenge || "standard",
           record.tier || 0,
-          [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].includes(
+          [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].includes(
             record.skies,
           )
             ? record.skies

@@ -926,7 +926,9 @@ export function Village() {
                         press={lesson?.press || tip?.press}
                       />
                     )}
-                    <HeldBlessings ids={r.blessings} />
+                    <HeldBlessings
+                      ids={[...r.blessings, ...(r.bargains || [])]}
+                    />
                     <button
                       className="retire"
                       onClick={() => {

@@ -574,6 +574,8 @@ export const KEEPSAKES = {
 };
 export const SHELF_COST = 60;
 // Callers at dawn. Each offers one choice, or can be sent on their way.
+// A bargain is kept for as long as the watch lasts.
+export const BARGAINS = ["quick", "thin", "purse", "crown", "company", "dim"];
 export const VISITORS = {
   mason: {
     name: "A mason with a full cart",
@@ -767,6 +769,44 @@ Object.assign(VISITORS, {
         name: "Draw your village on her map",
         detail: "The Hearth recovers 10.",
       },
+    },
+  },
+  // Only on an endless watch, and never drawn with the others.
+  stranger: {
+    since: 17,
+    name: "A stranger at the gate",
+    text: "“Everything has a price. I only write it down.” It holds until the watch ends.",
+    options: {
+      quick: {
+        name: "Quick feet",
+        detail:
+          "The Warden strikes for 5 more. Everything out there walks 12% faster.",
+      },
+      thin: {
+        name: "Stone into arrows",
+        detail: "Tower shots deal 30% more damage. Walls have 25 less health.",
+      },
+      purse: {
+        name: "The cold purse",
+        detail:
+          "Two extra Hearth flares every night. Every dawn pays 12 less Glow.",
+      },
+      crown: {
+        name: "A price on crowns",
+        detail:
+          "Each crowned enemy banished pays 60 Glow. They have 30% more health.",
+      },
+      company: {
+        name: "Bad company",
+        detail:
+          "Every dawn pays 22 more Glow. Four more shades walk every night.",
+      },
+      dim: {
+        name: "Lamp oil for the Hearth",
+        detail:
+          "The Hearth recovers 16 every dawn. Lantern light reaches 15% less far.",
+      },
+      refuse: { name: "Send him on", detail: "Nothing is owed." },
     },
   },
   goat: {

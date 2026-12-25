@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Sigil } from "./art/Sigil.jsx";
 import { Visitor } from "./art/Visitor.jsx";
 import {
+  answers,
   currentEncounter,
   farmIncome,
   plotIncome,
@@ -178,27 +179,29 @@ export function Planning({
             <h2>{VISITORS[r.visitor].name}</h2>
             <p>{VISITORS[r.visitor].text}</p>
           </header>
-          {Object.entries(VISITORS[r.visitor].options).map(([id, option]) => (
-            <button
-              key={id}
-              disabled={r.glow < (option.cost || 0)}
-              onClick={() => act({ type: "visitor", id })}
-            >
-              <strong>{option.name}</strong>
-              <span>
-                {option.detail}
-                {id === "temper" && best && (
-                  <>
-                    {" "}
-                    That is{" "}
-                    {best.building.name ||
-                      `the ${BUILDINGS[best.building.type].branches[best.building.branch].name}`}{" "}
-                    on {mapLanes(r.town)[best.lane].name}.
-                  </>
-                )}
-              </span>
-            </button>
-          ))}
+          {answers(r)
+            .map((id) => [id, VISITORS[r.visitor].options[id]])
+            .map(([id, option]) => (
+              <button
+                key={id}
+                disabled={r.glow < (option.cost || 0)}
+                onClick={() => act({ type: "visitor", id })}
+              >
+                <strong>{option.name}</strong>
+                <span>
+                  {option.detail}
+                  {id === "temper" && best && (
+                    <>
+                      {" "}
+                      That is{" "}
+                      {best.building.name ||
+                        `the ${BUILDINGS[best.building.type].branches[best.building.branch].name}`}{" "}
+                      on {mapLanes(r.town)[best.lane].name}.
+                    </>
+                  )}
+                </span>
+              </button>
+            ))}
           <small>
             {["crow", "goat"].includes(r.visitor) ? "It leaves" : "They leave"}{" "}
             at dusk if you say nothing.

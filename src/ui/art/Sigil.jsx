@@ -279,6 +279,24 @@ const MARKS = {
       />
     </>
   ),
+  // One mark for every promise made to the stranger: a knotted cord and a seal.
+  bargain: (
+    <>
+      <path
+        fill="none"
+        stroke={PALE}
+        strokeWidth="3"
+        d="M6 16q12-8 18 4t18 2M6 32q12 8 18-6t18-2"
+      />
+      <circle cx="24" cy="24" r="9" fill="#a5443a" />
+      <path
+        fill="none"
+        stroke="#ffd9c0"
+        strokeWidth="2.2"
+        d="M20 27l4-7 4 7zM24 20v8"
+      />
+    </>
+  ),
   lamp: (
     <>
       <circle cx="24" cy="25" r="18" fill="#f0cd8633" />

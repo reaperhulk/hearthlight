@@ -4069,3 +4069,7 @@ kbd {
   overflow-wrap: anywhere;
   user-select: text;
 }
+
+.held-blessings .struck {
+  border-color: #a5443a;
+}

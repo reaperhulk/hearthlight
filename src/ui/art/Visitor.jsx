@@ -210,6 +210,24 @@ const CALLERS = {
       />
     </>
   ),
+  stranger: (
+    <>
+      <path fill="#2f3440" d="M6 72q2-30 26-32 24 2 26 32z" />
+      <path fill="#242833" d="M14 40Q12 8 32 6q20 2 18 34-8 8-18 8t-18-8z" />
+      <path fill="#0f1218" d="M20 36q0-20 12-20t12 20q-4 9-12 9t-12-9z" />
+      <circle cx="27" cy="31" r="2.2" fill="#ffd98a" stroke="none" />
+      <circle cx="37" cy="31" r="2.2" fill="#ffd98a" stroke="none" />
+      <path fill="#efe2bf" d="M24 50h22l-3 19H21z" />
+      <path
+        fill="none"
+        stroke="#7a6a4c"
+        strokeWidth="1.8"
+        d="M27 55h14M26 60h11"
+      />
+      <circle cx="38" cy="64" r="3.600" fill="#b7584b" />
+      <path fill={SKIN} d="M43 56q8-3 9 3t-8 5z" />
+    </>
+  ),
   goat: (
     <>
       <path fill="#d9d4c4" d="M12 72q-2-26 20-28 24 0 28 28z" />
