@@ -725,6 +725,18 @@ export const KITS = {
     detail:
       "Farms produce 5 extra Glow at dawn. Start with 6 less Glow and two flares.",
   },
+  ringer: {
+    name: "Rope and lamp oil",
+    cost: 16,
+    detail:
+      "Lanterns and Bell towers cost 6 less. Walls have 10 less health; two flares.",
+  },
+  captain: {
+    name: "Bread for the watch",
+    cost: 18,
+    detail:
+      "Watch lodges cost 8 less, and watchfolk have 10 extra health. Two flares.",
+  },
 };
 
 export const BLESSINGS = {
@@ -1198,7 +1210,9 @@ export function buildable(r) {
 export function buildCost(type, kit, rules = 5) {
   return (
     BUILDINGS[type].cost +
-    (rules >= 4 && type === "tower" && kit === "ranger" ? 4 : 0)
+    (rules >= 4 && type === "tower" && kit === "ranger" ? 4 : 0) -
+    (kit === "ringer" && (type === "lantern" || type === "bell") ? 6 : 0) -
+    (kit === "captain" && type === "lodge" ? 8 : 0)
   );
 }
 export function startingGlow(town, kit, tier = 0, keepsakes = []) {
@@ -1206,7 +1220,7 @@ export function startingGlow(town, kit, tier = 0, keepsakes = []) {
     TOWNS[town].start -
     (tier >= 2 ? 12 : 0) +
     (keepsakes.includes("pouch") ? 10 : 0) -
-    (kit === "mason" ? 8 : kit === "gardener" ? 6 : 0) -
+    ({ mason: 8, gardener: 6 }[kit] || 0) -
     (town === "first" ? 14 : 0)
   );
 }

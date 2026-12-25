@@ -64,6 +64,7 @@
       finishes about half of its roads, which says nothing about a person’s odds.
 - [x] Six more blessings and a fourth teaching. Four are only offered to a
       village that already has the building they help.
+- [x] Two more starting kits: cheaper bells and lanterns, and a stronger watch.
 - [x] The village dresses up for midwinter, midsummer and All Hallows. The
       calendar only reaches paint (`src/ui/art/festival.js`).
 - [x] Three later seasons for the long road, each opened by finishing the one

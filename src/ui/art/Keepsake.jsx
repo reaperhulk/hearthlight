@@ -157,6 +157,27 @@ const THINGS = {
       />
     </>
   ),
+  ringer: (
+    <>
+      <path fill="#d9b36a" d="M20 8q11 1 12 15l5 9H3l5-9Q9 9 20 8z" />
+      <circle cx="20" cy="36" r="4" fill="#fff3c2" />
+      <path fill="none" stroke="#8a6440" strokeWidth="3" d="M20 8V3" />
+      <path fill="#6e8f86" d="M33 26h12l2 18H31z" />
+      <path fill="#92d8c6" d="M36 20h6v6h-6z" />
+    </>
+  ),
+  captain: (
+    <>
+      <path fill="#a8453f" d="M4 38q0-9 8-9h24q8 0 8 9-20 8-40 0z" />
+      <path fill="#c98f4f" d="M7 30Q6 14 24 13t17 17Q24 38 7 30z" />
+      <path
+        fill="none"
+        stroke="#f3d9a4"
+        strokeWidth="2.6"
+        d="M15 19l4 8M23 17l4 9M31 19l3 7"
+      />
+    </>
+  ),
   gardener: (
     <>
       <path fill="#9c5b3c" d="M11 28h26l-4 16H15z" />

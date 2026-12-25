@@ -7,8 +7,9 @@ import {
   maxHp,
   replayRound,
   startGame,
+  watchHp,
 } from "../campaign.js";
-import { BLESSINGS, TOWNS } from "../content.js";
+import { BLESSINGS, TOWNS, buildCost } from "../content.js";
 
 const LATE = Object.keys(BLESSINGS).filter(
   (id) => BLESSINGS[id].since === 10 && !BLESSINGS[id].teaching,
@@ -109,4 +110,23 @@ describe("the later gifts", () => {
     s = until(command(s, { type: "start" }), () => false);
     expect(replayRound(s.round).round).toEqual(s.round);
   });
+});
+
+it("gives bells and watchfolk a kit of their own", () => {
+  expect(buildCost("bell", "ringer")).toBe(buildCost("bell", "keeper") - 6);
+  expect(buildCost("tower", "ringer")).toBe(buildCost("tower", "keeper"));
+  expect(buildCost("lodge", "captain")).toBe(buildCost("lodge", "keeper") - 8);
+  const wall = { type: "wall" };
+  const { round } = vigil();
+  expect(maxHp(wall, { ...round, kit: "ringer" })).toBe(
+    maxHp(wall, round) - 10,
+  );
+  expect(watchHp({}, "captain")).toBe(watchHp({}, "keeper") + 10);
+  let s = { ...freshGame(), embers: 40 };
+  s = command(command(s, { type: "unlock", id: "ringer" }), {
+    type: "unlock",
+    id: "captain",
+  });
+  expect(s.embers).toBe(6);
+  expect(s.unlocked).toEqual(["keeper", "ringer", "captain"]);
 });

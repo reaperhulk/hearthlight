@@ -915,7 +915,8 @@ function renown(r, slot, kills, borne) {
 export function maxHp(building, r) {
   return (
     BUILDINGS[building.type].hp +
-    (building.type === "wall" && r.kit === "mason" ? 25 : 0) +
+    (building.type === "wall" && r.kit === "mason" ? 25 : 0) -
+    (building.type === "wall" && r.kit === "ringer" ? 10 : 0) +
     (building.type === "wall" && r.keepsakes?.includes("nails") ? 12 : 0) +
     (building.branch === "stone" ? 70 : 0) +
     (building.type === "wall" ? CRAFT.wall.hp * (building.craft || 0) : 0)
@@ -1464,7 +1465,7 @@ function applyCommand(state, action) {
         if (s.building?.type === "lodge")
           s.building.watch = [0, 1].map((i) => ({
             ...watchPost(r, s, i),
-            hp: watchHp(s.building),
+            hp: watchHp(s.building, r.kit),
             rest: 0,
             cooldown: 0,
             foe: null,
@@ -2549,8 +2550,10 @@ function stirring(r) {
 }
 // Watchfolk wait on the road beside their lodge, one on each side of it.
 export const WATCH_REST = 10;
-export function watchHp(building) {
-  return 18 + CRAFT.lodge.hp * (building.craft || 0);
+export function watchHp(building, kit) {
+  return (
+    18 + (kit === "captain" ? 10 : 0) + CRAFT.lodge.hp * (building.craft || 0)
+  );
 }
 function watchPost(r, slot, i) {
   return enemyPosition(r, {
@@ -2572,7 +2575,7 @@ function keepWatch(r, positions, hurt) {
       if (one.rest > 0) {
         one.foe = null;
         one.rest = Math.max(0, one.rest - STEP);
-        if (one.rest === 0) Object.assign(one, home, { hp: watchHp(b) });
+        if (one.rest === 0) Object.assign(one, home, { hp: watchHp(b, r.kit) });
         return;
       }
       const open = (e) =>

@@ -1006,7 +1006,7 @@ export function paintLiving(
         strike: foe ? Math.max(0, (one.cooldown - 0.75) * 4) : 0,
         rank: WATCH + i,
       });
-      const full = watchHp(slot.building);
+      const full = watchHp(slot.building, r.kit);
       if (one.hp < full) {
         ctx.fillStyle = "#0c1a1ccc";
         ctx.fillRect(x - 11, y - 34, 22, 4);

@@ -56,8 +56,8 @@ beacon before the dark takes the Hearth.
 - **Carry earned Embers home.** Completed nights and victories pay for
   alternative starting kits and for keepsakes, one of which (later two) comes
   along from the mantel. Standard campaigns are winnable with the free
-  Hearthkeeper kit, which keeps three flares. Mason, Ranger and Gardener
-  trade a flare and budget or tower cost for their specialties. Starting and
+  Hearthkeeper kit, which keeps three flares. Five others trade a flare for
+  a specialty: walls, the Warden, farms, bells and lanterns, or watchfolk. Starting and
   immediately retiring earns nothing.
 
 The battlefield uses layered Canvas2D illustrations with distinct enemy
@@ -67,7 +67,7 @@ separate music, effects, and ambience controls.
 
 Keyboard: **1–6** select a building, **Tab / Enter** choose a plot,
 **D** starts night. During combat, **1–4** guard roads and **Shift+1–4** flare
-those roads. **Q W E R** mend them **N** calls the next group early and **F** fetches the nearest wisp. **Space** pauses outside focused controls; focused buttons retain
+those roads. **Q W E R** mend them. **N** calls the next group early and **F** fetches the nearest wisp. **Space** pauses outside focused controls; focused buttons retain
 their normal keyboard behavior. **Escape** clears selection or
 closes Settings. Night also supports half speed. Settings include reduced
 motion, higher contrast, independent visual-effects intensity, save transfer, and optional local playtest recording.

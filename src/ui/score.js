@@ -1,5 +1,6 @@
 import { maxHp } from "../engine/campaign.js";
 import { ENEMIES } from "../engine/content.js";
+import { festival } from "./art/festival.js";
 import { BATTLES, MAJOR, MINOR, PHRASES, themeFor } from "./art/themes.js";
 
 // An original, scheduled folk motif with day/night arrangements and three mix buses.
@@ -170,6 +171,21 @@ function schedule() {
           at,
           0.28,
         );
+      // Harness bells on the beat, for the days the lamps are strung.
+      if (!night && festival() === "midwinter" && inBar % 2 === 0)
+        for (const [pitch, late] of [
+          [98, 0],
+          [103, 0.02],
+        ])
+          note(
+            pitch,
+            0.16,
+            (inBar === 0 ? 0.02 : 0.012) * weight,
+            "music",
+            "bell",
+            at + late,
+            0.24,
+          );
       if (theme.drum && [0, 3, 4, 6].includes(inBar))
         percussion(
           0.13,
@@ -388,6 +404,26 @@ function reverb(buffer) {
   wet.connect(master);
 }
 
+// The browser's limiter raises what it has squeezed, and lets a sudden blow
+// through before it reacts. This rounds off what would otherwise crackle.
+function ceiling() {
+  const reach = 2,
+    knee = 0.7,
+    room = 0.27;
+  const curve = Float32Array.from({ length: 2049 }, (_, i) => {
+    const x = (i / 1024 - 1) * reach,
+      over = Math.abs(x) - knee;
+    return over <= 0
+      ? x
+      : Math.sign(x) * (knee + room * Math.tanh(over / room));
+  });
+  const input = ctx.createGain(),
+    shaper = ctx.createWaveShaper();
+  input.gain.value = 1 / reach;
+  shaper.curve = curve;
+  input.connect(shaper);
+  return { input, shaper };
+}
 export function unlockScore() {
   if (!ctx) {
     const Ctor = window.AudioContext || window.webkitAudioContext;
@@ -396,7 +432,9 @@ export function unlockScore() {
     compressor = ctx.createDynamicsCompressor();
     compressor.threshold.value = -9;
     compressor.ratio.value = 12;
-    compressor.connect(ctx.destination);
+    const top = ceiling();
+    compressor.connect(top.input);
+    top.shaper.connect(ctx.destination);
     // Individual notes are written quietly so many can sound together. The
     // finished mix is raised to a normal listening level before the limiter.
     master = ctx.createBiquadFilter();

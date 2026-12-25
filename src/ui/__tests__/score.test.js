@@ -42,6 +42,8 @@ class Node {
   }
   stop() {}
 }
+// Gains in the order they are made: the ceiling first, then the three buses.
+const MUSIC = 1;
 beforeEach(async () => {
   vi.resetModules();
   vi.useFakeTimers();
@@ -62,6 +64,9 @@ beforeEach(async () => {
         const n = new Node();
         this.gains.push(n);
         return n;
+      }
+      createWaveShaper() {
+        return (this.shaper = new Node());
       }
       createPeriodicWave() {
         return {};
@@ -128,7 +133,7 @@ it("bounds overlapping voices and coalesces repeated breach warnings", () => {
 it("critical cues duck music and a changed volume preserves its recovery", () => {
   score.unlockScore();
   score.soundEvent({ type: "heart" });
-  const music = audio.gains[0].gain;
+  const music = audio.gains[MUSIC].gain;
   expect(music.calls).toContainEqual(["target", 0.35 * 0.3, 10, 0.025]);
   score.setMix({ music: 0.2, effects: 0.65, ambience: 0.35 });
   expect(music.calls.at(-1)).toEqual(["target", 0.2, 10.7, 0.3]);
@@ -143,7 +148,7 @@ it("positions a raid warning on its farm and gives critical cues their own space
   score.soundEvent({ type: "raid", lane: 1, x: 0.9 });
   expect(audio.panners).toHaveLength(2);
   for (const n of audio.panners) expect(n.pan.value).toBeCloseTo(0.6);
-  expect(audio.gains[0].gain.calls).toContainEqual([
+  expect(audio.gains[MUSIC].gain.calls).toContainEqual([
     "target",
     0.35 * 0.3,
     10,
@@ -172,4 +177,14 @@ it("keeps reward chimes inside every chord the towns play", async () => {
       for (const step of line) if (step !== null) expect(step).toBeLessThan(8);
     }
   }
+});
+it("rounds off a sudden blow and leaves everything quieter alone", async () => {
+  const { unlockScore } = await import("../score.js");
+  unlockScore();
+  const { curve } = audio.shaper;
+  expect(Math.max(...curve)).toBeLessThan(1);
+  expect(Math.min(...curve)).toBeGreaterThan(-1);
+  // Index 1024 is silence and each step is 2 / 1024.
+  expect(curve[1024]).toBe(0);
+  expect(curve[1024 + 256]).toBeCloseTo(0.5);
 });
