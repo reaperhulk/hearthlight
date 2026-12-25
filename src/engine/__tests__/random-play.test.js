@@ -53,6 +53,7 @@ function daytime(r, { next, pick }) {
     { type: "craft", slot: slot.id },
     { type: "move", slot: slot.id, to: pick(r.slots).id },
     { type: "sell", slot: slot.id },
+    { type: "tend" },
     { type: "undo" },
     { type: "start" },
   ]);

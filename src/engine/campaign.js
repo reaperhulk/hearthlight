@@ -965,6 +965,16 @@ export function repairCost(r) {
       (r.blessings.includes("thrift") ? 5 : 0),
   );
 }
+// Buildings missing a quarter of their health or more, weakest first, as far as
+// the Glow goes. A repair costs the same however small, so scratches can wait.
+export function worn(r) {
+  if (r.challenge === "no-repairs") return [];
+  const share = ({ building: b }) => b.hp / maxHp(b, r);
+  return r.slots
+    .filter((s) => s.building && share(s) <= 0.75)
+    .sort((a, b) => share(a) - share(b))
+    .slice(0, Math.floor(r.glow / repairCost(r)));
+}
 // Zero when there is no finer work left to do.
 export function craftCost(building) {
   const level = building?.craft || 0;
@@ -1402,6 +1412,24 @@ function applyCommand(state, action) {
       Object.assign(r, r.undo);
       r.undo = null;
       event(r, "undo");
+      return record();
+    }
+    if (action.type === "tend") {
+      const due = worn(r);
+      if (!due.length) return state;
+      const undo = {
+        slots: copy(r.slots),
+        glow: r.glow,
+        stats: copy(r.stats),
+        ruins: [...r.ruins],
+      };
+      for (const slot of due) {
+        slot.building.hp = maxHp(slot.building, r);
+        r.glow -= repairCost(r);
+        r.stats.repairs++;
+        event(r, "repair", { x: slot.x, y: slot.y });
+      }
+      r.undo = undo;
       return record();
     }
     if (

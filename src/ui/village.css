@@ -3973,3 +3973,13 @@ kbd {
   width: 44px;
   height: 51px;
 }
+
+.recovery-advice .tend {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.tend strong {
+  color: #ecd9a8;
+  font-weight: 500;
+}

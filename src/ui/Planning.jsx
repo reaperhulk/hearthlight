@@ -11,6 +11,7 @@ import {
   moveCost,
   repairCost,
   storied,
+  worn,
 } from "../engine/campaign.js";
 import {
   AIMS,
@@ -101,6 +102,7 @@ export function Planning({
         (type) => !book[type] && !r.felled?.[type],
       )
     : [];
+  const due = worn(r);
   const best = r.visitor === "smith" ? storied(r) : null;
   const news = book && r.night === 1 && fresh && newcomer(r.town);
   const farm = b?.type === "farm" ? b : { type: "farm" };
@@ -224,6 +226,12 @@ export function Planning({
       {r.dawnReport &&
         (breachSlot || damaged.length > 0 || r.ruins?.length > 0) && (
           <div className="dawn-summary recovery-advice">
+            {due.length > 1 && (
+              <button className="tend" onClick={() => act({ type: "tend" })}>
+                Repair the {due.length} most worn buildings{" "}
+                <strong>✦ {due.length * repairCost(r)}</strong>
+              </button>
+            )}
             {breachSlot && (
               <button
                 className="breach-advice"
