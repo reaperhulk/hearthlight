@@ -163,6 +163,7 @@ export function freshGame() {
       music: 0.35,
       effects: 0.65,
       ambience: 0.35,
+      muted: false,
       motion: true,
       intensity: 1,
       contrast: false,
@@ -279,7 +280,7 @@ export function migrateGame(saved) {
       0,
       1,
     );
-  for (const key of ["motion", "contrast", "guide", "recording"])
+  for (const key of ["muted", "motion", "contrast", "guide", "recording"])
     if (typeof saved.settings?.[key] === "boolean")
       state.settings[key] = saved.settings[key];
   state.settings.speed = [0.5, 1, 2, 3].includes(saved.settings?.speed)

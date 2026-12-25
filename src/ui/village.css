@@ -2779,7 +2779,7 @@ kbd {
     align-content: center;
     column-gap: 0.5ch;
     min-height: 36px;
-    padding-right: 48px;
+    padding-right: 92px;
   }
   .income {
     display: inline;
@@ -2900,7 +2900,7 @@ kbd {
     align-content: center;
     column-gap: 0.5ch;
     min-height: 30px;
-    padding-right: 50px;
+    padding-right: 94px;
     font-size: 10px;
     letter-spacing: 0.4px;
   }
@@ -3241,7 +3241,7 @@ kbd {
   }
   .guide > div {
     flex: 1;
-    padding-right: 48px;
+    padding-right: 92px;
   }
   .guide .skip-guide {
     position: absolute;
@@ -3602,4 +3602,54 @@ kbd {
 }
 .phase-card.crowned.low {
   top: 64%;
+}
+.masthead-actions {
+  display: flex;
+}
+.speaker {
+  display: block;
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.speaker .cone {
+  fill: currentColor;
+}
+.settings-button[aria-pressed="true"] {
+  color: #f0a58c;
+}
+.keys div {
+  display: grid;
+  grid-template-columns: 148px 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  font-size: 14px;
+}
+.keys dd {
+  margin: 0;
+  color: #c6d2bf;
+}
+.keys .when {
+  margin-top: 10px;
+  font-size: 13px;
+  color: #e8c987;
+}
+.keys kbd {
+  display: inline-block;
+  min-width: 24px;
+  margin-right: 4px;
+  padding: 2px 6px;
+  text-align: center;
+  font:
+    600 12px/1.4 Inter,
+    sans-serif;
+  background: #14211f;
+  border: 1px solid #5d6f5c;
+  border-bottom-width: 2px;
+  border-radius: 5px;
 }

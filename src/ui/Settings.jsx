@@ -1,4 +1,28 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
+
+const KEYS = [
+  [
+    "Any time",
+    [["M"], "Mute or unmute"],
+    [["Tab", "Enter"], "Move to a plot or button and press it"],
+    [["Esc"], "Clear the selection"],
+  ],
+  [
+    "By day",
+    [["1", "…", "6"], "Choose a building"],
+    [["D"], "Start the night"],
+  ],
+  [
+    "By night",
+    [["1", "…", "4"], "Send the Warden to a road"],
+    [["Shift", "1", "…", "4"], "Flare a road"],
+    [["Q", "W", "E", "R"], "Mend roads 1 to 4"],
+    [["F"], "Fetch the nearest wisp"],
+    [["N"], "Call the next group early"],
+    [["[", "]"], "Slower or faster"],
+    [["Space"], "Pause"],
+  ],
+];
 
 export function Settings({ state, act, onClose, onImport, onWorkshop }) {
   const [text, setText] = useState(""),
@@ -54,6 +78,18 @@ export function Settings({ state, act, onClose, onImport, onWorkshop }) {
           </button>
         </div>
         <p>The game pauses while you are here.</p>
+        {state.settings.muted && (
+          <div className="setting-row">
+            All sound is muted.
+            <button
+              onClick={() =>
+                act({ type: "setting", key: "muted", value: false })
+              }
+            >
+              Unmute
+            </button>
+          </div>
+        )}
         {["music", "effects", "ambience"].map((id) => (
           <label className="setting-row" key={id}>
             {id[0].toUpperCase() + id.slice(1)}
@@ -196,13 +232,26 @@ export function Settings({ state, act, onClose, onImport, onWorkshop }) {
           <p>Author a local encounter or inspect a recorded attempt.</p>
           <button onClick={onWorkshop}>Open encounter workshop</button>
         </details>
-        <p className="quiet">
-          Keyboard: 1–5 select a building · Tab and Enter choose a plot · D
-          starts night · During battle, 1–4 send the Warden and Shift+1–4 flare
-          a road. Q, W, E and R mend roads 1–4. N calls the next group early. F
-          fetches the nearest wisp. Space pauses outside buttons · Escape clears
-          selection.
-        </p>
+        <details>
+          <summary>Keyboard</summary>
+          <dl className="keys">
+            {KEYS.map(([when, ...rows]) => (
+              <Fragment key={when}>
+                <dt className="when">{when}</dt>
+                {rows.map(([keys, does]) => (
+                  <div key={does}>
+                    <dt>
+                      {keys.map((key) => (
+                        <kbd key={key}>{key}</kbd>
+                      ))}
+                    </dt>
+                    <dd>{does}</dd>
+                  </div>
+                ))}
+              </Fragment>
+            ))}
+          </dl>
+        </details>
       </section>
     </div>
   );

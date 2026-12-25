@@ -174,7 +174,12 @@ export function Village() {
     return () => cancelAnimationFrame(frame);
   }, [foreign, setState]);
   useEffect(() => {
-    setMix(state.settings);
+    const { muted, music, effects, ambience } = state.settings;
+    setMix(
+      muted
+        ? { music: 0, effects: 0, ambience: 0 }
+        : { music, effects, ambience },
+    );
     const r = state.round;
     if (!r) {
       soundCursor.current = { seed: null, event: 0 };
@@ -202,7 +207,15 @@ export function Village() {
       )
         return;
       const r = current.current.round;
-      const digit = /^Digit[1-5]$/.test(e.code) ? e.code.at(-1) : e.key;
+      if (e.key.toLowerCase() === "m") {
+        act({
+          type: "setting",
+          key: "muted",
+          value: !current.current.settings.muted,
+        });
+        return;
+      }
+      const digit = /^Digit[1-6]$/.test(e.code) ? e.code.at(-1) : e.key;
       if (!r || settings || elsewhere || workshop) return;
       if (e.key === "Escape") {
         setCard(null);
@@ -412,13 +425,39 @@ export function Village() {
             Hearthlight<small>A LITTLE LIGHT WORTH KEEPING</small>
           </span>
         </a>
-        <button
-          className="settings-button"
-          onClick={openSettings}
-          aria-label="Open settings"
-        >
-          ⚙ <span>Settings</span>
-        </button>
+        <div className="masthead-actions">
+          <button
+            className="settings-button"
+            onClick={() =>
+              act({
+                type: "setting",
+                key: "muted",
+                value: !state.settings.muted,
+              })
+            }
+            aria-pressed={state.settings.muted}
+            aria-label="Mute all sound"
+            title={state.settings.muted ? "Unmute (M)" : "Mute (M)"}
+          >
+            <svg className="speaker" viewBox="0 0 24 24" aria-hidden="true">
+              <path className="cone" d="M3 9h4l6-5v16l-6-5H3z" />
+              <path
+                d={
+                  state.settings.muted
+                    ? "M17 9l5 6m0-6l-5 6"
+                    : "M16.500 8.500q3 3.500 0 7M19.500 6q5 6 0 12"
+                }
+              />
+            </svg>
+          </button>
+          <button
+            className="settings-button"
+            onClick={openSettings}
+            aria-label="Open settings"
+          >
+            ⚙ <span>Settings</span>
+          </button>
+        </div>
       </header>
       {notice && (
         <p className="notice" role="status">

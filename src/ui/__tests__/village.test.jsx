@@ -324,3 +324,26 @@ it("keeps workshop drafts and replay inspection separate from the campaign", asy
   await click(button("Return to your village"));
   expect(window.__game.getState().round).toEqual(campaign);
 });
+
+it("mutes from the key or the button, and keeps the volumes underneath", async () => {
+  await mount();
+  const before = window.__game.getState().settings;
+  await act(async () =>
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "m" })),
+  );
+  expect(window.__game.getState().settings).toEqual({ ...before, muted: true });
+  await click(labelled("Mute all sound"));
+  expect(window.__game.getState().settings).toEqual(before);
+});
+
+it("offers another attempt first when a town is lost", async () => {
+  let state = startGame(freshGame(), "first", 42);
+  state = advance({ ...state, round: { ...state.round, phase: "night" } }, 0);
+  state.round = { ...state.round, phase: "lost", heart: 0 };
+  await mount(state);
+  const primary = document.querySelector(".outcome .primary");
+  expect(primary.textContent).toContain("Try this same defense again");
+  await click(primary);
+  expect(window.__game.getState().round.phase).toBe("day");
+  expect(window.__game.getState().round.seed).toBe(42);
+});
