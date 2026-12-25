@@ -238,6 +238,7 @@ export function VillageMap({
             intensity: current.intensity,
             contrast: current.contrast,
             effects,
+            bleed: Math.min(margin, BLEED),
             dt: last ? Math.min(0.1, (now - last) / 1000) : 0,
           });
           if (!current.round.paused)

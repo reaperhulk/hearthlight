@@ -272,6 +272,7 @@ export function paintLiving(
     contrast = false,
     effects = null,
     dt = 0.016,
+    bleed = 0,
   } = {},
 ) {
   ctx.clearRect(-SIZE, 0, SIZE * 3, SIZE);
@@ -390,6 +391,30 @@ export function paintLiving(
   arrange(r, lanes, placed, effects, dt);
   placed.sort((a, b) => a.y - b.y);
   effects?.remember(placed);
+  // Where the scenery runs on beside the square, they are seen coming.
+  const entering = bleed > 40 ? 0.55 : 0.15;
+  if (night && bleed > 40) {
+    const then = previous?.phase === "night" ? previous.waveTime : r.waveTime;
+    const now = then + (r.waveTime - then) * mix;
+    for (const spawn of r.wave) {
+      if (spawn.spawned || spawn.at - now > 5) continue;
+      const lane = lanes[spawn.lane];
+      const from = pt(routePoint(lane, 0, r.town, r.rules || 2, r.layout));
+      const to = pt(routePoint(lane, 0.02, r.town, r.rules || 2, r.layout));
+      const away =
+        Math.max(0, spawn.at - now) * ENEMIES[spawn.type].speed * 0.405 * SIZE;
+      const step = away / Math.hypot(to.x - from.x, to.y - from.y);
+      const x = from.x - (to.x - from.x) * step;
+      const y = from.y - (to.y - from.y) * step;
+      const fade = entering * Math.min(1, (bleed - away) / (bleed * 0.7));
+      if (fade <= 0.02 || y < -30 || y > SIZE + 40) continue;
+      paintCreature(ctx, spawn, x, y, clock, {
+        left: to.x < from.x,
+        moving: motion && !r.paused,
+        fade,
+      });
+    }
+  }
   for (const p of placed) {
     const { enemy } = p;
     if (enemy.type === "mist" && enemy.stun <= 0) {
@@ -471,7 +496,7 @@ export function paintLiving(
     paintCreature(ctx, enemy, p.x, p.y, clock, {
       left: p.left,
       moving: p.moving,
-      fade: Math.min(1, 0.15 + enemy.progress / 0.045),
+      fade: Math.min(1, entering + enemy.progress / 0.045),
     });
     if (contrast)
       ring(ctx, p.x, p.y, enemy.type === "brute" ? 27 : 21, "#ffffff", 2);

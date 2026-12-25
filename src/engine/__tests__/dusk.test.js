@@ -1,3 +1,4 @@
+import { scene } from "../../../scripts/scenes.mjs";
 import { describe, expect, it } from "vitest";
 import {
   advance,
@@ -380,6 +381,15 @@ describe("deeds and the book", () => {
     expect(
       newDeeds(s, { ...s.round, phase: "won", scenario: { town: "meadow" } }),
     ).toEqual([]);
+  });
+});
+
+describe("the performance scenes", () => {
+  it("keep fighting longer than the budgets watch them", () => {
+    const s = scene("full-battle");
+    const after = run(s.round.paused ? command(s, { type: "pause" }) : s, 40);
+    expect(after.round.phase).toBe("night");
+    expect(after.round.enemies.length).toBeGreaterThan(0);
   });
 });
 
