@@ -160,7 +160,8 @@ BUILDINGS.skep = {
     honey: {
       name: "Heavy combs",
       cost: 18,
-      detail: "Honey on its feet: whoever they follow walks 35% slower.",
+      detail:
+        "Whoever they follow gets honey on their feet, and walks 35% slower.",
     },
   },
 };
@@ -517,6 +518,15 @@ export const FIRES = {
   rose: { name: "Rose ash", cost: 30 },
   frost: { name: "Lake ice", cost: 40 },
   violet: { name: "Dusk violet", cost: 60 },
+};
+// Cloaks for the Warden, on the same terms.
+export const CLOAKS = {
+  wool: { name: "Village wool", cost: 0 },
+  poppy: { name: "Poppy red", cost: 20 },
+  fir: { name: "Fir and snow", cost: 30 },
+  patch: { name: "Everyone’s scraps", cost: 45 },
+  night: { name: "A piece of the night", cost: 60 },
+  fox: { name: "The fox’s other coat", cost: 90 },
 };
 export const KEEPSAKES = {
   quilt: {

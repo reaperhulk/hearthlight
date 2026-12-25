@@ -559,6 +559,21 @@ describe("salts for the fire", () => {
   });
 });
 
+describe("cloaks for the Warden", () => {
+  it("are bought once, change nothing in a vigil, and survive a reload", () => {
+    let s = { ...freshGame(), embers: 25 };
+    expect(command(s, { type: "cloak", id: "fox" })).toBe(s);
+    s = command(s, { type: "cloak", id: "poppy" });
+    expect([s.embers, s.cloak]).toEqual([5, "poppy"]);
+    const back = migrateGame(JSON.parse(JSON.stringify(s)));
+    expect([back.cloak, back.cloaks]).toEqual(["poppy", ["wool", "poppy"]]);
+    expect(migrateGame({ ...s, cloaks: "x", cloak: "fox" }).cloak).toBe("wool");
+    expect(startGame(s, "first", 3).round).toEqual(
+      startGame(freshGame(), "first", 3).round,
+    );
+  });
+});
+
 describe("an endless watch past its story", () => {
   it("is visited by other towns, on roads this town has", () => {
     const names = new Set();

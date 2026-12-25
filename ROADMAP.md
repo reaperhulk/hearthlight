@@ -66,6 +66,7 @@
       village that already has the building they help.
 - [x] Four more dawn callers: a smith, a mapmaker, a goat, and a pedlar with a
       sealed box whose contents the seed decides.
+- [x] Five cloaks for the Warden, bought with Embers and only for the look of it.
 - [x] Today’s vigil lends a kit and a keepsake, bought or not, drawn from the
       date, so everyone at the same town plays the same vigil.
 - [x] A seventh building from Cinder Ridge on: the bee skep, whose swarm follows

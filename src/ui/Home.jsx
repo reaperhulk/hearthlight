@@ -1,8 +1,10 @@
 import { Fireplace, Keepsake } from "./art/Keepsake.jsx";
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { drawWarden } from "./art/creatures.js";
 import { longestWatch, tierLimit, townUnlocked } from "../engine/campaign.js";
 import {
   ENEMIES,
+  CLOAKS,
   FIRES,
   KEEPSAKES,
   KITS,
@@ -326,6 +328,7 @@ export function Home({
           </div>
           <Mantel state={state} act={act} />
           {saved.length > 1 && <Salts state={state} act={act} />}
+          {saved.length > 1 && <Pegs state={state} act={act} />}
         </section>
       )}
       {state.history.length > 0 && <WatchBook state={state} />}
@@ -514,6 +517,55 @@ function Salts({ state, act }) {
               <small>
                 {state.fire === id
                   ? "Burning"
+                  : owned
+                    ? "Yours"
+                    : `${cost} Embers`}
+              </small>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function CloakIcon({ id }) {
+  const mount = useCallback(
+    (canvas) => {
+      if (!canvas) return;
+      canvas.width = 104;
+      canvas.height = 120;
+      const ctx = canvas.getContext("2d");
+      ctx.translate(52, 80);
+      ctx.scale(2, 2);
+      drawWarden(ctx, -1, 0, 0, id);
+    },
+    [id],
+  );
+  return <canvas className="cloak-icon" ref={mount} aria-hidden="true" />;
+}
+function Pegs({ state, act }) {
+  return (
+    <div className="mantel">
+      <div className="section-heading">
+        <h3>The peg by the door</h3>
+        <span>Cloaks for the Warden, only for the look of it</span>
+      </div>
+      <div className="salts pegs">
+        {Object.entries(CLOAKS).map(([id, { name, cost }]) => {
+          const owned = state.cloaks.includes(id);
+          return (
+            <button
+              key={id}
+              aria-pressed={state.cloak === id}
+              disabled={!owned && state.embers < cost}
+              onClick={() => act({ type: "cloak", id })}
+            >
+              <CloakIcon id={id} />
+              <strong>{name}</strong>
+              <small>
+                {state.cloak === id
+                  ? "Worn"
                   : owned
                     ? "Yours"
                     : `${cost} Embers`}

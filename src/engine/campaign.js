@@ -29,6 +29,7 @@ import {
   BLESSINGS,
   BOX,
   ENEMIES,
+  CLOAKS,
   FIRES,
   KEEPSAKES,
   OATHS,
@@ -176,6 +177,8 @@ export function freshGame() {
     tiers: {},
     keepsakes: [],
     fires: ["amber"],
+    cloak: "wool",
+    cloaks: ["wool"],
     fire: "amber",
     shelf: [],
     shelfSize: 1,
@@ -270,6 +273,15 @@ export function migrateGame(saved) {
     ]),
   ];
   state.fire = state.fires.includes(saved.fire) ? saved.fire : "amber";
+  state.cloaks = [
+    ...new Set([
+      "wool",
+      ...(Array.isArray(saved.cloaks)
+        ? saved.cloaks.filter((id) => known(CLOAKS, id))
+        : []),
+    ]),
+  ];
+  state.cloak = state.cloaks.includes(saved.cloak) ? saved.cloak : "wool";
   state.shelfSize = saved.shelfSize === 2 ? 2 : 1;
   state.shelf = owned(saved.shelf)
     .filter((id) => state.keepsakes.includes(id))
@@ -1223,6 +1235,18 @@ function applyCommand(state, action) {
       embers: state.embers - cost,
       fires: [...state.fires, action.id],
       fire: action.id,
+    };
+  }
+  if (action.type === "cloak") {
+    if (state.round || !known(CLOAKS, action.id)) return state;
+    if (state.cloaks.includes(action.id)) return { ...state, cloak: action.id };
+    const { cost } = CLOAKS[action.id];
+    if (state.embers < cost) return state;
+    return {
+      ...state,
+      embers: state.embers - cost,
+      cloaks: [...state.cloaks, action.id],
+      cloak: action.id,
     };
   }
   if (action.type === "display") {

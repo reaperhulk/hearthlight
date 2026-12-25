@@ -1,3 +1,4 @@
+import { wear } from "./art/cloak.js";
 import { Sigil } from "./art/Sigil.jsx";
 import {
   lazy,
@@ -120,6 +121,7 @@ export function Village() {
     metrics = useRef({ frames: [], paint: [] });
   // Before any canvas paints: their own effects run after this one.
   useLayoutEffect(() => burn(state.fire), [state.fire]);
+  useLayoutEffect(() => wear(state.cloak), [state.cloak]);
   const [reduce, setReduce] = useState(
     () =>
       typeof matchMedia === "function" &&

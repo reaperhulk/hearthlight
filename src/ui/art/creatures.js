@@ -1,3 +1,4 @@
+import { cloak, cloth } from "./cloak.js";
 import { dusk } from "./dusk-creatures.js";
 import {
   TAU,
@@ -724,6 +725,7 @@ export const HEAD = {
 
 // The Warden: a small hooded keeper whose staff carries the village's flame.
 // Cloak, highlight, hood and belt for each rank earned during a vigil.
+const OLD = 4;
 export const WATCH = 5;
 const CLOAKS = [
   ["#3f9284", "#79c9b5", "#4aa392", "#e2b765"],
@@ -745,19 +747,23 @@ export function paintWarden(
 ) {
   const pose = moving ? Math.floor(((clock * 11) / TAU) * STRIDE) % STRIDE : -1;
   const swing = Math.round(strike * 6);
+  // Only the player's own Warden dresses up.
+  const wearing = rank < OLD ? cloak() : "wool";
   const { image, ox, oy, res } = cutout(
-    `warden${rank}:${pose}:${swing}`,
+    `warden${rank}${wearing}:${pose}:${swing}`,
     left,
-    (sheet) => drawWarden(sheet, pose, swing / 6, rank),
+    (sheet) => drawWarden(sheet, pose, swing / 6, rank, wearing),
   );
   stamp(ctx, image, x, y, res, ox, oy);
 }
 const STRIDE = 12;
-function drawWarden(ctx, pose, strike, rank) {
+export function drawWarden(ctx, pose, strike, rank, wearing) {
   const a = (pose / STRIDE) * TAU;
   const step = pose < 0 ? 0 : Math.sin(a),
     lift = pose < 0 ? 0 : Math.abs(Math.cos(a)) * 1.8;
-  const [cloak, light, hood, trim] = CLOAKS[rank] || CLOAKS[0];
+  const [plain, pale, cowl, trim] = CLOAKS[rank] || CLOAKS[0];
+  const own = cloth(wearing);
+  const [body, light, hood] = own?.cloth || [plain, pale, cowl];
   ellipse(ctx, 0, 15, 12, 4, "#050a1066");
   ctx.save();
   ctx.translate(0, -lift);
@@ -765,6 +771,7 @@ function drawWarden(ctx, pose, strike, rank) {
     ctx.translate(0, 2);
     ctx.scale(0.86, 0.86);
   }
+  own?.behind?.(ctx);
   line(
     ctx,
     [
@@ -793,7 +800,7 @@ function drawWarden(ctx, pose, strike, rank) {
       [11, 11],
       [0, 14],
     ],
-    cloak,
+    body,
     INK,
     1.7,
   );
@@ -841,6 +848,7 @@ function drawWarden(ctx, pose, strike, rank) {
     ],
     "#f0c99a",
   );
+  own?.detail?.(ctx);
   circle(ctx, 4.7, -12, 1, INK);
   const lean = strike * 0.75;
   ctx.translate(10, 4);
