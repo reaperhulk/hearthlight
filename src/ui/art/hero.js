@@ -12,7 +12,7 @@ import {
   radial,
 } from "./shapes.js";
 import { flame } from "./fire.js";
-import { dressHero, festival } from "./festival.js";
+import { dressHero, festival, FESTIVALS } from "./festival.js";
 
 // The title horizon: one painted night, one small animated fire.
 export const HERO = { width: 1600, height: 560, fire: { x: 800, y: 452 } };
@@ -452,7 +452,9 @@ export function paintHeroFire(ctx, clock, since = Infinity) {
       sparks[i % 2],
     );
   }
-  // A shower of its own, thrown wide and gone in two seconds.
+  // A shower of its own, thrown wide and gone in two seconds. On a feast day
+  // somebody has put the festival's colors in the logs.
+  const thrown = FESTIVALS[festival()]?.lamps || sparks;
   for (let i = 0; since >= 0 && since < 2 && i < 26; i++) {
     const f = since / (1.1 + hash(i + 40) * 0.9);
     if (f >= 1) continue;
@@ -463,7 +465,7 @@ export function paintHeroFire(ctx, clock, since = Infinity) {
       120 + out * Math.sqrt(f),
       198 - (90 + hash(i + 23) * 95) * Math.sin(Math.min(1, f * 1.15) * 1.7),
       2.4 - f * 1.4,
-      sparks[i % 2],
+      thrown[i % thrown.length],
     );
   }
   ctx.globalAlpha = 1;
