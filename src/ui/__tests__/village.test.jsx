@@ -435,3 +435,26 @@ it("lends a kit for today’s vigil without touching the player’s own", async 
   expect(window.__game.getState().round).toMatchObject(lent);
   expect(window.__game.getState().kit).toBe("keeper");
 });
+
+it("opens a save from a file, and can bring back what was there", async () => {
+  await mount({ ...freshGame(), embers: 7 });
+  await click(labelled("Open settings"));
+  document.querySelector(".settings details").open = true;
+  const open = async (text) => {
+    const input = labelled("Save file");
+    Object.defineProperty(input, "files", {
+      configurable: true,
+      value: [{ text: async () => text }],
+    });
+    await act(async () =>
+      input.dispatchEvent(new Event("change", { bubbles: true })),
+    );
+  };
+  await open("not a save");
+  expect(window.__game.getState().embers).toBe(7);
+  expect(document.body.textContent).toContain("could not be read");
+  await open(JSON.stringify({ ...freshGame(), embers: 90 }));
+  expect(window.__game.getState().embers).toBe(90);
+  await click(button("Bring back the save before that"));
+  expect(window.__game.getState().embers).toBe(7);
+});

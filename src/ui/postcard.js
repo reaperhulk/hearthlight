@@ -133,6 +133,9 @@ export async function keepPostcard(r) {
     await navigator.share({ files: [file] });
     return;
   }
+  download(blob, name);
+}
+export function download(blob, name) {
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
   link.download = name;

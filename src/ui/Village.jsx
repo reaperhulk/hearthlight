@@ -49,7 +49,11 @@ import { Home } from "./Home.jsx";
 import { NightHud } from "./NightHud.jsx";
 import { Ending } from "./Ending.jsx";
 import { Results } from "./Results.jsx";
-import { useVillagePersistence, load, SAVE } from "./useVillagePersistence.js";
+import {
+  useVillagePersistence,
+  load,
+  setAside,
+} from "./useVillagePersistence.js";
 import {
   crowned,
   scoreMood,
@@ -356,11 +360,7 @@ export function Village() {
     setSettings(true);
   };
   const onImport = (data) => {
-    try {
-      localStorage.setItem(`${SAVE}-recovery`, JSON.stringify(current.current));
-    } catch {
-      /* Active state remains available. */
-    }
+    setAside(current.current);
     setState(migrateGame(data));
     setCard(null);
     setSelected(null);

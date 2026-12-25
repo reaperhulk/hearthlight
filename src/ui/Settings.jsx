@@ -1,4 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from "react";
+import { download } from "./postcard.js";
+import { asideSave } from "./useVillagePersistence.js";
 
 const KEYS = [
   [
@@ -9,7 +11,7 @@ const KEYS = [
   ],
   [
     "By day",
-    [["1", "…", "6"], "Choose a building"],
+    [["1", "…", "7"], "Choose a building"],
     [["D"], "Start the night"],
   ],
   [
@@ -27,7 +29,19 @@ const KEYS = [
 export function Settings({ state, act, onClose, onImport, onWorkshop }) {
   const [text, setText] = useState(""),
     [note, setNote] = useState("");
-  const dialog = useRef(null);
+  const dialog = useRef(null),
+    file = useRef(null);
+  const restore = (read, done) => {
+    try {
+      const data = read();
+      if (!data || typeof data !== "object" || !("saveVersion" in data))
+        throw Error();
+      onImport(data);
+      setNote(done);
+    } catch {
+      setNote("That save could not be read. Your progress is unchanged.");
+    }
+  };
   useEffect(() => {
     const previous = document.activeElement;
     const panel = dialog.current;
@@ -163,9 +177,48 @@ export function Settings({ state, act, onClose, onImport, onWorkshop }) {
         <details>
           <summary>Carry your fire · save and restore</summary>
           <p>
-            Copy this save to another device. Import replaces this device’s
-            progress; the previous save is kept as a recovery copy.
+            Take this save to another device. Bringing one in replaces the
+            progress here, and what was here is set aside in case you want it
+            back.
           </p>
+          <div className="button-row">
+            <button
+              onClick={() => {
+                download(
+                  new Blob([JSON.stringify(state)], {
+                    type: "application/json",
+                  }),
+                  `hearthlight-${new Date().toLocaleDateString("sv")}.json`,
+                );
+                setNote("Saved to your downloads.");
+              }}
+            >
+              Save to a file
+            </button>
+            <button onClick={() => file.current.click()}>Open a file</button>
+            <input
+              ref={file}
+              type="file"
+              hidden
+              accept=".json,application/json"
+              aria-label="Save file"
+              onChange={async (e) => {
+                const [chosen] = e.target.files;
+                e.target.value = "";
+                if (!chosen) return;
+                const saved = await chosen.text().catch(() => "");
+                restore(() => JSON.parse(saved), "Your fire has been carried.");
+              }}
+            />
+            {asideSave() && (
+              <button
+                onClick={() => restore(asideSave, "Your earlier fire is back.")}
+              >
+                Bring back the save before that
+              </button>
+            )}
+          </div>
+          <p>Or carry it as text:</p>
           <textarea
             aria-label="Save transfer text"
             value={text}
@@ -176,8 +229,13 @@ export function Settings({ state, act, onClose, onImport, onWorkshop }) {
           <div className="button-row">
             <button
               onClick={() => {
-                setText(JSON.stringify(state));
+                const save = JSON.stringify(state);
+                setText(save);
                 setNote("Save ready. Select and copy the text.");
+                navigator.clipboard?.writeText(save).then(
+                  () => setNote("Copied. Paste it on the other device."),
+                  () => {},
+                );
               }}
             >
               Export save
@@ -204,23 +262,9 @@ export function Settings({ state, act, onClose, onImport, onWorkshop }) {
             </button>
             <button
               disabled={!text.trim()}
-              onClick={() => {
-                try {
-                  const data = JSON.parse(text);
-                  if (
-                    !data ||
-                    typeof data !== "object" ||
-                    !("saveVersion" in data)
-                  )
-                    throw Error();
-                  onImport(data);
-                  setNote("Your fire has been carried.");
-                } catch {
-                  setNote(
-                    "That save could not be read. Your progress is unchanged.",
-                  );
-                }
-              }}
+              onClick={() =>
+                restore(() => JSON.parse(text), "Your fire has been carried.")
+              }
             >
               Import save
             </button>

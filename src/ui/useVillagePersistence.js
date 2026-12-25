@@ -2,6 +2,22 @@ import { useEffect, useRef, useState } from "react";
 import { command, freshGame, migrateGame } from "../engine/campaign.js";
 import { suspendScore } from "./score.js";
 export const SAVE = "hearthlight-save";
+// Autosave keeps its own recovery copy moving, so an import sets one aside.
+const BEFORE = `${SAVE}-before-import`;
+export function setAside(state) {
+  try {
+    localStorage.setItem(BEFORE, JSON.stringify(state));
+  } catch {
+    /* Active state remains available. */
+  }
+}
+export function asideSave() {
+  try {
+    return JSON.parse(localStorage.getItem(BEFORE));
+  } catch {
+    return null;
+  }
+}
 export function load() {
   try {
     return migrateGame(JSON.parse(localStorage.getItem(SAVE)));
