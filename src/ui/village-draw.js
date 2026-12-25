@@ -1,5 +1,6 @@
 import {
   AURA,
+  SNUFF,
   ENEMIES,
   TOWNS,
   mapLanes,
@@ -618,12 +619,39 @@ export function paintLiving(
       });
     }
   }
+  // A lamp that has been put out: cold glass and a thread of smoke.
+  for (const id of r.tonight?.dark || []) {
+    const slot = r.slots.find((s) => s.id === id);
+    if (!slot?.building) continue;
+    const { x, y } = pt(slot);
+    ellipse(ctx, x + 14, y - 19, 6, 7, "#1b2036d9");
+    for (let i = 0; i < 3; i++) {
+      const f = lively ? (clock * 0.5 + i / 3) % 1 : i / 3;
+      ctx.globalAlpha = (1 - f) * 0.45;
+      circle(
+        ctx,
+        x + 14 + Math.sin(f * 5 + i) * 4,
+        y - 30 - f * 24,
+        2 + f * 4,
+        "#aab0cc",
+      );
+    }
+    ctx.globalAlpha = 1;
+  }
   for (const p of placed) {
     const { enemy } = p;
     if (enemy.type === "mist" && enemy.stun <= 0) {
       const { image, half, res } = veil(spriteScale());
       stamp(ctx, image, p.x, p.y, res, half, half);
       if (contrast) ring(ctx, p.x, p.y, AURA * SIZE, "#e2ffff", 1.5);
+    }
+    if (enemy.type === "snuffer" && enemy.stun <= 0) {
+      // The dark it brings along, drawn in toward the cone it carries.
+      const f = lively ? 1 - ((clock * 0.6) % 1) : 0.7;
+      ctx.globalAlpha = 0.6 * (1 - Math.abs(f * 2 - 1));
+      ring(ctx, p.x, p.y, 24 + f * (SNUFF * SIZE - 24), "#8f97c4", 2);
+      ctx.globalAlpha = 1;
+      if (contrast) ring(ctx, p.x, p.y, SNUFF * SIZE, "#d5daff", 1.5);
     }
     if (enemy.type === "herald" && enemy.stun <= 0) {
       const f = lively ? (clock * 1.2) % 1 : 0.8;

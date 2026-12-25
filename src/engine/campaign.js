@@ -23,6 +23,7 @@ import {
   CRAFT,
   AURA,
   SKIES,
+  SNUFF,
   drawOrder,
   skyFor,
   BLESSINGS,
@@ -754,7 +755,7 @@ export function startGame(
   endless = false,
   challenge = "standard",
   tier = 0,
-  skies = 10,
+  skies = 11,
 ) {
   if (
     state.round ||
@@ -975,6 +976,7 @@ export function buildingRange(b, r, site = null) {
     !r.slots.some(
       (s) =>
         s.building?.type === "lantern" &&
+        !r.tonight?.dark?.includes(s.id) &&
         distance(s, site) <= buildingRange(s.building, r),
     );
   return (
@@ -1933,6 +1935,26 @@ function surface(enemy) {
   if (enemy.dive > 0) enemy.dive = 0;
 }
 
+// Lanterns go dark around a snuffer, and light again when it falls or falters.
+function putOut(r, lanterns, positions) {
+  const thieves = r.enemies.filter(
+    (e) => e.type === "snuffer" && e.hp > 0 && e.stun <= 0,
+  );
+  const was = r.tonight.dark;
+  if (!thieves.length && !was) return;
+  const dark = lanterns
+    .filter(
+      (s) =>
+        s.building &&
+        thieves.some((e) => distance(s, positions.get(e.id)) < SNUFF),
+    )
+    .map((s) => s.id);
+  for (const s of lanterns)
+    if (s.building && dark.includes(s.id) !== Boolean(was?.includes(s.id)))
+      event(r, dark.includes(s.id) ? "snuff" : "relight", { x: s.x, y: s.y });
+  r.tonight.dark = dark;
+}
+
 function simulate(r) {
   r.time = Math.round((r.time + STEP) * 1000) / 1000;
   r.waveTime = Math.round((r.waveTime + STEP) * 1000) / 1000;
@@ -1976,7 +1998,10 @@ function simulate(r) {
   const lanterns = r.slots.filter((s) => s.building?.type === "lantern");
   const litBy = (point) =>
     lanterns.find(
-      (s) => s.building && distance(s, point) <= buildingRange(s.building, r),
+      (s) =>
+        s.building &&
+        !r.tonight.dark?.includes(s.id) &&
+        distance(s, point) <= buildingRange(s.building, r),
     );
   const learned = (id) => r.blessings.includes(id);
   const cold =
@@ -2001,6 +2026,7 @@ function simulate(r) {
     event(r, "arrive", { x: w.x, y: w.y, lane: w.lane });
   }
   const positions = new Map(r.enemies.map((e) => [e.id, enemyPosition(r, e)]));
+  putOut(r, lanterns, positions);
   const beam = beamOf(r);
   const hurt = (enemy, damage, source, from, by) => {
     if (enemy.hp <= 0 || enemy.dive > 0) return;
@@ -2732,7 +2758,7 @@ export function replayRound(record) {
           record.endless,
           record.challenge || "standard",
           record.tier || 0,
-          [2, 3, 4, 5, 6, 7, 8, 9, 10].includes(record.skies)
+          [2, 3, 4, 5, 6, 7, 8, 9, 10, 11].includes(record.skies)
             ? record.skies
             : Boolean(record.skies),
         );

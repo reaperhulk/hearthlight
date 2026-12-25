@@ -838,6 +838,14 @@ export function soundEvent(event) {
         ),
       );
       break;
+    case "snuff":
+      percussion(0.3, 900, 0.35);
+      note(tuned(59), 0.7, 0.05, "effects", "flute");
+      note(tuned(56), 0.9, 0.045, "effects", "flute", ctx.currentTime + 0.12);
+      break;
+    case "relight":
+      note(tuned(79), 0.5, 0.035, "effects", "bell");
+      break;
     case "rekindle":
     case "wisp":
       [79, 84, 88, 91].forEach((n, i) =>

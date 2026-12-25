@@ -230,6 +230,17 @@ export const ENEMIES = {
     description:
       "Its drum drives nearby enemies 45% faster. Banish it first, or silence it with a flare or a bell.",
   },
+  snuffer: {
+    name: "Candle snuffer",
+    hp: 32,
+    speed: 0.037,
+    damage: 6,
+    interval: 2,
+    color: "#7f86a8",
+    since: 11,
+    description:
+      "Every lantern near it goes dark while it walks. Banish it, or stop it with a flare or a bell, and they light again.",
+  },
   mother: {
     name: "Pale mother",
     hp: 340,
@@ -282,6 +293,8 @@ ENEMIES.king.boss = true;
 export const counted = (n, type) =>
   `${n} ${ENEMIES[type].name}${n === 1 ? "" : "s"}`;
 export const AURA = 0.14;
+// How near a lantern the snuffer has to be.
+export const SNUFF = 0.2;
 
 // `might` scales enemy health to suit what a town lets you build.
 export const TOWNS = {
@@ -1313,7 +1326,7 @@ function drawWave(town, night, seed, stirred, edition, wander) {
   if (stirred)
     return [
       ...drawWave(town, night, seed, 0, edition, wander),
-      ...strays(town, night, seed, stirred),
+      ...strays(town, night, seed, stirred, edition),
     ]
       .sort((a, b) => a.at - b.at)
       .slice(0, 120);
@@ -1355,9 +1368,10 @@ const STRAY = {
   brood: 2.8,
   mist: 2.8,
   herald: 3,
+  snuffer: 2.8,
   brute: 3.6,
 };
-function strays(town, night, seed, tier) {
+function strays(town, night, seed, tier, edition) {
   const definition = encounterFor(town, night);
   if (night < 2 || definition.finale || town === "first") return [];
   const lanes = mapLanes(town).length;
@@ -1374,6 +1388,8 @@ function strays(town, night, seed, tier) {
       encounterFor(town, i + 1).groups.map((g) => g[2]),
     ).flat(),
   );
+  // The snuffer belongs to no town, so from the third night it may be anywhere.
+  if (edition >= ENEMIES.snuffer.since && night > 2) known.add("snuffer");
   const types = Object.keys(STRAY).filter((type) => known.has(type));
   const end = Math.max(...definition.groups.map((g) => g[0]));
   // Health already grows with the tier, so numbers grow with the night instead.

@@ -36,7 +36,7 @@ export function paintLight(ctx, r, margin = 0) {
     },
   ];
   for (const slot of r.slots)
-    if (slot.building) {
+    if (slot.building && !r.tonight?.dark?.includes(slot.id)) {
       const p = pt(slot);
       const lantern = slot.building.type === "lantern";
       pools.push(

@@ -309,6 +309,81 @@ export const dusk = {
     );
     circle(ctx, 12 + beat * 3, -9 + beat * 11, 2.6, "#fff0cf");
   },
+  snuffer(ctx, f) {
+    const s = Math.sin(f * TAU) * 1.8,
+      dip = Math.max(0, Math.sin(f * TAU)) * 4;
+    // A long coat that does not quite touch the ground.
+    blob(
+      ctx,
+      [
+        [-12 - s, 24],
+        [-10, 4],
+        [-9, -18],
+        [0, -26],
+        [9, -18],
+        [10, 4],
+        [13 - s, 24],
+        [6, 20 + s],
+        [0, 25],
+        [-6, 20 - s],
+      ],
+      "#3a3f5a",
+      INK,
+      1.8,
+    );
+    blob(
+      ctx,
+      [
+        [-9 - s, 20],
+        [-7, 2],
+        [-6, -16],
+        [-1, -21],
+        [-3, 18],
+      ],
+      "#5a6085",
+    );
+    // A tall, folded hat over a face with nothing much in it.
+    ellipse(ctx, 1, -27, 9, 8, "#c4c3cf");
+    ellipse(ctx, 3, -26, 6, 5.5, "#e2e0e6");
+    circle(ctx, 1, -27, 1.7, "#23253a");
+    circle(ctx, 7, -27, 1.6, "#23253a");
+    path(
+      ctx,
+      [
+        [-10, -30],
+        [-5, -48],
+        [-13 - s, -55],
+        [4, -52],
+        [12, -31],
+      ],
+      "#2a2e44",
+      INK,
+      1.6,
+    );
+    // The snuffer: a long pole with a bell-mouthed cone.
+    line(
+      ctx,
+      [
+        [8, 8],
+        [27, -30 + dip],
+      ],
+      "#6a4d36",
+      2.6,
+    );
+    path(
+      ctx,
+      [
+        [25, -34 + dip],
+        [30, -32 + dip],
+        [35, -18 + dip],
+        [22, -20 + dip],
+      ],
+      "#c9a45c",
+      INK,
+      1.4,
+    );
+    circle(ctx, 9, 5, 3, "#c4c3cf");
+  },
   queen(ctx, f) {
     const s = Math.sin(f * TAU) * 2,
       c = Math.cos(f * TAU) * 1.6;

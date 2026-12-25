@@ -192,7 +192,8 @@ export function VillageMap({
           current.round.completed +
           current.round.night +
           Math.ceil(current.round.heart / 5) +
-          (current.round.phase === "lost");
+          (current.round.phase === "lost") +
+          (current.round.tonight?.dark || []);
         const dark = ["night", "lost"].includes(current.round.phase);
         if (!dark) darkSince = null;
         else darkSince ??= now;
@@ -423,6 +424,7 @@ export function VillageMap({
             moth: "✣",
             brood: "⬢",
             herald: "⚑",
+            snuffer: "▼",
             mother: "♕",
             queen: "♛",
             slag: "♛",

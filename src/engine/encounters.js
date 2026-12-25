@@ -519,7 +519,42 @@ const borrowed = Object.fromEntries(
     ),
   ]),
 );
+// Nights retold from the eleventh dating on, once something put out the lamps.
+const RETOLD = {
+  hollow: {
+    5: encounter(
+      "What the dark remembers",
+      "Veils on opposite roads, and on the Crown stair something that puts out lanterns.",
+      [
+        [2, 1, "mist", 1, 1],
+        [3, 1, "brood", 3, 3.5],
+        [15, 3, "mist", 1, 1],
+        [16, 3, "shade", 6, 1.6],
+        [30, 0, "snuffer", 1, 1],
+        [32, 0, "brute", 2, 5],
+      ],
+    ),
+    7: encounter(
+      "No stars",
+      "Snuffers on two roads. Do not lean your whole defense on lantern light.",
+      [
+        [2, 0, "brood", 3, 4],
+        [6, 2, "herald", 1, 1],
+        [7, 2, "shade", 6, 1.5],
+        [17, 1, "snuffer", 1, 1],
+        [18, 1, "moth", 5, 1.6],
+        [27, 3, "snuffer", 1, 1],
+        [28, 3, "brute", 3, 4],
+        [40, 0, "runner", 5, 1.6],
+      ],
+    ),
+  },
+};
 export function encounterFor(town, night, edition = 4) {
+  const told =
+    edition >= 11 &&
+    RETOLD[town]?.[((night - 1) % ENCOUNTERS[town].length) + 1];
+  if (told) return told;
   const list =
     (edition < 4 && borrowed[town]) || ENCOUNTERS[town] || ENCOUNTERS.first;
   return list[(night - 1) % list.length];

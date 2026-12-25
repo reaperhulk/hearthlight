@@ -113,6 +113,22 @@ export function createEffects() {
         });
         label(p.x, p.y - 24, `+${e.glow} Glow`, "#d9fbff", 15);
         break;
+      case "snuff":
+        burst(p.x, p.y - 18, n(12), ["#565c78", "#8f97b8", "#3a3f55"], {
+          speed: 28,
+          life: 1.1,
+          size: 3.6,
+          lift: -50,
+        });
+        label(p.x, p.y - 40, "Put out", "#c9cfee", 13);
+        break;
+      case "relight":
+        burst(p.x, p.y - 14, n(12), ["#fff4c4", "#ffce70", "#92d8c6"], {
+          speed: 60,
+          life: 0.6,
+          lift: -30,
+        });
+        break;
       case "rekindle":
         burst(p.x, p.y - 20, n(20), ["#fff4c4", "#ffb35c", "#ffe29a"], {
           speed: 95,
