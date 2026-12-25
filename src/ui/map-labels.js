@@ -47,7 +47,7 @@ export function roadLabels(town, rules = 5, layout = null) {
         if (town === "shore" && Math.abs(x - 0.825) < 0.15 && y < 0.27)
           cost += 5;
         // The night timeline sits along the bottom edge.
-        if (Math.abs(x - 0.5) < 0.42 && y > 0.8) cost += 2;
+        if (Math.abs(x - 0.5) < 0.42 && y > 0.75) cost += 2;
         if (Math.hypot(x - 0.5, y - 0.5) < 0.2) cost += 1;
         if (!best || cost < best.cost) best = { x, y, cost };
       }

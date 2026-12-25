@@ -44,7 +44,7 @@ try {
   await page.waitForFunction(
     () => window.__game.getState().round.enemies.length > 0,
   );
-  await page.click('[aria-label="Hearth flare on North road"]');
+  await page.click('[aria-label^="Hearth flare on North road"]');
   await page.waitForFunction(() => window.__game.getState().round.bursts === 2);
   await page.click('[aria-label="Open settings"]');
   assert.ok((await page.evaluate(() => window.__game.getState())).round.paused);

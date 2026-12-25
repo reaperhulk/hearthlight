@@ -1339,6 +1339,13 @@ textarea {
 .night-controls .section-heading {
   margin-bottom: 7px;
 }
+/* Small screens drop the heading that counts them. */
+.threat-card .flares-left {
+  display: none;
+  margin-left: 3px;
+  color: inherit;
+  font-size: inherit;
+}
 .retire {
   min-height: 44px;
   font-size: 12px;
@@ -1439,6 +1446,12 @@ textarea {
   }
   .night-controls .section-heading {
     display: none;
+  }
+  .threat-card .flares-left {
+    display: inline;
+  }
+  .threat-card .button-row button {
+    white-space: nowrap;
   }
   .night-controls .threat-card {
     display: grid;
@@ -3828,6 +3841,11 @@ kbd {
   }
   /* It is waiting under Dawn & story. */
   .town-intro {
+    display: none;
+  }
+}
+@media (max-width: 380px) {
+  .threat-card .flare-word {
     display: none;
   }
 }

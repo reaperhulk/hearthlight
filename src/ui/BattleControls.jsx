@@ -153,9 +153,11 @@ export function BattleControls({ r, act, onRoad, press }) {
                 className={`burst ${press?.flare === lane.id ? "recommended" : ""}`}
                 disabled={!enemies.length || !r.bursts}
                 onClick={() => act({ type: "burst", lane: lane.id })}
-                aria-label={`Hearth flare on ${lane.name}`}
+                aria-label={`Hearth flare on ${lane.name}. ${r.bursts} left tonight.`}
               >
-                ✧ Flare <kbd>⇧{lane.id + 1}</kbd>
+                ✧ <span className="flare-word">Flare</span>
+                <span className="flares-left">×{r.bursts}</span>
+                <kbd>⇧{lane.id + 1}</kbd>
               </button>
               {r.rules >= 5 && r.town !== "first" && (
                 <button

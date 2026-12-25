@@ -95,9 +95,11 @@ describe("the playable interface", () => {
     await click(button("Start Night"));
     await act(async () => window.__game.advance(6));
     await click(labelled("Guard 1, North road"));
-    expect(labelled("Hearth flare on North road").disabled).toBe(false);
+    expect(
+      labelled("Hearth flare on North road. 3 left tonight.").disabled,
+    ).toBe(false);
     expect(document.querySelectorAll(".threat-card")).toHaveLength(3);
-    await click(labelled("Hearth flare on North road"));
+    await click(labelled("Hearth flare on North road. 3 left tonight."));
     expect(window.__game.getState().round.bursts).toBe(2);
   });
   it("shows exact victory rewards, collects once, and enables the next town", async () => {
