@@ -282,6 +282,38 @@ describe("deeds and the book", () => {
   });
 });
 
+describe("strays on harder tiers", () => {
+  it("join only the middle nights, by seed, on roads that exist", () => {
+    for (const town of Object.keys(TOWNS))
+      for (const tier of [0, 1, 2, 3]) {
+        const count = (night, seed) =>
+          makeWave(town, night, seed, tier).filter((e) => e.stray).length;
+        expect(count(1, 5) + count(TOWNS[town].nights, 5)).toBe(0);
+        if (town === "first" || !tier) expect(count(2, 5)).toBe(0);
+        else {
+          expect(count(5, 5)).toBeGreaterThan(0);
+          const lanes = new Set();
+          for (let seed = 0; seed < 40; seed++)
+            for (const e of makeWave(town, 5, seed, tier))
+              if (e.stray) lanes.add(e.lane);
+          expect(lanes.size).toBe(
+            startGame(veteran(), town, 1).round.slots.length / 4,
+          );
+        }
+      }
+  });
+  it("replay exactly", () => {
+    const end = playTier("meadow", 1, 9).round;
+    expect(end.skies).toBe(2);
+    const again = replayRound(end).round;
+    expect([again.phase, again.heart, again.time]).toEqual([
+      end.phase,
+      end.heart,
+      end.time,
+    ]);
+  });
+});
+
 describe("weather", () => {
   it("is fixed by the seed, never repeats, and spares tuned nights", () => {
     for (const town of Object.keys(TOWNS))

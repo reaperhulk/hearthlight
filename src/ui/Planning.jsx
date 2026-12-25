@@ -65,6 +65,7 @@ export function Planning({
       )
     : [];
   const farm = b?.type === "farm" ? b : { type: "farm" };
+  const strays = r.wave.filter((e) => e.stray);
   const sky = r.rules >= 5 && nameSky(r.town, SKIES[skyOf(r)]);
   const income = farmIncome(farm, r.kit);
   return (
@@ -395,6 +396,12 @@ export function Planning({
             </div>
           );
         })}
+        {strays.length > 0 && (
+          <p className="stray-note">
+            Not in the old story: {strays.length} {ENEMIES[strays[0].type].name}{" "}
+            on {mapLanes(r.town)[strays[0].lane].name}.
+          </p>
+        )}
         {sky && (
           <p className={`sky-note ${skyOf(r)}`}>
             <i aria-hidden="true">{sky.icon}</i>

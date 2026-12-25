@@ -324,26 +324,31 @@ export const TIERS = [
     name: "Village tale",
     detail: "The story as it was first told.",
     might: 1,
+    crown: 1,
     bonus: 1,
   },
   {
     name: "Long shadows",
-    detail: "Enemies have 30% more health.",
+    detail:
+      "Enemies have 30% more health, crowned ones 25%. Strays the old story never mentioned join the middle nights.",
     might: 1.3,
+    crown: 1.25,
     bonus: 1.5,
   },
   {
     name: "Cold ashes",
     detail:
-      "Enemies have 65% more health. 12 less starting Glow and 5 less at each dawn.",
+      "Enemies have 65% more health, crowned ones 45%. Strays join the middle nights. 12 less starting Glow and 5 less at each dawn.",
     might: 1.65,
+    crown: 1.45,
     bonus: 2,
   },
   {
     name: "No second dawn",
     detail:
-      "Enemies have twice the health and strike 25% harder. Less Glow, and the Hearth begins at 60.",
+      "Enemies have twice the health, crowned ones 70% more, and strike 25% harder. Strays, less Glow, and the Hearth begins at 60.",
     might: 2,
+    crown: 1.7,
     bonus: 3,
   },
 ];
@@ -846,8 +851,15 @@ export function randomSequence(seed) {
   };
 }
 
-export function makeWave(town, night, seed) {
+export function makeWave(town, night, seed, stirred = 0) {
   const definition = encounterFor(town, night);
+  if (stirred)
+    return [
+      ...makeWave(town, night, seed),
+      ...strays(town, night, seed, stirred),
+    ]
+      .sort((a, b) => a.at - b.at)
+      .slice(0, 120);
   const rng = randomSequence(
     seed + night * 7919 + Object.keys(TOWNS).indexOf(town) * 433,
   );
@@ -875,6 +887,55 @@ export function makeWave(town, night, seed) {
     )
     .sort((a, b) => a.at - b.at)
     .slice(0, 120);
+}
+
+// Harder retellings add strays the old story never mentioned, on the nights
+// between the first and the finale. The seed picks who comes and by which road.
+const STRAY = {
+  shade: 1,
+  runner: 1.1,
+  moth: 1.3,
+  brood: 2.8,
+  mist: 2.8,
+  herald: 3,
+  brute: 3.6,
+};
+function strays(town, night, seed, tier) {
+  const definition = encounterFor(town, night);
+  if (night < 2 || definition.finale || town === "first") return [];
+  const lanes = mapLanes(town).length;
+  // Neighbouring seeds stay close in the plain sequence, so scatter them first.
+  const draw = (n) => {
+    let h =
+      (seed ^ Math.imul(night * 4 + tier, 0x9e3779b1) ^ (n * 0x5bd1)) >>> 0;
+    h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+    h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
+  const known = new Set(
+    Array.from({ length: Math.min(night, TOWNS[town].nights) }, (_, i) =>
+      encounterFor(town, i + 1).groups.map((g) => g[2]),
+    ).flat(),
+  );
+  const types = Object.keys(STRAY).filter((type) => known.has(type));
+  const end = Math.max(...definition.groups.map((g) => g[0]));
+  // Health already grows with the tier, so numbers grow with the night instead.
+  const budget = [0, 2.6, 0.9, 0.2][tier] + (night - 1) * 0.65;
+  const able = types.filter((type) => STRAY[type] <= budget * 1.25);
+  if (!able.length) return [];
+  const type = able[Math.floor(draw(1) * able.length)];
+  const lane = Math.floor(draw(2) * lanes);
+  const count = Math.max(1, Math.min(8, Math.round(budget / STRAY[type])));
+  const start = 6 + draw(3) * end;
+  const gap = STRAY[type] > 2 ? 4 : 1.8;
+  return Array.from({ length: count }, (_, i) => ({
+    id: `${night}-stray-${i}`,
+    type,
+    lane,
+    at: Math.round((start + i * gap) * 20) / 20,
+    assault: 1,
+    stray: true,
+  }));
 }
 
 // Custom layouts are bounded data used only by the local encounter workbench.

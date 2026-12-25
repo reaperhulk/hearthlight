@@ -2555,3 +2555,8 @@ kbd {
   font-style: normal;
   color: #bfe0ee;
 }
+.stray-note {
+  margin: 10px 0 0;
+  color: #e3b7a0;
+  font-size: 13px;
+}

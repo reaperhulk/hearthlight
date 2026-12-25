@@ -529,7 +529,9 @@ function validRound(r) {
 export function currentEncounter(r) {
   return (r.rules === 4 ? fourthEncounter : encounterFor)(r.town, r.night);
 }
-// Tonight's weather. Vigils begun before skies existed keep clear nights.
+// `skies` dates a vigil: absent before weather, true with weather alone, 2 once
+// harder tiers brought strays. Older vigils finish as they began.
+// Tonight's weather.
 // Asked many times a tick about one night, so the last answer is kept.
 let lastSky = {};
 export function skyOf(r) {
@@ -604,7 +606,7 @@ export function startGame(
   endless = false,
   challenge = "standard",
   tier = 0,
-  skies = true,
+  skies = 2,
 ) {
   if (
     state.round ||
@@ -1305,7 +1307,7 @@ function makeEnemy(r, spawn, progress = 0) {
     def.hp *
     (r.endless ? 1 + extra * 0.1 + Math.max(0, extra - 10) ** 1.5 * 0.12 : 1) *
     (r.scenario ? 1 : TOWNS[r.town].might) *
-    TIERS[r.tier].might *
+    (def.boss && r.skies >= 2 ? TIERS[r.tier].crown : TIERS[r.tier].might) *
     (def.boss && r.keepsakes.includes("antler") ? 1 / 1.2 : 1);
   return {
     ...spawn,
@@ -1753,7 +1755,7 @@ function simulate(r) {
     r.night++;
     r.phase = "day";
     r.undo = null;
-    r.wave = makeWave(r.town, r.night, r.seed);
+    r.wave = makeWave(r.town, r.night, r.seed, r.skies >= 2 ? r.tier : 0);
     if (r.completed % 2 === 0) {
       r.offers = blessingOffers(r);
     }
@@ -1856,7 +1858,7 @@ export function replayRound(record) {
         record.endless,
         record.challenge || "standard",
         record.tier || 0,
-        record.skies === true,
+        record.skies === 2 ? 2 : Boolean(record.skies),
       );
   for (const action of record.commands) {
     if (
