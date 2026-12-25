@@ -1,3 +1,4 @@
+import { cloth } from "./cloak.js";
 import { drawDog } from "./creatures.js";
 import { drawGuest } from "./guests.js";
 import {
@@ -168,6 +169,7 @@ export function paintHero(
   spread = 1,
   guests = [],
   dog = false,
+  cloak = null,
 ) {
   const { width, height, fire } = HERO;
   const sky = ctx.createLinearGradient(0, 0, 0, height);
@@ -290,19 +292,18 @@ export function paintHero(
   const x = 880,
     y = 474;
   ellipse(ctx, x, y + 2, 17, 4, "#0008");
-  path(
-    ctx,
-    [
-      [x - 13, y],
-      [x - 7, y - 30],
-      [x - 6, y - 43],
-      [x, y - 50],
-      [x + 7, y - 42],
-      [x + 7, y - 30],
-      [x + 14, y],
-    ],
-    "#17332f",
-  );
+  const outline = [
+    [x - 13, y],
+    [x - 7, y - 30],
+    [x - 6, y - 43],
+    [x, y - 50],
+    [x + 7, y - 42],
+    [x + 7, y - 30],
+    [x + 14, y],
+  ];
+  const worn = cloth(cloak)?.cloth;
+  path(ctx, outline, worn ? worn[0] : "#17332f");
+  if (worn) path(ctx, outline, "#0b1a1c90");
   line(
     ctx,
     [

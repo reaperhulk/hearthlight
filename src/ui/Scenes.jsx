@@ -16,6 +16,7 @@ export function HeroScene({
   burning,
   guests = "",
   dog = false,
+  cloak = null,
 }) {
   const back = useRef(null),
     fire = useRef(null);
@@ -33,8 +34,9 @@ export function HeroScene({
       Math.min(1, shown / 1520),
       guests ? guests.split("|") : [],
       dog,
+      cloak,
     );
-  }, [saved, guests, dog]);
+  }, [saved, guests, dog, cloak]);
   useEffect(() => {
     const canvas = fire.current;
     canvas.width = 480;
