@@ -3265,3 +3265,40 @@ kbd {
 .watch-book + .history {
   margin-top: 14px;
 }
+.wisp {
+  position: absolute;
+  z-index: 4;
+  width: 46px;
+  height: 46px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  transform: translate(-50%, -58%);
+  display: grid;
+  align-items: end;
+  justify-items: center;
+}
+.wisp span {
+  padding: 0 6px;
+  border-radius: 8px;
+  background: #0c2229d9;
+  color: #d9fbff;
+  font: 700 11px/16px system-ui;
+}
+.wisp.fetching span {
+  background: #bff3ec;
+  color: #10302f;
+}
+.wisp.fading {
+  animation: wisp-fade 0.7s infinite alternate;
+}
+@keyframes wisp-fade {
+  to {
+    opacity: 0.45;
+  }
+}
+.still .wisp {
+  animation: none;
+}

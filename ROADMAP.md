@@ -20,7 +20,7 @@
       function of town, night and seed (`skyFor`), shown in the plan first.
 - [x] Strays on harder tiers and past the end of an endless watch. Bots were
       untouched until the finale and then wiped out; pressure now climbs.
-      `round.skies` dates a vigil (absent, true, 2, 3, 4) so older ones keep the
+      `round.skies` dates a vigil (absent, true, 2, 3, 4, 5) so older ones keep the
       weather, waves, callers and crowns they began with.
 - [x] Finer work: five more levels per specialized building. Glow had gone
       unspent from the tenth night of an endless watch.
@@ -31,6 +31,8 @@
 - [x] Layouts for the sizes phones and tablets really have: 390×664 with the
       browser's bars showing, a phone on its side, and an upright tablet. The
       browser gate checks every plot and control at each.
+- [x] Wisps: which enemies carry one is settled with the wave. Fetching one
+      takes the Warden off the road for 5 Glow.
 - [x] Four oaths for towns already saved. A script that swaps the banned
       building for a lodge or bell keeps each of them in every town on the
       first two tiers.

@@ -3,6 +3,7 @@ import {
   currentEncounter,
   maxHp,
   mendable,
+  WISP_GLOW,
   mendCost,
   wardenDamage,
 } from "../engine/campaign.js";
@@ -20,6 +21,7 @@ export function BattleControls({ r, act, onRoad }) {
           "call",
           "dive",
           "crack",
+          "drop",
         ].includes(e.type) && r.time - e.time < 4,
     )
     .at(-1);
@@ -37,6 +39,7 @@ export function BattleControls({ r, act, onRoad }) {
         call: `The Pale mother calls moths onto ${roadName}. A flare or a bell delays her.`,
         dive: `The Drowned queen slips under on ${roadName}. A flare or a bell brings her up.`,
         crack: `The colossus is cracked open on ${roadName}. Everything hurts it now.`,
+        drop: `A wisp lingers on ${roadName}. Press F to send the Warden for ${WISP_GLOW} Glow.`,
         windup: `Heavy strike preparing on ${roadName}. A flare can interrupt.`,
         heart: `The Hearth is taking damage from ${roadName}.`,
         fall: `A defense fell on ${roadName}.`,
@@ -55,9 +58,11 @@ export function BattleControls({ r, act, onRoad }) {
       </p>
       {r.rules >= 4 && (
         <p className="order-summary" role="status">
-          {r.warden.deployed
-            ? `${r.warden.mode === "guard" ? "Guarding" : "Holding position on"} ${mapLanes(r.town)[r.warden.lane]?.name}. ${r.warden.orderPending ? "On the way." : "Ready."}`
-            : "The Warden is awaiting your first order."}
+          {r.warden.errand
+            ? "Fetching a wisp, then back to the road."
+            : r.warden.deployed
+              ? `${r.warden.mode === "guard" ? "Guarding" : "Holding position on"} ${mapLanes(r.town)[r.warden.lane]?.name}. ${r.warden.orderPending ? "On the way." : "Ready."}`
+              : "The Warden is awaiting your first order."}
           {currentEncounter(r).finale &&
             ` Assault ${r.assault} of ${r.town === "first" ? 1 : 2}.`}
         </p>

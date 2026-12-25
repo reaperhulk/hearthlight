@@ -105,6 +105,14 @@ export function createEffects() {
           shake = Math.max(shake, 0.35);
         }
         break;
+      case "wisp":
+        burst(p.x, p.y, n(16), ["#d9fbff", "#8fe6f5", "#ffffff"], {
+          speed: 85,
+          life: 0.7,
+          lift: 40,
+        });
+        label(p.x, p.y - 24, `+${e.glow} Glow`, "#d9fbff", 15);
+        break;
       case "fallback":
         burst(p.x, p.y, n(10), ["#d8c7a0", "#c98260"], {
           speed: 60,

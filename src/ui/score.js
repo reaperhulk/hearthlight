@@ -685,6 +685,16 @@ export function soundEvent(event) {
     case "banish":
       note(88, 0.22, 0.035, "effects", "sine");
       break;
+    case "drop":
+      [88, 91].forEach((n, i) =>
+        note(n, 0.5, 0.03, "effects", "bell", ctx.currentTime + i * 0.12),
+      );
+      break;
+    case "wisp":
+      [79, 83, 86, 91].forEach((n, i) =>
+        note(n, 0.45, 0.045, "effects", "bell", ctx.currentTime + i * 0.06),
+      );
+      break;
     case "fallback":
       percussion(0.12, 700, 0.45);
       [62, 57].forEach((n, i) =>

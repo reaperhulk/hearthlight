@@ -199,8 +199,9 @@ export function Settings({ state, act, onClose, onImport, onWorkshop }) {
         <p className="quiet">
           Keyboard: 1–5 select a building · Tab and Enter choose a plot · D
           starts night · During battle, 1–4 send the Warden and Shift+1–4 flare
-          a road. Q, W, E and R mend roads 1–4. N calls the next group early.
-          Space pauses outside buttons · Escape clears selection.
+          a road. Q, W, E and R mend roads 1–4. N calls the next group early. F
+          fetches the nearest wisp. Space pauses outside buttons · Escape clears
+          selection.
         </p>
       </section>
     </div>

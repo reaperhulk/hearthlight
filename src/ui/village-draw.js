@@ -12,6 +12,7 @@ import {
   twinsPost,
   watchHp,
   WATCH_REST,
+  WISP_TIME,
   wardenReach,
 } from "../engine/campaign.js";
 import {
@@ -461,6 +462,12 @@ export function paintLiving(
       }
       continue;
     }
+    if (enemy.wisp && r.skies >= 5) {
+      // It carries somebody's light, and drops it when banished.
+      const bob = lively ? Math.sin(clock * 3 + p.x) * 2 : 0;
+      glow(ctx, p.x + 13, p.y - 24 + bob, 15, "#bff7ff", 0.75);
+      circle(ctx, p.x + 13, p.y - 24 + bob, 2.8, "#f3ffff");
+    }
     paintCreature(ctx, enemy, p.x, p.y, clock, {
       left: p.left,
       moving: p.moving,
@@ -645,6 +652,23 @@ export function paintLiving(
         strike: swing,
         rank: 4,
       });
+  }
+  for (const wisp of night ? r.wisps || [] : []) {
+    const { x, y } = pt(wisp);
+    const bob = lively ? Math.sin(clock * 2.6 + x) * 3 : 0;
+    glow(ctx, x, y - 6 + bob, 30, "#9fefff", 0.9);
+    circle(ctx, x, y - 6 + bob, 5.4, "#d9fbff");
+    circle(ctx, x, y - 6 + bob, 2.6, "#ffffff");
+    ring(
+      ctx,
+      x,
+      y - 6 + bob,
+      12,
+      "#c8f8ff",
+      2,
+      -Math.PI / 2,
+      -Math.PI / 2 + (TAU * Math.max(0, wisp.ttl)) / WISP_TIME,
+    );
   }
   for (const slot of r.slots) {
     if (slot.building?.type !== "lodge") continue;

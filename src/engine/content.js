@@ -1038,11 +1038,36 @@ export function randomSequence(seed) {
   };
 }
 
-export function makeWave(town, night, seed, stirred = 0, edition = 4) {
+// A few of each night's enemies carry off a wisp of somebody's lamp. Which ones
+// is settled with the wave, so nothing the player does can change it.
+function giveWisps(wave, town, night, seed) {
+  if (town === "first") return wave;
+  const lot = (id) => {
+    let h = (seed ^ Math.imul(night, 0x9e3779b1)) >>> 0;
+    for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0;
+    h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+    return (h ^ (h >>> 13)) >>> 0;
+  };
+  // Whoever comes last would only drop theirs as the dawn arrives.
+  const last = Math.max(...wave.map((e) => e.at));
+  const bearers = new Set(
+    wave
+      .filter((e) => !ENEMIES[e.type].boss && e.at < last - 8)
+      .map((e) => e.id)
+      .sort((a, b) => lot(a) - lot(b) || (a < b ? -1 : 1))
+      .slice(0, Math.max(1, Math.min(4, Math.round(wave.length / 6)))),
+  );
+  return wave.map((e) => (bearers.has(e.id) ? { ...e, wisp: true } : e));
+}
+export function makeWave(town, night, seed, stirred = 0, edition = 5) {
+  const wave = drawWave(town, night, seed, stirred, edition);
+  return edition >= 5 ? giveWisps(wave, town, night, seed) : wave;
+}
+function drawWave(town, night, seed, stirred, edition) {
   const definition = encounterFor(town, night, edition);
   if (stirred)
     return [
-      ...makeWave(town, night, seed, 0, edition),
+      ...drawWave(town, night, seed, 0, edition),
       ...strays(town, night, seed, stirred),
     ]
       .sort((a, b) => a.at - b.at)

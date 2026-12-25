@@ -8,7 +8,7 @@ import {
   paintLight,
   paintLiving,
 } from "./village-draw.js";
-import { buildingRange, maxHp, skyOf } from "../engine/campaign.js";
+import { buildingRange, maxHp, skyOf, WISP_GLOW } from "../engine/campaign.js";
 import { Sky } from "./Sky.jsx";
 import { BuildingIcon } from "./BuildingIcon.jsx";
 import { roadLabels } from "./map-labels.js";
@@ -25,6 +25,7 @@ export function VillageMap({
   onPreview,
   onSlot,
   onRoad,
+  onFetch,
   motion,
   contrast,
   intensity = 1,
@@ -403,6 +404,19 @@ export function VillageMap({
             </button>
           );
         })}
+        {round.phase === "night" &&
+          round.wisps?.map((wisp) => (
+            <button
+              key={wisp.id}
+              className={`wisp ${wisp.ttl < 4 ? "fading" : ""} ${round.warden.errand === wisp.id ? "fetching" : ""}`}
+              style={{ left: `${wisp.x * 100}%`, top: `${wisp.y * 100}%` }}
+              onClick={() => onFetch?.(wisp.id)}
+              aria-label={`Wisp, ${WISP_GLOW} Glow. Send the Warden to fetch it`}
+              title="Send the Warden for it. Key F."
+            >
+              <span>✦{WISP_GLOW}</span>
+            </button>
+          ))}
         {recommended && (
           <span id="plot-recommendation" className="sr-only">
             Recommended plot for the current lesson

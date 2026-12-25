@@ -6,6 +6,8 @@ import {
   buildingRange,
   CALL,
   WATCH_REST,
+  WISP_GLOW,
+  WISP_TIME,
   command,
   freshGame,
   maxHp,
@@ -331,7 +333,6 @@ describe("calling the next group", () => {
       s = command(s, { type: "build", slot, building: "tower" });
     s = command(s, { type: "start" });
     s = advance(s, 4);
-    const glow = s.round.glow;
     const at = s.round.wave.filter((e) => !e.spawned).map((e) => e.at);
     let early = 0;
     while (s.round.phase === "night") {
@@ -346,7 +347,7 @@ describe("calling the next group", () => {
     }
     expect(at.length).toBeGreaterThan(0);
     expect(early).toBeGreaterThan(4);
-    expect(s.round.glow - glow).toBe(
+    expect(s.round.dawnReport.income).toBe(
       TOWNS.meadow.income + Math.floor(early / 4 + 1e-9),
     );
     expect(replayRound(s.round).round).toEqual(s.round);
@@ -377,6 +378,45 @@ describe("deeds and the book", () => {
     expect(
       newDeeds(s, { ...s.round, phase: "won", scenario: { town: "meadow" } }),
     ).toEqual([]);
+  });
+});
+
+describe("wisps", () => {
+  const night = (town, n, edition = 5) => makeWave(town, n, 12, 0, edition);
+  it("are settled with the wave, never on crowns, never in the first town", () => {
+    const carried = night("marsh", 6).filter((e) => e.wisp);
+    expect(carried.length).toBeGreaterThan(0);
+    expect(carried.length).toBeLessThan(5);
+    expect(carried.some((e) => ENEMIES[e.type].boss)).toBe(false);
+    const last = Math.max(...night("marsh", 6).map((e) => e.at));
+    expect(carried.every((e) => e.at < last - 8)).toBe(true);
+    expect(night("marsh", 6)).toEqual(night("marsh", 6));
+    expect(night("first", 2).some((e) => e.wisp)).toBe(false);
+    expect(night("marsh", 6, 4).some((e) => e.wisp)).toBe(false);
+  });
+  it("wait for the Warden, who goes back to the road afterwards", () => {
+    let s = command(startGame(veteran(), "marsh", 4), { type: "start" });
+    s = command(s, { type: "rally", lane: 1, progress: 0.7, mode: "hold" });
+    s = run(s, 3);
+    const post = { x: s.round.warden.targetX, y: s.round.warden.targetY };
+    s.round.wisps = [{ id: "a", x: 0.4, y: 0.4, ttl: WISP_TIME }];
+    const glow = s.round.glow;
+    s = command(s, { type: "fetch", id: "a" });
+    s = command(s, { type: "fetch", id: "nothing" });
+    expect(migrateGame(JSON.parse(JSON.stringify(s))).round.warden.errand).toBe(
+      "a",
+    );
+    s = run(s, 5);
+    expect(s.round.glow).toBe(glow + WISP_GLOW);
+    expect(s.round.wisps).toEqual([]);
+    expect(s.round.warden.targetX).toBeCloseTo(post.x);
+    expect(s.round.warden.targetY).toBeCloseTo(post.y);
+  });
+  it("go out if nobody comes", () => {
+    let s = command(startGame(veteran(), "marsh", 4), { type: "start" });
+    s.round.wisps = [{ id: "a", x: 0.1, y: 0.1, ttl: 1 }];
+    s = run(s, 1.2);
+    expect(s.round.wisps).toEqual([]);
   });
 });
 
@@ -448,7 +488,7 @@ describe("strays on harder tiers", () => {
   });
   it("replay exactly", () => {
     const end = playTier("meadow", 1, 9).round;
-    expect(end.skies).toBe(4);
+    expect(end.skies).toBe(5);
     const again = replayRound(end).round;
     expect([again.phase, again.heart, again.time]).toEqual([
       end.phase,

@@ -17,6 +17,9 @@ beacon before the dark takes the Hearth.
   or select a plot to hold a position. Hearth flares interrupt heavy strikes,
   damage attackers, and push them back. Charges return each night.
   Glow kept back at dusk can mend a road while it is under attack.
+- **Fetch what was taken.** A few enemies carry a wisp. It hangs in the air
+  where they fall; send the Warden within twelve seconds and it is worth
+  5 Glow, if the road can spare a pair of hands.
 - **Make a build.** Each building has two exclusive specializations, then
   five levels of finer work for whoever has Glow to spare.
   Every second dawn offers a choice of blessings. Different enemy roles
@@ -55,7 +58,7 @@ separate music, effects, and ambience controls.
 
 Keyboard: **1–6** select a building, **Tab / Enter** choose a plot,
 **D** starts night. During combat, **1–4** guard roads and **Shift+1–4** flare
-those roads. **Q W E R** mend them and **N** calls the next group early. **Space** pauses outside focused controls; focused buttons retain
+those roads. **Q W E R** mend them **N** calls the next group early and **F** fetches the nearest wisp. **Space** pauses outside focused controls; focused buttons retain
 their normal keyboard behavior. **Escape** clears selection or
 closes Settings. Night also supports half speed. Settings include reduced
 motion, higher contrast, independent visual-effects intensity, save transfer, and optional local playtest recording.

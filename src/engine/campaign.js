@@ -130,6 +130,7 @@ function forkRound(r) {
     incidents: [...(r.incidents || [])],
     lessons: [...(r.lessons || [])],
     tonight: { ...r.tonight },
+    wisps: (r.wisps || []).map((w) => ({ ...w })),
     felled: { ...r.felled },
   };
 }
@@ -433,6 +434,23 @@ function validRound(r) {
     (r.warden.lane !== null && !mapLanes(r.town)[r.warden.lane])
   )
     return false;
+  if (
+    r.wisps !== undefined &&
+    !(
+      Array.isArray(r.wisps) &&
+      r.wisps.length <= 200 &&
+      r.wisps.every(
+        (w) =>
+          typeof w?.id === "string" && [w.x, w.y, w.ttl].every(Number.isFinite),
+      )
+    )
+  )
+    return false;
+  if (
+    r.warden.errand &&
+    ![r.warden.post?.x, r.warden.post?.y].every(Number.isFinite)
+  )
+    return false;
   if (r.ruins.some((x) => !expected.some((s) => s.id === x.slot))) return false;
   if (
     r.enemies.some(
@@ -656,7 +674,7 @@ export function startGame(
   endless = false,
   challenge = "standard",
   tier = 0,
-  skies = 4,
+  skies = 5,
 ) {
   if (
     state.round ||
@@ -714,7 +732,7 @@ export function startGame(
       projectiles: [],
       ruins: [],
       assault: 1,
-      wave: makeWave(town, 1, seed >>> 0),
+      wave: makeWave(town, 1, seed >>> 0, 0, Number(skies || 0)),
       waveHistory: [],
       bursts: challenge === "no-bursts" ? 0 : flareCharges(kit, keepsakes),
       blessings: [],
@@ -1238,6 +1256,7 @@ function applyCommand(state, action) {
         r.warden.deployed
       )
         return state;
+      r.warden.errand = null;
       r.warden.mode = mode;
       r.warden.orderPending = true;
       r.stats.orders++;
@@ -1253,6 +1272,19 @@ function applyCommand(state, action) {
       r.warden.deployed = true;
       r.warden.lane = lane.id;
       event(r, "rally", { ...pos, lane: lane.id, mode });
+      return record();
+    }
+    if (action.type === "fetch") {
+      const wisp = r.wisps.find((x) => x.id === action.id);
+      if (!wisp || r.warden.errand === wisp.id) return state;
+      // The post is remembered, so the Warden goes back to it afterwards.
+      if (!r.warden.errand)
+        r.warden.post = { x: r.warden.targetX, y: r.warden.targetY };
+      r.warden.errand = wisp.id;
+      r.warden.targetX = wisp.x;
+      r.warden.targetY = wisp.y;
+      r.stats.orders++;
+      event(r, "rally", { x: wisp.x, y: wisp.y, mode: "fetch" });
       return record();
     }
     if (action.type === "mend" && lane) {
@@ -1459,6 +1491,42 @@ function incident(r, type, lane, text) {
   if (r.incidents.length > 24) r.incidents.shift();
 }
 
+// A wisp is worth a detour, if the road can spare the Warden.
+export const WISP_GLOW = 5;
+export const WISP_TIME = 12;
+const WISP_REACH = 0.05;
+const WISP_DRIFT = 0.13;
+// Loose light blows off the road, so it takes an order to bring it back. Its
+// bearer settles which way it leans, and it comes to rest clear of the plots,
+// where a finger can reach it.
+const WINDS = [
+  [1, 0],
+  [0.7, 0.7],
+  [0, 1],
+  [-0.7, 0.7],
+  [-1, 0],
+  [-0.7, -0.7],
+  [0, -1],
+  [0.7, -0.7],
+];
+function drift(r, from, { id, lane }) {
+  let n = lane;
+  for (const c of id) n = (n * 31 + c.charCodeAt(0)) % 8;
+  const spots = WINDS.map((_, i) => {
+    const [dx, dy] = WINDS[(n + i) % 8];
+    const x = clamp(from.x + dx * WISP_DRIFT, 0.08, 0.92);
+    const y = clamp(from.y + dy * WISP_DRIFT, 0.1, 0.86);
+    const room = Math.min(
+      ...r.slots.map((slot) => distance(slot, { x, y })),
+      ...r.wisps.map((wisp) => distance(wisp, { x, y })),
+    );
+    return { x, y, room };
+  });
+  const { x, y } =
+    spots.find((spot) => spot.room >= 0.1) ||
+    spots.reduce((a, b) => (b.room > a.room ? b : a));
+  return { x, y };
+}
 function makeEnemy(r, spawn, progress = 0) {
   const def = ENEMIES[spawn.type];
   const extra = Math.max(0, r.night - TOWNS[r.town].nights);
@@ -1524,7 +1592,19 @@ function simulate(r) {
     }
   const sky = weather(r);
   const w = r.warden;
-  if (w.deployed && w.mode === "guard") {
+  for (const wisp of r.wisps) wisp.ttl -= STEP;
+  r.wisps = r.wisps.filter((wisp) => {
+    if (distance(w, wisp) >= WISP_REACH) return wisp.ttl > 1e-8;
+    r.glow += WISP_GLOW;
+    event(r, "wisp", { x: wisp.x, y: wisp.y, glow: WISP_GLOW });
+    return false;
+  });
+  if (w.errand && !r.wisps.some((wisp) => wisp.id === w.errand)) {
+    w.errand = null;
+    w.targetX = w.post.x;
+    w.targetY = w.post.y;
+  }
+  if (w.deployed && w.mode === "guard" && !w.errand) {
     const threat = r.enemies
       .filter((e) => e.hp > 0 && e.lane === w.lane)
       .sort((a, b) => b.progress - a.progress)[0];
@@ -1936,6 +2016,11 @@ function simulate(r) {
       r.stats.kills++;
       r.felled[enemy.type] = (r.felled[enemy.type] || 0) + 1;
       event(r, "banish", positions.get(enemy.id));
+      if (enemy.wisp && r.skies >= 5) {
+        const { x, y } = drift(r, positions.get(enemy.id), enemy);
+        r.wisps.push({ id: enemy.id, x, y, ttl: WISP_TIME });
+        event(r, "drop", { x, y, lane: enemy.lane });
+      }
       if (enemy.type === "brood") {
         for (let i = 0; i < 3; i++)
           born.push(
@@ -2001,6 +2086,8 @@ function simulate(r) {
             (supplyLanes.has(slot.lane) ? 16 : 0) +
             (r.blessings.includes("shelter") ? 10 : 0),
         );
+    r.wisps = [];
+    r.warden.errand = null;
     r.night++;
     r.phase = "day";
     r.undo = null;
@@ -2200,7 +2287,9 @@ export function replayRound(record) {
         record.endless,
         record.challenge || "standard",
         record.tier || 0,
-        [2, 3, 4].includes(record.skies) ? record.skies : Boolean(record.skies),
+        [2, 3, 4, 5].includes(record.skies)
+          ? record.skies
+          : Boolean(record.skies),
       );
   for (const action of record.commands) {
     if (

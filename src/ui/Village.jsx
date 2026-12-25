@@ -113,6 +113,7 @@ export function Village() {
     [setState],
   );
   const closeSettings = useCallback(() => setSettings(false), []);
+  const fetchWisp = useCallback((id) => act({ type: "fetch", id }), [act]);
   const closeEnding = useCallback(() => setEnding(false), []);
   const begin = (
     id,
@@ -225,6 +226,12 @@ export function Village() {
                 },
           );
         }
+      }
+      if (r.phase === "night" && e.key.toLowerCase() === "f") {
+        const near = (wisp) =>
+          Math.hypot(wisp.x - r.warden.x, wisp.y - r.warden.y);
+        const wisp = [...(r.wisps || [])].sort((a, b) => near(a) - near(b))[0];
+        if (wisp) act({ type: "fetch", id: wisp.id });
       }
       const mend = ["q", "w", "e", "r"].indexOf(e.key.toLowerCase());
       if (
@@ -500,6 +507,7 @@ export function Village() {
                 recommended={lesson?.plot}
                 onSlot={onSlot}
                 onRoad={onRoad}
+                onFetch={fetchWisp}
                 motion={state.settings.motion && !reduce}
                 contrast={state.settings.contrast}
                 intensity={state.settings.intensity}
