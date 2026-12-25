@@ -211,6 +211,7 @@ export function newDeeds(state, r) {
     !r ||
     r.scenario ||
     r.again ||
+    r.challenge === "gentle" ||
     !TOWNS[r.town] ||
     ["day", "night"].includes(r.phase)
   )

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { tierLimit, townUnlocked } from "../engine/campaign.js";
+import { gentle, tierLimit, townUnlocked } from "../engine/campaign.js";
 import { KEEPSAKES, KITS, OATHS, TIERS, TOWNS } from "../engine/content.js";
 
 // A finished vigil, small enough for a link: which one it was, what it was
@@ -9,7 +9,7 @@ const KEY = "hearthlight-handed";
 const MARK = "#vigil=";
 const has = (table, id) => Object.hasOwn(table, id);
 
-export const canHand = (r) => !r.road && !r.scenario && !r.layout;
+export const canHand = (r) => !r.road && !r.scenario && !r.layout && !gentle(r);
 export const handedCode = (r) =>
   [
     r.town,

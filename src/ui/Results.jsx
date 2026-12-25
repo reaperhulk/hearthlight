@@ -1,11 +1,14 @@
 import { Fragment } from "react";
 import {
+  GENTLE,
   beaconWorth,
   canTurnBack,
   deedsOf,
+  gentle,
   keptOath,
   longestWatch,
   reward,
+  struggled,
 } from "../engine/campaign.js";
 import { fallenLine } from "./dawns.js";
 import { GuestIcon } from "./GuestIcon.jsx";
@@ -185,8 +188,13 @@ export function Results({
       {r.phase === "won" && (
         <p className="mastery-badges">
           Beacon lit
-          {!r.again && r.stats.damage === 0 ? " · Hearth unbroken" : ""}
-          {!r.again && r.stats.lost === 0 ? " · Every roof saved" : ""}
+          {gentle(r) && " · told gently"}
+          {!r.again && !gentle(r) && r.stats.damage === 0
+            ? " · Hearth unbroken"
+            : ""}
+          {!r.again && !gentle(r) && r.stats.lost === 0
+            ? " · Every roof saved"
+            : ""}
           {!r.again && OATHS[r.challenge]
             ? ` · ${OATHS[r.challenge].mark}`
             : ""}
@@ -304,6 +312,17 @@ export function Results({
         <button className={morning ? "" : "primary"} onClick={onRetry}>
           Try this same defense again →
         </button>
+      )}
+      {again && !gentle(r) && r.tier === 0 && struggled(state, r.town, 1) && (
+        <div className="harder">
+          <button onClick={() => onNext(r.town, 0, GENTLE)}>
+            Tell it more gently →
+          </button>
+          <small>
+            Every enemy has a quarter less health, and you light one more flare
+            a night. It saves the town just the same, without deeds or marks.
+          </small>
+        </div>
       )}
       <button
         className={nextTown || again ? "" : "primary"}

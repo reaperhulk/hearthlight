@@ -8,6 +8,8 @@ import {
   tierLimit,
   townUnlocked,
   usualTier,
+  GENTLE,
+  struggled,
 } from "../engine/campaign.js";
 import {
   ENEMIES,
@@ -300,6 +302,14 @@ export function Home({
               >
                 Visit {TOWNS[chosen].name} →
               </button>
+              {tier === 0 && struggled(state, chosen) && (
+                <button
+                  title="Every enemy has a quarter less health, and you light one more flare a night. No deeds or marks."
+                  onClick={() => begin(chosen, { challenge: GENTLE })}
+                >
+                  Tell it more gently
+                </button>
+              )}
               {known && (
                 <>
                   <button

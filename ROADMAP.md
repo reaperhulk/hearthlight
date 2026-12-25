@@ -150,6 +150,10 @@
       8 Glow and take a bed. A script that pays no heed brings in about three
       in four, and one that sends the Warden to them 98 in 100, losing no more vigils.
       Each signs the guest book, and sits by the fire on the title screen from then on.
+- [x] A gentler telling, offered once an unsaved town has fallen twice: a quarter less
+      enemy health and one more flare, no deeds or marks. A stand-in that takes 15
+      seconds to react goes from 14 to 34 wins of 40 at the Last Beacon, 22 to 37 at
+      Farlight, 27 to 34 on the ridge and 32 to 40 at Winterhold.
 - [ ] Human play of the new towns and tiers; the numbers above are bots only.
 
 ## Second improvement plan (September 6, 2026)

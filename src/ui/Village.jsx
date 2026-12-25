@@ -26,6 +26,7 @@ import {
   startGame,
   turnBack,
   skyOf,
+  gentle,
 } from "../engine/campaign.js";
 import {
   BLESSINGS,
@@ -571,6 +572,7 @@ export function Village() {
                 {r.road?.season > 0 && ` · ${seasonOf(r.road).name}`}
                 <span className="kit-name"> · {KITS[r.kit].name}</span>
                 {OATHS[r.challenge] ? ` · ${OATHS[r.challenge].name}` : ""}
+                {gentle(r) && " · Told gently"}
                 {r.tier > 0 && ` · ${TIERS[r.tier].name}`}
                 {r.rules >= 4 && ` · ${currentEncounter(r).name}`}
               </span>
@@ -823,9 +825,10 @@ export function Village() {
                     r={r}
                     state={state}
                     handed={handed}
-                    onNext={(id, tier) => {
+                    onNext={(id, tier, challenge) => {
                       act({ type: "collect" });
-                      begin(id, { tier });
+                      // The same nights again, if it is only the telling that changes.
+                      begin(id, { tier, challenge, seed: challenge && r.seed });
                     }}
                     defeat={defeat}
                     onCollect={() => {

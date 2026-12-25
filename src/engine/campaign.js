@@ -432,9 +432,10 @@ export function migrateGame(saved) {
       )
         ? { ...saved.round.dawnReport }
         : null;
-    state.round.challenge = known(OATHS, saved.round.challenge)
-      ? saved.round.challenge
-      : "standard";
+    state.round.challenge =
+      saved.round.challenge === GENTLE || known(OATHS, saved.round.challenge)
+        ? saved.round.challenge
+        : "standard";
     if (state.round.phase === "day" && state.round.offers.length)
       state.round.offers = BLESSINGS[state.round.offers[0]].teaching
         ? teachings(state.round)
@@ -913,8 +914,10 @@ export function startGame(
     tier < 0 ||
     tier > tierLimit(state, town) ||
     !townUnlocked(state, town) ||
-    ((endless || challenge !== "standard") && !state.wins[town]) ||
-    (challenge !== "standard" && !known(OATHS, challenge))
+    (endless && !state.wins[town]) ||
+    (known(OATHS, challenge) && !state.wins[town]) ||
+    (challenge === GENTLE && (endless || tier > 0)) ||
+    !["standard", GENTLE, ...Object.keys(OATHS)].includes(challenge)
   )
     return state;
   const kit = state.kit,
@@ -1181,6 +1184,16 @@ export function wardenDamage(r, lit = null) {
     (running(r) ? FOOTING.stride : 1)
   );
 }
+// A town that keeps falling can be told more gently. It is saved all the same,
+// but nobody is awarded a deed or a mark for it.
+export const GENTLE = "gentle";
+export const gentle = (r) => r.challenge === GENTLE;
+/** Whether that has been earned, by losing the same unsaved town twice. */
+export const struggled = (state, town, more = 0) =>
+  !state.wins[town] &&
+  state.history.filter((h) => h.town === town && h.outcome === "lost").length +
+    more >=
+    2;
 // What an oath pays starts with rules 5; older vigils keep their bargain.
 export function keptOath(r) {
   return (
@@ -1470,7 +1483,7 @@ function applyCommand(state, action) {
                   ...(state.mastery?.[previous.town] || []),
                   "saved",
                   // A night held at the second try leaves no mark of mastery.
-                  ...(previous.again
+                  ...(previous.again || gentle(previous)
                     ? []
                     : [
                         previous.stats.damage === 0 && "steadfast",
@@ -1689,6 +1702,7 @@ function applyCommand(state, action) {
             (r.blessings.includes("reserves") ? 1 : 0) +
             Number(r.tonight.flare || 0) +
             (struck(r, "purse") ? 2 : 0) +
+            (gentle(r) ? 1 : 0) +
             (weather(r).flare || 0);
       r.visitor = null;
       r.assault = 1;
@@ -2100,6 +2114,7 @@ function makeEnemy(r, spawn, progress = 0) {
     roadMight(r) *
     (r.endless ? 1 + extra * 0.1 + Math.max(0, extra - 10) ** 1.5 * 0.12 : 1) *
     (r.scenario ? 1 : TOWNS[r.town].might) *
+    (gentle(r) ? 0.75 : 1) *
     (def.boss && r.skies >= 2 ? TIERS[r.tier].crown : TIERS[r.tier].might) *
     (r.skies >= 8 && !r.scenario && !r.endless && r.night >= nightsOf(r) - 1
       ? TIERS[r.tier].late
