@@ -105,8 +105,7 @@ export function Home({
           <em>something to lose.</em>
         </h1>
         <p>
-          A village, a keeper, and a fire that must last.
-          <br />
+          A village, a keeper, and a fire that must last. <br />
           Raise a defense. Hold the roads. Bring back the dawn.
         </p>
         {state.road ? (

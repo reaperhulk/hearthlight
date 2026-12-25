@@ -1981,6 +1981,12 @@ kbd {
 }
 .welcome p {
   color: #cbd8c6;
+  text-wrap: balance;
+}
+@media (max-width: 480px) {
+  .welcome p br {
+    display: none;
+  }
 }
 .welcome > small {
   color: #d5ddc4;

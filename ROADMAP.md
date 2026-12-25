@@ -28,6 +28,9 @@
       says whether a traveler is an old friend or a new face, and browsers with
       no idle callback (Safari) also draw the night's creatures ahead of time.
       The Safari path is checked with the callback removed, not on a device.
+- [x] The next 120 daily vigils, as a player with every town and telling open
+      would meet them: two fixed scripts win 110. The ten they lose are all on
+      the hardest telling, six of them on the last night.
 - [x] Tower orders, mending a road by night, and five more dawn callers.
 - [x] The marsh and the ridge end with crowns of their own: a queen who slips
       under walls and a colossus with a crust to crack. Both answer to flares
