@@ -19,12 +19,12 @@ export function introduction(r) {
           r.paused && r.lessons?.includes("burst")
             ? "Try a Hearth flare"
             : "Keep a spark in reserve",
-        brief: "Tap Flare on a road with enemies to throw them back.",
+        brief: "Tap Flare on a busy road to repel them.",
         text: "Use Flare on a road with enemies. It damages, interrupts and pushes them back. Charges return each night.",
       };
     return {
       title: "Hold until dawn",
-      brief: "Move the Warden when another road needs help.",
+      brief: "Move the Warden where he is needed.",
       text: "Your Warden keeps guarding his assigned road. Trust your walls and towers; change his road when another defense needs help.",
     };
   }

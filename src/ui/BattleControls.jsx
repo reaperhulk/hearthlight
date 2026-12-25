@@ -64,7 +64,8 @@ export function BattleControls({ r, act, onRoad }) {
               ? `${r.warden.mode === "guard" ? "Guarding" : "Holding position on"} ${mapLanes(r.town)[r.warden.lane]?.name}. ${r.warden.orderPending ? "On the way." : "Ready."}`
               : "The Warden is awaiting your first order."}
           {currentEncounter(r).finale &&
-            ` Assault ${r.assault} of ${r.town === "first" ? 1 : 2}.`}
+            r.town !== "first" &&
+            ` Assault ${r.assault} of 2.`}
         </p>
       )}
       {rank !== null && (
