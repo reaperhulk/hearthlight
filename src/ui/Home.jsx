@@ -1,7 +1,12 @@
 import { Fireplace, Keepsake } from "./art/Keepsake.jsx";
 import { useCallback, useState } from "react";
 import { drawWarden } from "./art/creatures.js";
-import { longestWatch, tierLimit, townUnlocked } from "../engine/campaign.js";
+import {
+  longestWatch,
+  tierLimit,
+  townUnlocked,
+  usualTier,
+} from "../engine/campaign.js";
 import {
   ENEMIES,
   CLOAKS,
@@ -58,11 +63,13 @@ export function Home({
     : Object.keys(TOWNS).find(
         (id) => !state.wins[id] && townUnlocked(state, id),
       );
-  const nextTier = complete ? tierLimit(state, nextTown) : 0;
+  const nextTier = (complete ? tierLimit : usualTier)(state, nextTown);
   const chosen = town ?? nextTown;
   const limit = tierLimit(state, chosen);
-  const sworn = limit > 0 ? oath : "standard";
-  const tier = Math.min(wanted ?? (complete ? limit : 0), limit);
+  const known = Boolean(state.wins[chosen]);
+  const sworn = known ? oath : "standard";
+  const usual = complete ? limit : usualTier(state, chosen);
+  const tier = Math.min(wanted ?? usual, limit);
   const firstPurchase =
     state.wins.first &&
     state.unlocked.length === 1 &&
@@ -221,33 +228,35 @@ export function Home({
             {limit > 0 && (
               <fieldset className="tier-choice">
                 <legend>How the story is told</legend>
-                {TIERS.map((def, i) => (
-                  <label
-                    key={def.name}
-                    className={`${tier === i ? "chosen" : ""} ${i > limit ? "locked" : ""}`}
-                  >
-                    <input
-                      type="radio"
-                      name="tier"
-                      checked={tier === i}
-                      disabled={i > limit}
-                      onChange={() => setTier(i)}
-                    />
-                    <strong>
-                      {def.name}
-                      {state.tiers[chosen] > i ? " ✓" : ""}
-                    </strong>
-                    <span>
-                      {i > limit
-                        ? `Save this town on “${TIERS[i - 1].name}” first.`
-                        : def.detail}
-                    </span>
-                    {def.bonus > 1 && <small>{def.bonus}× Embers</small>}
-                  </label>
-                ))}
+                {TIERS.slice(0, known ? TIERS.length : limit + 1).map(
+                  (def, i) => (
+                    <label
+                      key={def.name}
+                      className={`${tier === i ? "chosen" : ""} ${i > limit ? "locked" : ""}`}
+                    >
+                      <input
+                        type="radio"
+                        name="tier"
+                        checked={tier === i}
+                        disabled={i > limit}
+                        onChange={() => setTier(i)}
+                      />
+                      <strong>
+                        {def.name}
+                        {state.tiers[chosen] > i ? " ✓" : ""}
+                      </strong>
+                      <span>
+                        {i > limit
+                          ? `Save this town on “${TIERS[i - 1].name}” first.`
+                          : def.detail}
+                      </span>
+                      {def.bonus > 1 && <small>{def.bonus}× Embers</small>}
+                    </label>
+                  ),
+                )}
               </fieldset>
             )}
-            {limit > 0 && (
+            {known && (
               <fieldset className="oath-choice">
                 <legend>Swear an oath, for a quarter more Embers</legend>
                 <div>
@@ -277,7 +286,7 @@ export function Home({
               >
                 Visit {TOWNS[chosen].name} →
               </button>
-              {limit > 0 && (
+              {known && (
                 <>
                   <button
                     onClick={() => begin(chosen, { tier, endless: true })}

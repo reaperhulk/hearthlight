@@ -61,6 +61,13 @@ export function Results({
     Object.keys(TOWNS).find(
       (id) => TOWNS[id].requires === r.town && !state.wins[id],
     );
+  // Too easy? The next town need not be.
+  const untroubled =
+    won &&
+    !r.again &&
+    r.town !== "first" &&
+    r.stats.damage === 0 &&
+    Boolean(TIERS[r.tier + 1]);
   const walked = won && isLastLeg(r);
   const opened =
     won && !r.road
@@ -232,9 +239,22 @@ export function Results({
         <p className="opened">Now open: {opened.join(" · ")}</p>
       )}
       {nextTown && (
-        <button className="primary" onClick={() => onNext(nextTown)}>
-          On to {TOWNS[nextTown].name} →
+        <button className="primary" onClick={() => onNext(nextTown, r.tier)}>
+          On to {TOWNS[nextTown].name}
+          {r.tier > 0 && ` · ${TIERS[r.tier].name}`} →
         </button>
+      )}
+      {nextTown && untroubled && (
+        <div className="harder">
+          <button onClick={() => onNext(nextTown, r.tier + 1)}>
+            Go there under “{TIERS[r.tier + 1].name}” →
+          </button>
+          <small>
+            Nothing reached the Hearth. A harder telling pays{" "}
+            {TIERS[r.tier + 1].bonus}× Embers, and it still counts as saving the
+            town.
+          </small>
+        </div>
       )}
       {/* After a loss the thing most wanted is another go at it. */}
       {r.road && !won && (

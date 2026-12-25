@@ -20,7 +20,7 @@
       function of town, night and seed (`skyFor`), shown in the plan first.
 - [x] Strays on harder tiers and past the end of an endless watch. Bots were
       untouched until the finale and then wiped out; pressure now climbs.
-      `round.skies` dates a vigil (absent, true, 2 to 17) so older ones keep the
+      `round.skies` dates a vigil (absent, true, 2 to 18) so older ones keep the
       weather, waves, callers and crowns they began with.
 - [x] Finer work: five more levels per specialized building. Glow had gone
       unspent from the tenth night of an endless watch.
@@ -53,6 +53,15 @@
       bargains: something for the rest of the watch, and something against it.
       Four scripted villages in three towns held 26.8 nights without one, and
       26.1 to 27.9 with each, so none is simply right.
+- [x] The normal story had no tension. A stand-in that builds at random and
+      reacts every five seconds won all 420 vigils on “Village tale” with the
+      Hearth untouched. Each town but the first now climbs from its second night
+      to its last (`climb`), more in later towns and less in harder tellings.
+      Reacting every ten seconds, the same stand-in now wins 32 to 38 of 40.
+      Scripted defenses still win all but one of 95, but lose 2 to 8 buildings
+      where they lost none. Whether it is fun needs people.
+- [x] Saving a town opens the next telling there and in the town beyond, and an
+      untouched win offers it straight away.
 - [x] Postcards: any finished vigil can be kept as a picture of the village.
 - [x] High tide: twice a night the marsh covers its outer roads. Enemies wade
       at half pace, and whatever stands on plot 1 loses 8 health.

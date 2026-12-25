@@ -342,6 +342,7 @@ export const TOWNS = {
     name: "Briar Hollow",
     subtitle: "Three roads. Six nights. One village to save.",
     might: 1.4,
+    climb: 0.55,
     intro:
       "Three roads meet at the mill. Everyone who could leave has left. The rest are baking bread.",
     epilogue:
@@ -359,6 +360,7 @@ export const TOWNS = {
     name: "The Sunken Crossing",
     subtitle: "Winding roads, swift feet, and lights in the mist.",
     might: 1.55,
+    climb: 0.75,
     intro:
       "The causeway floods at dusk. Lights move out on the water, and not all of them are lanterns.",
     epilogue:
@@ -376,6 +378,7 @@ export const TOWNS = {
     name: "Cinder Ridge",
     subtitle: "Hold four approaches against the hollow giants.",
     might: 1.25,
+    climb: 0.65,
     intro:
       "Four gates, one well, and a hill that glows at night. The masons say the dark digs here.",
     epilogue:
@@ -393,6 +396,7 @@ export const TOWNS = {
     name: "Winterhold",
     subtitle: "Deep snow, long nights, and something pale on the lake road.",
     might: 1.42,
+    climb: 0.7,
     intro:
       "Winter came to the lake early and did not leave. At night something walks on the ice, humming.",
     epilogue:
@@ -410,6 +414,7 @@ export const TOWNS = {
     name: "The Last Beacon",
     subtitle: "Where the dark began. Every crown it wears is coming.",
     might: 1.15,
+    climb: 0.85,
     intro:
       "This was the first beacon. The dark remembers it, and so do you, though you have never been here.",
     epilogue:
@@ -428,6 +433,7 @@ export const TOWNS = {
     name: "Farlight",
     subtitle: "A seventh light, past the last map. Nobody lit it.",
     might: 1.6,
+    climb: 0.8,
     intro:
       "The old keeper’s staff was in the ash at the Last Beacon. His footprints were not. They go this way.",
     epilogue:
@@ -449,7 +455,9 @@ export const STORY = Object.keys(TOWNS).filter((id) => !TOWNS[id].coda);
 export const TIERS = [
   {
     name: "Village tale",
-    detail: "The story as it was first told.",
+    detail:
+      "The story as it was first told. Enemies start light and grow heavier to the last night, a little more so in later towns.",
+    climb: 1,
     might: 1,
     crown: 1,
     late: 1,
@@ -459,6 +467,7 @@ export const TIERS = [
     name: "Long shadows",
     detail:
       "Enemies have 20% more health, crowned ones 15%. Strays the old story never mentioned join the middle nights, and the last two are 10% heavier still.",
+    climb: 0.6,
     might: 1.2,
     crown: 1.15,
     late: 1.1,
@@ -468,6 +477,7 @@ export const TIERS = [
     name: "Cold ashes",
     detail:
       "Enemies have 45% more health, crowned ones 30%. Strays join the middle nights, and the last two are 20% heavier still. 12 less starting Glow and 5 less at each dawn.",
+    climb: 0.22,
     might: 1.45,
     crown: 1.3,
     late: 1.2,
@@ -477,6 +487,7 @@ export const TIERS = [
     name: "No second dawn",
     detail:
       "Enemies have 75% more health, crowned ones 50%, and strike 25% harder; the last two nights are 20% heavier still. Strays, less Glow, and the Hearth begins at 60.",
+    climb: 0,
     might: 1.75,
     crown: 1.5,
     late: 1.2,

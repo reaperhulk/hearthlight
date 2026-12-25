@@ -818,9 +818,9 @@ export function Village() {
                     r={r}
                     state={state}
                     handed={handed}
-                    onNext={(id) => {
+                    onNext={(id, tier) => {
                       act({ type: "collect" });
-                      begin(id);
+                      begin(id, { tier });
                     }}
                     defeat={defeat}
                     onCollect={() => {

@@ -32,6 +32,7 @@ import {
   startGame,
   startScenario,
   tierLimit,
+  usualTier,
   answers,
   visitorAt,
   wardenDamage,
@@ -266,7 +267,10 @@ describe("tiers, keepsakes and callers", () => {
   it("opens one harder tier at a time and pays more for it", () => {
     let s = { ...freshGame(), wins: { first: 1 } };
     expect(tierLimit(s, "first")).toBe(1);
-    expect(tierLimit(s, "meadow")).toBe(0);
+    // The next town may start one telling harder, but starts gently.
+    expect(tierLimit(s, "meadow")).toBe(1);
+    expect(usualTier(s, "meadow")).toBe(0);
+    expect(tierLimit(s, "marsh")).toBe(0);
     expect(startGame(s, "first", 1, false, "standard", 2)).toBe(s);
     s = finishCampaign(startGame(s, "first", 1, false, "standard", 1));
     expect(s.round.phase).toBe("won");
@@ -275,6 +279,8 @@ describe("tiers, keepsakes and callers", () => {
     );
     s = command(s, { type: "collect" });
     expect(tierLimit(s, "first")).toBe(2);
+    expect(tierLimit(s, "meadow")).toBe(2);
+    expect(usualTier(s, "meadow")).toBe(1);
     expect(migrateGame(JSON.parse(JSON.stringify(s))).tiers).toEqual(s.tiers);
   });
   it("sells keepsakes, limits the shelf, and only carries what is on it", () => {
@@ -889,7 +895,7 @@ describe("strays on harder tiers", () => {
   });
   it("replay exactly", () => {
     const end = playTier("meadow", 1, 9).round;
-    expect(end.skies).toBe(17);
+    expect(end.skies).toBe(18);
     const again = replayRound(end).round;
     expect([again.phase, again.heart, again.time]).toEqual([
       end.phase,

@@ -851,10 +851,20 @@ export function visitorAt(r) {
   return callers[((r.completed - 1) / 2) % callers.length];
 }
 
-export function tierLimit(state, town) {
+// A new town begins at the telling that saved the last one.
+export function usualTier(state, town) {
   return state.wins[town]
-    ? Math.min(TIERS.length - 1, state.tiers[town] || 1)
-    : 0;
+    ? 0
+    : Math.max(0, (state.tiers[TOWNS[town].requires] || 1) - 1);
+}
+export function tierLimit(state, town) {
+  // Saving a town opens the next telling, both there and in the town beyond, so
+  // nobody has to repeat a story that was too gentle for them.
+  const opened = (id) => (state.wins[id] ? state.tiers[id] || 1 : 0);
+  return Math.min(
+    TIERS.length - 1,
+    Math.max(opened(town), opened(TOWNS[town].requires)),
+  );
 }
 export function maxHeart(r) {
   return r.tier >= 3 ? 60 : 100;
@@ -871,7 +881,7 @@ export function startGame(
   endless = false,
   challenge = "standard",
   tier = 0,
-  skies = 17,
+  skies = 18,
 ) {
   if (
     state.round ||
@@ -2031,6 +2041,16 @@ function drift(r, from, { id, lane }) {
     spots.reduce((a, b) => (b.room > a.room ? b : a));
   return { x, y };
 }
+// A story grows heavier from its second night to its last, and more so in the
+// later towns. The first night is as it always was, while there is little built.
+export function climb(r) {
+  if (!(r.skies >= 18) || r.endless || r.road || r.scenario) return 0;
+  const last = nightsOf(r);
+  return (
+    ((TOWNS[r.town].climb || 0) * TIERS[r.tier].climb * (r.night - 1)) /
+    Math.max(1, last - 1)
+  );
+}
 function makeEnemy(r, spawn, progress = 0) {
   const def = ENEMIES[spawn.type];
   const extra = Math.max(0, storyNight(r) - TOWNS[r.town].nights);
@@ -2043,6 +2063,7 @@ function makeEnemy(r, spawn, progress = 0) {
     (r.skies >= 8 && !r.scenario && !r.endless && r.night >= nightsOf(r) - 1
       ? TIERS[r.tier].late
       : 1) *
+    (1 + climb(r) * (def.boss ? 0.6 : 1)) *
     (def.boss && struck(r, "crown") ? 1.3 : 1) *
     (def.boss && r.keepsakes.includes("antler") ? 1 / 1.2 : 1);
   return {
@@ -3087,7 +3108,7 @@ export function replayRound(record) {
           record.endless,
           record.challenge || "standard",
           record.tier || 0,
-          [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].includes(
+          [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].includes(
             record.skies,
           )
             ? record.skies

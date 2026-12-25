@@ -69,7 +69,7 @@ export function waitingOn(state, v) {
   if ((v.endless || v.challenge !== "standard") && !state.wins[v.town])
     return `Save ${TOWNS[v.town].name} once first.`;
   if (v.tier > tierLimit(state, v.town))
-    return `Save ${TOWNS[v.town].name} on “${TIERS[v.tier - 1].name}” first.`;
+    return `Save ${TOWNS[v.town].name}, or the town before it, on “${TIERS[v.tier - 1].name}” first.`;
   return null;
 }
 export const sameVigil = (v, r) =>

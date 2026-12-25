@@ -2188,7 +2188,7 @@ kbd {
   padding: 0;
   border: 0;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 10px;
 }
 .tier-choice legend {
@@ -4072,4 +4072,15 @@ kbd {
 
 .held-blessings .struck {
   border-color: #a5443a;
+}
+.outcome .harder {
+  margin-top: 12px;
+}
+.outcome .harder button {
+  width: 100%;
+}
+.harder small {
+  display: block;
+  margin-top: 6px;
+  color: #b9c4b4;
 }
