@@ -928,6 +928,10 @@ export function paintLiving(
       pt(routePoint(lanes[guest.lane], progress, r.town, r.rules, r.layout));
     const at = on(was.progress + (guest.progress - was.progress) * mix),
       ahead = on(Math.min(1, guest.progress + 0.02));
+    // They keep to the verge, where a crowd on the road does not hide them.
+    const way = Math.atan2(ahead.y - at.y, ahead.x - at.x);
+    at.x += Math.sin(way) * 26;
+    at.y -= Math.cos(way) * 26;
     paintTraveller(ctx, at.x, at.y, lively ? clock : 0, {
       left: ahead.x < at.x,
       moving: !guest.waiting && !r.paused,

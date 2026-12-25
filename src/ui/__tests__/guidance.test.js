@@ -146,6 +146,23 @@ describe("tips for the night", () => {
       if (s.round.paused) s = command(s, { type: "pause" });
     }
   });
+  it("sends the Warden to a traveller, by the road they are on", () => {
+    const s = night();
+    s.round.tonight.guest = {
+      name: "Ilse",
+      lane: 1,
+      at: 0,
+      progress: 0.1,
+      fear: 0,
+      state: "walking",
+    };
+    let told = pauseForTip(s);
+    expect(told.tip).toBe("rally");
+    expect(tipFor(told).title).toContain("Ilse is on");
+    expect(tipFor(told).press).toEqual({ guard: 1 });
+    told = pauseForTip(command(told, { type: "rally", lane: 1 }));
+    expect(told.round.warden.lane).toBe(1);
+  });
   it("points at the road that needs mending", () => {
     const s = night();
     s.round.glow = 50;
