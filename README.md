@@ -43,14 +43,22 @@ beacon before the dark takes the Hearth.
   Save Briar Hollow, the Sunken Crossing and Cinder Ridge over six nights each,
   Winterhold over seven and the Last Beacon over eight. Each town has its own
   geography, music and authored encounter arc, ending with a crowned enemy and
-  a second assault. Earn mastery for preserving
+  a second assault. Past the first town, enemies grow heavier from the second
+  night to the last. Earn mastery for preserving
   every roof, keeping the Hearth unbroken, or winning without flares. Saving
   all six towns completes the campaign; endless watches and what lies past the
   last beacon are optional.
-- **Tell it again, darker.** A saved town opens three harder tiers in turn,
-  worth up to three times the Embers, with strays the old story never mentioned. Oaths ask more: no towers, no walls, no
-  flares or no repairs, for a quarter more Embers. Today’s vigil picks a town, tier and seed
-  from the date.
+- **Tell it again, darker.** Three harder tellings pay up to three times the
+  Embers, with strays the old story never mentioned. Saving a town opens the
+  next telling there and in the town beyond, so nobody has to repeat a story
+  that was too gentle. Oaths ask more: no towers, no walls, no flares or no
+  repairs, for a quarter more Embers.
+- **Compare notes.** Today’s vigil picks a town, tier, kit, keepsake and seed
+  from the date. “Dare a friend” turns any finished vigil into a link: whoever
+  opens it stands the same nights with the same things, and sees how the two
+  compare. The link holds nothing about you.
+- **Bargain with a stranger.** Every fifth dawn of an endless watch he offers
+  two of six deals, each a boon and a burden that last until the watch ends.
 - **Walk the long road.** Once Cinder Ridge is saved: five towns in a row,
   three nights in each, choosing between two ways every time. Your Hearth,
   blessings and Warden come along; your buildings do not. Finishing it opens
@@ -137,7 +145,7 @@ imports are limited to one hour and 4,000 commands. Nothing is uploaded.
 
 ## What the checks establish
 
-The balance gate covers 180 fixed-seed town/profile combinations, then
+The balance gate covers 210 fixed-seed town/profile combinations, then
 checks fresh-save progression and eventual defeat in endless mode. The
 profiles are explicit scripts: fortress, scattershot, Warden support,
 four-second reactions, building without night input, and doing nothing.
