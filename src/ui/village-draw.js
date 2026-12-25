@@ -4,6 +4,7 @@ import {
   TOWNS,
   mapLanes,
   routePoint,
+  wardenRank,
 } from "../engine/content.js";
 import {
   buildingRange,
@@ -581,6 +582,7 @@ export function paintLiving(
     left: foe ? foe.x < w.x : r.warden.targetX * SIZE < w.x - 1,
     moving: travelling,
     strike: effects?.strike() || 0,
+    rank: r.rules >= 5 ? wardenRank(r.stats.wardenKills) : 0,
   });
 
   for (const e of r.events) {

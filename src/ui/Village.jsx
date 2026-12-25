@@ -664,6 +664,9 @@ export function Village() {
                     {r.phase === "day" ? (
                       <Planning
                         r={r}
+                        book={
+                          state.settings.guide && !lesson ? state.book : null
+                        }
                         guide={state.settings.guide}
                         lesson={lesson}
                         card={card}

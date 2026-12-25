@@ -19,6 +19,7 @@ import {
 } from "./legacy-v2/campaign.js";
 import {
   BUILDINGS,
+  AIMS,
   AURA,
   BLESSINGS,
   ENEMIES,
@@ -427,6 +428,7 @@ function validRound(r) {
             Number.isFinite(s.building.hp) &&
             s.building.hp > 0 &&
             Number.isFinite(s.building.cooldown) &&
+            (!s.building.aim || known(AIMS, s.building.aim)) &&
             (!s.building.branch ||
               known(BUILDINGS[s.building.type].branches, s.building.branch)))),
     )
@@ -979,6 +981,15 @@ function applyCommand(state, action) {
     tale(r, "The villagers carry home the light you earned.");
     return record();
   }
+  if (
+    action.type === "aim" &&
+    slot?.building?.type === "tower" &&
+    known(AIMS, action.aim) &&
+    (slot.building.aim || "first") !== action.aim
+  ) {
+    slot.building.aim = action.aim;
+    return record();
+  }
   if (r.phase === "day") {
     if (action.type === "undo" && r.undo) {
       Object.assign(r, r.undo);
@@ -1390,9 +1401,13 @@ function simulate(r) {
     b.cooldown = Math.max(0, b.cooldown - STEP);
     if (b.cooldown > 1e-8) continue;
     const range = buildingRange(b, r, slot);
+    const prefer = { strong: (e) => e.hp, weak: (e) => -e.hp }[b.aim];
     const targets = r.enemies
       .filter((e) => e.hp > 0 && distance(slot, positions.get(e.id)) <= range)
-      .sort((a, b) => b.progress - a.progress);
+      .sort(
+        (a, b) =>
+          (prefer ? prefer(b) - prefer(a) : 0) || b.progress - a.progress,
+      );
     if (!targets.length) continue;
     for (const enemy of targets.slice(0, b.branch === "volley" ? 3 : 1)) {
       const mist =

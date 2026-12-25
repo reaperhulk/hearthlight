@@ -279,6 +279,40 @@ describe("deeds and the book", () => {
   });
 });
 
+describe("tower orders", () => {
+  const shotAt = (aim) => {
+    let s = encounter("shade", [["0-1", "tower"]]);
+    s = command(s, { type: "aim", slot: "0-1", aim });
+    const [slot] = s.round.slots.filter((x) => x.building);
+    s = advance(s, 2.1);
+    const [shade] = s.round.enemies;
+    s.round.slots.find((x) => x.id === "0-1").building.cooldown = 0;
+    s.round.enemies = [
+      { ...shade, id: "lead", hp: 14, progress: slot.progress },
+      { ...shade, id: "big", hp: 60, progress: slot.progress - 0.02 },
+      { ...shade, id: "small", hp: 3, progress: slot.progress - 0.03 },
+    ];
+    s = advance(s, 0.05);
+    return s.round.events.filter((e) => e.type === "shot").at(-1).enemy;
+  };
+  it("shoots the enemy it was told to prefer", () => {
+    expect(shotAt("first")).toBe("lead");
+    expect(shotAt("strong")).toBe("big");
+    expect(shotAt("weak")).toBe("small");
+  });
+  it("keeps the order through a save, and refuses nonsense", () => {
+    let s = startGame(veteran(), "meadow", 9);
+    s = command(s, { type: "build", slot: "0-1", building: "tower" });
+    expect(command(s, { type: "aim", slot: "0-1", aim: "toString" })).toBe(s);
+    expect(command(s, { type: "aim", slot: "0-0", aim: "weak" })).toBe(s);
+    s = command(s, { type: "aim", slot: "0-1", aim: "weak" });
+    const saved = JSON.parse(JSON.stringify(s));
+    expect(migrateGame(saved).round.slots[1].building.aim).toBe("weak");
+    saved.round.slots[1].building.aim = "constructor";
+    expect(migrateGame(saved).round).toBeNull();
+  });
+});
+
 describe("blessings, ranks and town rules", () => {
   it("never offers what the vigil cannot use", () => {
     const r = startGame(veteran(), "meadow", 1).round;

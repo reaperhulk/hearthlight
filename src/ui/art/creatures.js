@@ -647,9 +647,23 @@ export const HEAD = {
 };
 
 // The Warden: a small hooded keeper whose staff carries the village's flame.
-export function paintWarden(ctx, x, y, clock, { left, moving, strike = 0 }) {
+// Cloak, highlight, hood and belt for each rank earned during a vigil.
+const CLOAKS = [
+  ["#3f9284", "#79c9b5", "#4aa392", "#e2b765"],
+  ["#2f7f95", "#74c3d6", "#3c93aa", "#f3cf80"],
+  ["#4b5fa8", "#93a8e6", "#5a70bd", "#ffd98a"],
+  ["#d9b45e", "#fff0bd", "#e8c878", "#ffffff"],
+];
+export function paintWarden(
+  ctx,
+  x,
+  y,
+  clock,
+  { left, moving, strike = 0, rank = 0 },
+) {
   const step = moving ? Math.sin(clock * 11) : 0,
     lift = moving ? Math.abs(Math.cos(clock * 11)) * 1.8 : 0;
+  const [cloak, light, hood, trim] = CLOAKS[rank] || CLOAKS[0];
   ellipse(ctx, x, y + 15, 12, 4, "#050a1066");
   ctx.save();
   ctx.translate(x, y - lift);
@@ -682,7 +696,7 @@ export function paintWarden(ctx, x, y, clock, { left, moving, strike = 0 }) {
       [11, 11],
       [0, 14],
     ],
-    "#3f9284",
+    cloak,
     INK,
     1.7,
   );
@@ -694,7 +708,7 @@ export function paintWarden(ctx, x, y, clock, { left, moving, strike = 0 }) {
       [-1, -8],
       [-3, 10],
     ],
-    "#79c9b5",
+    light,
   );
   line(
     ctx,
@@ -702,7 +716,7 @@ export function paintWarden(ctx, x, y, clock, { left, moving, strike = 0 }) {
       [-7, 3],
       [8, 3],
     ],
-    "#e2b765",
+    trim,
     2,
   );
   blob(
@@ -715,7 +729,7 @@ export function paintWarden(ctx, x, y, clock, { left, moving, strike = 0 }) {
       [8, -7],
       [0, -4],
     ],
-    "#4aa392",
+    hood,
     INK,
     1.7,
   );

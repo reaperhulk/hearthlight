@@ -806,6 +806,12 @@ export function createMap(town = "first", rules = 5, layout = null) {
   );
   return { lanes, slots };
 }
+// Whom a watchtower shoots when several enemies are in range.
+export const AIMS = {
+  first: { name: "Leading", detail: "Whoever is closest to the Hearth." },
+  strong: { name: "Strongest", detail: "Whoever has the most health left." },
+  weak: { name: "Weakest", detail: "Whoever is nearest to breaking." },
+};
 // The first town teaches four buildings; vigils from older rules had only those.
 export function buildable(r) {
   return Object.keys(BUILDINGS).filter(

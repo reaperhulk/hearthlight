@@ -7,6 +7,7 @@ import {
   repairCost,
 } from "../engine/campaign.js";
 import {
+  AIMS,
   BLESSINGS,
   BUILDINGS,
   ENEMIES,
@@ -35,6 +36,7 @@ export function Planning({
   b,
   act,
   onSlot,
+  book = null,
 }) {
   const dawns = r.scenario
     ? 0
@@ -53,6 +55,12 @@ export function Planning({
     .at(-1);
   const breachSlot =
     breach && r.slots.find((s) => s.lane === breach.lane && s.index === 0);
+  // Creatures this player has not faced before get a proper introduction.
+  const strangers = book
+    ? [...new Set(r.wave.map((e) => e.type))].filter(
+        (type) => !book[type] && !r.felled?.[type],
+      )
+    : [];
   const farm = b?.type === "farm" ? b : { type: "farm" };
   const income = farmIncome(farm, r.kit);
   return (
@@ -89,6 +97,15 @@ export function Planning({
           <small>They leave at dusk if you say nothing.</small>
         </section>
       )}
+      {strangers.map((type) => (
+        <div className="stranger" key={type} role="note">
+          <EnemyIcon type={type} />
+          <p>
+            <strong>New tonight: {ENEMIES[type].name}.</strong>{" "}
+            {ENEMIES[type].description}
+          </p>
+        </div>
+      ))}
       {r.dawnReport && (
         <p className="dawn-summary" role="status">
           Dawn paid {r.dawnReport.income} Glow · {r.dawnReport.kills} banished ·{" "}
@@ -173,6 +190,21 @@ export function Planning({
                 ? "This is an exposed garden. Commit your Warden before the raid arrives."
                 : "A wall farther out on this road can stop approaching raiders."}
             </p>
+          )}
+          {b.type === "tower" && r.rules >= 5 && (
+            <fieldset className="aim-choice">
+              <legend>Shoots first at</legend>
+              {Object.entries(AIMS).map(([id, aim]) => (
+                <button
+                  key={id}
+                  title={aim.detail}
+                  aria-pressed={(b.aim || "first") === id}
+                  onClick={() => act({ type: "aim", slot: selected, aim: id })}
+                >
+                  {aim.name}
+                </button>
+              ))}
+            </fieldset>
           )}
           {b.branch ? (
             <p className="specialization">
@@ -304,7 +336,13 @@ export function Planning({
               >
                 <BuildingIcon type={id} />
                 <strong>{BUILDINGS[id].name}</strong>
-                <span>✦ {buildCost(id, r.kit, r.rules || 2)}</span>
+                <span>
+                  ✦ {buildCost(id, r.kit, r.rules || 2)}
+                  {id === "farm" && !hasFutureDawn(r)
+                    ? " · no dawn left to pay it"
+                    : r.glow < buildCost(id, r.kit, r.rules || 2) &&
+                      ` · ${buildCost(id, r.kit, r.rules || 2) - r.glow} short`}
+                </span>
               </button>
             ))}
         </div>

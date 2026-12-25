@@ -142,6 +142,8 @@ export function Home({ state, act, begin, motion }) {
               {TOWNS[chosen].nights} nights · {TOWNS[chosen].reward} Embers for
               the beacon.
               {TOWNS[chosen].twist && ` ${TOWNS[chosen].twist}`}
+              {state.records[chosen] > TOWNS[chosen].nights &&
+                ` Your longest watch here: ${state.records[chosen]} nights.`}
             </p>
           </div>
           {limit > 0 && (

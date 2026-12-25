@@ -1223,6 +1223,7 @@ textarea {
     .build-panel,
     .inspector,
     .dawn-summary,
+    .stranger,
     .kit-summary
   ),
 .command-panel.inspecting .build-panel,
@@ -2365,4 +2366,44 @@ kbd {
   .build-panel .section-heading {
     display: none;
   }
+}
+.aim-choice {
+  margin: 10px 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  gap: 6px;
+}
+.aim-choice legend {
+  padding: 0 0 6px;
+  font-size: 0.8rem;
+  color: #b9c4b4;
+}
+.aim-choice button {
+  flex: 1;
+  min-height: 44px;
+  padding: 5px 6px;
+  font-size: 12px;
+}
+.aim-choice button[aria-pressed="true"] {
+  background: #35584d;
+  border-color: #a4eed6;
+}
+.stranger {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 14px;
+  border-left: 2px solid #c78bd0;
+  background: #2b2438a6;
+  border-radius: 0 8px 8px 0;
+}
+.stranger .enemy-icon {
+  width: 46px;
+  height: 46px;
+}
+.stranger p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
 }
