@@ -379,30 +379,34 @@ export const TIERS = [
     detail: "The story as it was first told.",
     might: 1,
     crown: 1,
+    late: 1,
     bonus: 1,
   },
   {
     name: "Long shadows",
     detail:
-      "Enemies have 20% more health, crowned ones 15%. Strays the old story never mentioned join the middle nights.",
+      "Enemies have 20% more health, crowned ones 15%. Strays the old story never mentioned join the middle nights, and the last two are 10% heavier still.",
     might: 1.2,
     crown: 1.15,
+    late: 1.1,
     bonus: 1.5,
   },
   {
     name: "Cold ashes",
     detail:
-      "Enemies have 45% more health, crowned ones 30%. Strays join the middle nights. 12 less starting Glow and 5 less at each dawn.",
+      "Enemies have 45% more health, crowned ones 30%. Strays join the middle nights, and the last two are 20% heavier still. 12 less starting Glow and 5 less at each dawn.",
     might: 1.45,
     crown: 1.3,
+    late: 1.2,
     bonus: 2,
   },
   {
     name: "No second dawn",
     detail:
-      "Enemies have 75% more health, crowned ones 50%, and strike 25% harder. Strays, less Glow, and the Hearth begins at 60.",
+      "Enemies have 75% more health, crowned ones 50%, and strike 25% harder; the last two nights are 20% heavier still. Strays, less Glow, and the Hearth begins at 60.",
     might: 1.75,
     crown: 1.5,
+    late: 1.2,
     bonus: 3,
   },
 ];

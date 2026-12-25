@@ -708,7 +708,7 @@ export function startGame(
   endless = false,
   challenge = "standard",
   tier = 0,
-  skies = 7,
+  skies = 8,
 ) {
   if (
     state.round ||
@@ -1602,6 +1602,12 @@ function makeEnemy(r, spawn, progress = 0) {
     (r.endless ? 1 + extra * 0.1 + Math.max(0, extra - 10) ** 1.5 * 0.12 : 1) *
     (r.scenario ? 1 : TOWNS[r.town].might) *
     (def.boss && r.skies >= 2 ? TIERS[r.tier].crown : TIERS[r.tier].might) *
+    (r.skies >= 8 &&
+    !r.scenario &&
+    !r.endless &&
+    r.night >= TOWNS[r.town].nights - 1
+      ? TIERS[r.tier].late
+      : 1) *
     (def.boss && r.keepsakes.includes("antler") ? 1 / 1.2 : 1);
   return {
     ...spawn,
@@ -2427,7 +2433,7 @@ export function replayRound(record) {
         record.endless,
         record.challenge || "standard",
         record.tier || 0,
-        [2, 3, 4, 5, 6, 7].includes(record.skies)
+        [2, 3, 4, 5, 6, 7, 8].includes(record.skies)
           ? record.skies
           : Boolean(record.skies),
       );

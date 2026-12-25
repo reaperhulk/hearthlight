@@ -20,7 +20,7 @@
       function of town, night and seed (`skyFor`), shown in the plan first.
 - [x] Strays on harder tiers and past the end of an endless watch. Bots were
       untouched until the finale and then wiped out; pressure now climbs.
-      `round.skies` dates a vigil (absent, true, 2, 3, 4, 5, 6, 7) so older ones keep the
+      `round.skies` dates a vigil (absent, true, 2, 3, 4, 5, 6, 7, 8) so older ones keep the
       weather, waves, callers and crowns they began with.
 - [x] Finer work: five more levels per specialized building. Glow had gone
       unspent from the tenth night of an endless watch.
@@ -31,6 +31,9 @@
 - [x] Layouts for the sizes phones and tablets really have: 390×664 with the
       browser's bars showing, a phone on its side, and an upright tablet. The
       browser gate checks every plot and control at each.
+- [x] Teachings made the harder finales easier than intended: the scripted
+      fortress won 26 of 48 vigils on Cold ashes before them and 46 after. The
+      last two nights of the harder tellings now weigh 10–20% more (38 of 48).
 - [x] Salts that colour the Hearth, so Embers still buy something late on.
 - [x] Postcards: any finished vigil can be kept as a picture of the village.
 - [x] High tide: twice a night the marsh covers its outer roads. Enemies wade

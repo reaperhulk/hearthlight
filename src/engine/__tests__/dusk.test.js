@@ -513,6 +513,22 @@ describe("a mother at the Hearth", () => {
   });
 });
 
+describe("the last two nights", () => {
+  it("weigh more on the harder tellings, and only in new vigils", () => {
+    const health = (tier, night, skies = 8) => {
+      let s = startGame(veteran(), "marsh", 4, false, "standard", tier, skies);
+      s.round.night = night;
+      s = run(command(s, { type: "start" }), 12);
+      return s.round.enemies.find((e) => e.type === "shade")?.maxHp;
+    };
+    const [tale, shadows] = [health(0, 1), health(1, 1)];
+    expect(shadows / tale).toBeCloseTo(TIERS[1].might);
+    expect(health(0, 5)).toBeCloseTo(tale);
+    expect(health(1, 5) / tale).toBeCloseTo(TIERS[1].might * TIERS[1].late);
+    expect(health(1, 5, 7) / tale).toBeCloseTo(TIERS[1].might);
+  });
+});
+
 describe("salts for the fire", () => {
   it("are bought once, then burn when asked, and survive a reload", () => {
     let s = { ...freshGame(), embers: 25 };
@@ -708,7 +724,7 @@ describe("strays on harder tiers", () => {
   });
   it("replay exactly", () => {
     const end = playTier("meadow", 1, 9).round;
-    expect(end.skies).toBe(7);
+    expect(end.skies).toBe(8);
     const again = replayRound(end).round;
     expect([again.phase, again.heart, again.time]).toEqual([
       end.phase,
