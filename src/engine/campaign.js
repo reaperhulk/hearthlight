@@ -566,6 +566,12 @@ function validRound(r) {
   )
     return false;
   if (
+    ![r.warden.still ?? 0, r.warden.run ?? 0].every(Number.isFinite) ||
+    (r.warden.spot &&
+      ![r.warden.spot.x, r.warden.spot.y].every(Number.isFinite))
+  )
+    return false;
+  if (
     r.warden.errand &&
     ![r.warden.post?.x, r.warden.post?.y].every(Number.isFinite)
   )
@@ -748,6 +754,7 @@ export function hasFutureDawn(r) {
 
 // The Steadfast Warden learns one thing at the next dawn, the Radiant another.
 // Whether this was already in the world when the vigil began.
+export const FOOTING = { set: 2, lean: 0.03, stand: 1.5, run: 0.12, stride: 2 };
 const dated = (r, def) => (def.since || 0) <= Number(r.skies || 0);
 export function teachings(r) {
   if (!(r.skies >= 5) || r.scenario) return [];
@@ -830,7 +837,7 @@ export function startGame(
   endless = false,
   challenge = "standard",
   tier = 0,
-  skies = 15,
+  skies = 16,
 ) {
   if (
     state.round ||
@@ -1076,19 +1083,28 @@ export function buildingRange(b, r, site = null) {
 export function wardenReach(r) {
   return 0.14 * (r.blessings.includes("reach") ? 1.35 : 1);
 }
+// Standing fast pays once he has kept to one spot, the long stride for the
+// first blow after a run. Both count only since lessons 16.
+const footing = (r, id) => r.skies >= 16 && r.blessings.includes(id);
+export const planted = (r) =>
+  footing(r, "stand") && r.warden.deployed && r.warden.still >= FOOTING.set;
+export const running = (r) =>
+  footing(r, "stride") && r.warden.run >= FOOTING.run;
 export function wardenDamage(r, lit = null) {
   const lamp = lit || (r.blessings.includes("lamp") && OWN_LAMP);
   return (
-    6 +
-    (r.kit === "ranger" ? 2 : 0) +
-    (r.rules === RULES ? wardenRank(r.stats.wardenKills) * 1.5 : 0) +
-    (r.keepsakes?.includes("staff") ? 2 : 0) +
-    (r.tonight?.drill ? 4 : 0) +
-    (weather(r).strike || 0) +
-    (lamp
-      ? (lamp.building.branch === "courage" ? 6 : 3) +
-        CRAFT.lantern.strike * (lamp.building.craft || 0)
-      : 0)
+    (6 +
+      (r.kit === "ranger" ? 2 : 0) +
+      (r.rules === RULES ? wardenRank(r.stats.wardenKills) * 1.5 : 0) +
+      (r.keepsakes?.includes("staff") ? 2 : 0) +
+      (r.tonight?.drill ? 4 : 0) +
+      (weather(r).strike || 0) +
+      (lamp
+        ? (lamp.building.branch === "courage" ? 6 : 3) +
+          CRAFT.lantern.strike * (lamp.building.craft || 0)
+        : 0)) *
+    (planted(r) ? FOOTING.stand : 1) *
+    (running(r) ? FOOTING.stride : 1)
   );
 }
 // What an oath pays starts with rules 5; older vigils keep their bargain.
@@ -2187,8 +2203,17 @@ function simulate(r) {
     (cold ? 0.75 : 1);
   if (dist > 0) {
     const f = Math.min(1, travel / dist);
+    if (footing(r, "stride")) w.run = (w.run || 0) + f * dist;
     w.x += (w.targetX - w.x) * f;
     w.y += (w.targetY - w.y) * f;
+  }
+  if (footing(r, "stand")) {
+    // Leaning after a foe is still standing; following one is not.
+    if (w.spot && distance(w, w.spot) < FOOTING.lean) w.still += STEP;
+    else {
+      w.spot = { x: w.x, y: w.y };
+      w.still = 0;
+    }
   }
   if (w.orderPending && dist < 0.075) {
     w.orderPending = false;
@@ -2339,6 +2364,8 @@ function simulate(r) {
         )
           hurt(enemy, damage * 0.4, "warden", heart);
     }
+    if (running(r)) event(r, "charge", { ...positions.get(threats[0].id) });
+    if (footing(r, "stride")) w.run = 0;
     w.cooldown = r.blessings.includes("steady") ? 0.85 : 1.1;
   }
   const post = twinsPost(r);
@@ -2985,7 +3012,7 @@ export function replayRound(record) {
           record.endless,
           record.challenge || "standard",
           record.tier || 0,
-          [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].includes(
+          [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].includes(
             record.skies,
           )
             ? record.skies

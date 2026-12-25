@@ -20,7 +20,7 @@
       function of town, night and seed (`skyFor`), shown in the plan first.
 - [x] Strays on harder tiers and past the end of an endless watch. Bots were
       untouched until the finale and then wiped out; pressure now climbs.
-      `round.skies` dates a vigil (absent, true, 2 to 15) so older ones keep the
+      `round.skies` dates a vigil (absent, true, 2 to 16) so older ones keep the
       weather, waves, callers and crowns they began with.
 - [x] Finer work: five more levels per specialized building. Glow had gone
       unspent from the tenth night of an endless watch.
@@ -36,7 +36,11 @@
       last two nights of the harder tellings now weigh 10–20% more (38 of 48).
 - [x] Salts that colour the Hearth, so Embers still buy something late on.
 - [x] Daylife: gardeners hoe, somebody mends the worst wall and walkers go as far
-      as the last standing building. Paint only, still under reduced motion.
+      as the last standing building. Paint only, and none of it under reduced motion.
+- [x] Two of the Warden’s four lessons lagged. Given one lesson each, a script at
+      Cold ashes won 69 of 96 with the wide arc, 54 with the lamp, but 15–21
+      standing fast and 10–14 with the long stride. Standing fast now pays for
+      keeping to one spot, the stride for running to a blow: 39–47 and 34–37.
 - [x] Postcards: any finished vigil can be kept as a picture of the village.
 - [x] High tide: twice a night the marsh covers its outer roads. Enemies wade
       at half pace, and whatever stands on plot 1 loses 8 health.

@@ -977,7 +977,8 @@ const TEACHINGS = {
   },
   stand: {
     name: "Stand fast",
-    detail: "Enemies within his reach walk 25% slower.",
+    detail:
+      "Enemies within his reach walk 25% slower. After 2 seconds in one spot he strikes 50% harder.",
   },
   lamp: {
     name: "A lamp of his own",
@@ -988,7 +989,7 @@ const TEACHINGS = {
     since: 10,
     name: "The long stride",
     detail:
-      "He walks 60% faster, and every wisp he fetches mends the Hearth by 2.",
+      "He walks 60% faster, and his first blow after a run lands twice as hard. Wisps he fetches mend the Hearth by 2.",
   },
 };
 for (const [id, def] of Object.entries(TEACHINGS))

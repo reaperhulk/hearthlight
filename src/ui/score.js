@@ -852,6 +852,10 @@ export function soundEvent(event) {
     case "relight":
       note(tuned(79), 0.5, 0.035, "effects", "bell");
       break;
+    case "charge":
+      percussion(0.16, 420, 0.5);
+      note(43, 0.22, 0.07, "effects", "triangle");
+      break;
     case "rekindle":
     case "wisp":
       [79, 84, 88, 91].forEach((n, i) =>

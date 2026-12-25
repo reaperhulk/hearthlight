@@ -5,6 +5,7 @@ import {
   mendable,
   WISP_GLOW,
   mendCost,
+  planted,
   wardenDamage,
 } from "../engine/campaign.js";
 import { RANKS, mapLanes, wardenRank } from "../engine/content.js";
@@ -65,7 +66,7 @@ export function BattleControls({ r, act, onRoad, press }) {
           {r.warden.errand
             ? "Fetching a wisp, then back to the road."
             : r.warden.deployed
-              ? `${r.warden.mode === "guard" ? "Guarding" : "Holding position on"} ${mapLanes(r.town)[r.warden.lane]?.name}. ${r.warden.orderPending ? "On the way." : "Ready."}`
+              ? `${r.warden.mode === "guard" ? "Guarding" : "Holding position on"} ${mapLanes(r.town)[r.warden.lane]?.name}. ${r.warden.orderPending ? "On the way." : planted(r) ? "Standing fast." : "Ready."}`
               : "The Warden is awaiting your first order."}
           {currentEncounter(r).finale &&
             r.town !== "first" &&

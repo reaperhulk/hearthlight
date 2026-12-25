@@ -10,6 +10,7 @@ import {
 import {
   buildingRange,
   enemyPosition,
+  planted,
   twinsPost,
   watchHp,
   WATCH_REST,
@@ -842,6 +843,19 @@ export function paintLiving(
       glow(ctx, w.x, w.y - 10, 84, "#ffcf7a", 0.42);
     if (r.blessings.includes("stand"))
       circle(ctx, w.x, w.y, wardenReach(r) * SIZE, "#8fe6d614");
+    // Set on his feet: two short marks either side, like boots dug in.
+    if (planted(r))
+      for (const side of [-1, 1])
+        line(
+          ctx,
+          [
+            [w.x + side * 15, w.y + 15],
+            [w.x + side * 24, w.y + 10],
+            [w.x + side * 27, w.y + 1],
+          ],
+          "#c6fff0",
+          3,
+        );
     ring(
       ctx,
       w.x,

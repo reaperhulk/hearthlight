@@ -129,6 +129,14 @@ export function createEffects() {
           lift: -30,
         });
         break;
+      case "charge":
+        burst(p.x, p.y, n(12), ["#e6fff8", "#8ce8d3", "#fff4c4"], {
+          speed: 130,
+          life: 0.38,
+          size: 2.8,
+        });
+        label(p.x, p.y - 26, "×2", "#c6fff0", 13);
+        break;
       case "rekindle":
         burst(p.x, p.y - 20, n(20), ["#fff4c4", "#ffb35c", "#ffe29a"], {
           speed: 95,
