@@ -3544,3 +3544,11 @@ kbd {
   margin: 0;
   font-style: italic;
 }
+.outcome .fallen {
+  font-style: italic;
+  color: #ecd9a8;
+}
+.advice ol.only {
+  list-style: none;
+  padding: 0;
+}

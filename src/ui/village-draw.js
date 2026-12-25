@@ -117,7 +117,29 @@ function hearth(ctx, r, clock, lively) {
     ctx.restore();
   }
   if (r.phase === "lost") {
-    for (let i = 0; i < 4; i++) circle(ctx, 348 + i * 8, 359, 2, "#b8573688");
+    // Out, but not cold: the coals still breathe, and the smoke still climbs.
+    const breath = lively ? 0.5 + 0.5 * Math.sin(clock * 1.5) : 0.6;
+    glow(ctx, 360, 358, 30, "#e0713c", 0.22 + breath * 0.2);
+    for (let i = 0; i < 6; i++) {
+      const f = lively ? (clock * 0.11 + i / 6) % 1 : (i + 0.5) / 6;
+      ctx.globalAlpha = 0.24 * Math.min(1, f * 5) * (1 - f);
+      circle(
+        ctx,
+        360 + Math.sin(f * 7 + 1) * (5 + f * 16) + f * 22,
+        352 - f * 150,
+        5 + f * 19,
+        "#b9c3c4",
+      );
+    }
+    ctx.globalAlpha = 1;
+    for (let i = 0; i < 5; i++)
+      circle(
+        ctx,
+        346 + i * 7,
+        359 - (i % 2) * 3,
+        2.2,
+        i % 2 ? "#ffb066" : `rgba(224,113,60,${0.45 + breath * 0.5})`,
+      );
     return;
   }
   const size = (0.72 + 0.3 * (r.heart / 100)) * (1 + r.completed * 0.035);
@@ -682,11 +704,14 @@ export function paintLiving(
       glow(ctx, p.x + 13, p.y - 24 + bob, 15, "#bff7ff", 0.75);
       circle(ctx, p.x + 13, p.y - 24 + bob, 2.8, "#f3ffff");
     }
+    // Once the fire is out they have what they came for, and thin away.
+    const over = r.phase === "lost";
     paintCreature(ctx, enemy, p.x, p.y, clock, {
       left: p.left,
       moving: p.moving,
-      fade: Math.min(1, entering + enemy.progress / 0.045),
+      fade: over ? 0.3 : Math.min(1, entering + enemy.progress / 0.045),
     });
+    if (over) continue;
     if (contrast)
       ring(ctx, p.x, p.y, enemy.type === "brute" ? 27 : 21, "#ffffff", 2);
     if (enemy.id === r.warden.targetEnemy)
@@ -762,8 +787,12 @@ export function paintLiving(
     x: (old.x + (r.warden.x - old.x) * mix) * SIZE,
     y: (old.y + (r.warden.y - old.y) * mix) * SIZE,
   };
-  // Before the first order he waits by the fire rather than in it.
-  if (Math.hypot(w.x - 360, w.y - 367) < 30 && !r.warden.deployed) {
+  // Before the first order he waits by the fire rather than in it, and when
+  // it goes out he comes back to it.
+  if (
+    r.phase === "lost" ||
+    (Math.hypot(w.x - 360, w.y - 367) < 30 && !r.warden.deployed)
+  ) {
     w.x = 402;
     w.y = 338;
   }
@@ -988,7 +1017,12 @@ export function paintLiving(
   }
   // The warning goes over whoever is standing in front of it.
   for (const { enemy, x, y } of placed)
-    if (enemy.warned && enemy.stun <= 0 && !(enemy.dive > 0))
+    if (
+      r.phase !== "lost" &&
+      enemy.warned &&
+      enemy.stun <= 0 &&
+      !(enemy.dive > 0)
+    )
       tag(
         ctx,
         "STRIKE",

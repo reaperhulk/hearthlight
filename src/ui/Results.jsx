@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import { keptOath, longestWatch, reward } from "../engine/campaign.js";
+import { fallenLine } from "./dawns.js";
 import { listed } from "./postcard.js";
 import { Chronicle } from "./Chronicle.jsx";
 import { dailySeed } from "./daily.js";
@@ -40,6 +41,9 @@ export function Results({ r, state, defeat, onCollect, onRetry, onNext }) {
             ? "Nothing earned is lost."
             : "The beacon went dark."}
       </h2>
+      {r.phase === "lost" && !r.scenario && (
+        <p className="fallen">{fallenLine(r)}</p>
+      )}
       {!defeat?.chain.includes(r.lastLoss) && (
         <p>
           {r.phase === "won"
@@ -49,7 +53,7 @@ export function Results({ r, state, defeat, onCollect, onRetry, onNext }) {
       )}
       {defeat && (
         <div className="advice">
-          <ol>
+          <ol className={defeat.chain.length === 1 ? "only" : ""}>
             {defeat.chain.map((line, i) => (
               <li key={i}>{line}</li>
             ))}
@@ -139,10 +143,21 @@ export function Results({ r, state, defeat, onCollect, onRetry, onNext }) {
           On to {TOWNS[nextTown].name} →
         </button>
       )}
-      <button className={nextTown ? "" : "primary"} onClick={onCollect}>
+      {/* After a loss the thing most wanted is another go at it. */}
+      {r.phase === "lost" && (
+        <button className="primary" onClick={onRetry}>
+          Try this same defense again →
+        </button>
+      )}
+      <button
+        className={nextTown || r.phase === "lost" ? "" : "primary"}
+        onClick={onCollect}
+      >
         Carry the fire home →
       </button>
-      <button onClick={onRetry}>Try this same defense again</button>
+      {r.phase !== "lost" && (
+        <button onClick={onRetry}>Try this same defense again</button>
+      )}
     </section>
   );
 }

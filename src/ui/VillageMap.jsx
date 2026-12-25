@@ -341,12 +341,14 @@ export function VillageMap({
         />
         <canvas ref={liveRef} className="map-layer living" aria-hidden="true" />
         {sky && <Sky id={sky} town={round.town} dark={dark} motion={motion} />}
-        <div
-          className="hearth-label"
-          aria-label={`Hearth, ${round.heart} health`}
-        >
-          ♨ Hearth <strong>{Math.ceil(round.heart)}</strong>
-        </div>
+        {round.phase !== "lost" && (
+          <div
+            className="hearth-label"
+            aria-label={`Hearth, ${round.heart} health`}
+          >
+            ♨ Hearth <strong>{Math.ceil(round.heart)}</strong>
+          </div>
+        )}
         {candidate && (
           <div
             className={`placement-preview ${range ? "ranged" : ""}`}

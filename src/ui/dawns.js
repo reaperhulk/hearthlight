@@ -52,6 +52,18 @@ const DAWNS = {
     "The footprints come back up the beach. They stop outside your door.",
   ],
 };
+// What is left to say when the fire goes out.
+const FALLEN = {
+  first: "They walked up the hill road in the dark, holding on to one another.",
+  meadow:
+    "The mill dog went ahead, and waited at every turn for the slow ones.",
+  marsh: "The ferryman made nine crossings. He would not say what he saw.",
+  ridge: "The masons left their tools standing in the wall, to be found again.",
+  frost: "They crossed the ice in single file, and nobody looked down.",
+  hollow: "Five other fires were burning. They could see every one from here.",
+  shore: "The lamp went out. A little later, somebody lit it again.",
+};
+export const fallenLine = (r) => FALLEN[r.town];
 // Mornings nobody expected to see, after the story is over.
 const BEYOND = [
   "People you have never met are asking which road is safest.",
