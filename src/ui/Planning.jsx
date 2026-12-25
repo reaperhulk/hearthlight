@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Sigil } from "./art/Sigil.jsx";
 import { Visitor } from "./art/Visitor.jsx";
 import {
@@ -32,6 +33,30 @@ import {
 import { nightsOf } from "../engine/road.js";
 import { BuildingIcon } from "./BuildingIcon.jsx";
 import { EnemyIcon } from "./EnemyIcon.jsx";
+// Spelled out where there is room. Elsewhere it waits to be asked, so that it
+// does not push the buildings off the screen.
+function Stranger({ kind = "", alone, icon, when, title, text }) {
+  const [open] = useState(
+    () =>
+      !globalThis.matchMedia?.(
+        alone
+          ? "(max-width: 760px)"
+          : "(max-width: 760px), (max-height: 900px)",
+      ).matches,
+  );
+  return (
+    <details className={`stranger ${kind}`} open={open}>
+      <summary>
+        {icon}
+        <span>
+          <small>{when}</small> <strong>{title}</strong>
+        </span>
+      </summary>
+      <p>{text}</p>
+    </details>
+  );
+}
+
 export function Planning({
   r,
   guide,
@@ -74,6 +99,7 @@ export function Planning({
         (type) => !book[type] && !r.felled?.[type],
       )
     : [];
+  const news = book && r.night === 1 && fresh && newcomer(r.town);
   const farm = b?.type === "farm" ? b : { type: "farm" };
   const strays = r.wave.filter((e) => e.stray);
   const sky = r.rules >= 5 && nameSky(r.town, SKIES[skyOf(r)]);
@@ -142,24 +168,30 @@ export function Planning({
           </small>
         </section>
       )}
-      {book && r.night === 1 && fresh && newcomer(r.town) && (
-        <div className="stranger newcomer" role="note">
-          <BuildingIcon type={newcomer(r.town)} />
-          <p>
-            <strong>New here: {BUILDINGS[newcomer(r.town)].name}.</strong>{" "}
-            {BUILDINGS[newcomer(r.town)].description}
-          </p>
+      {(news || strangers.length > 0) && (
+        <div className="strangers">
+          {news && (
+            <Stranger
+              kind="newcomer"
+              alone={!strangers.length}
+              icon={<BuildingIcon type={news} />}
+              when="New here"
+              title={BUILDINGS[news].name}
+              text={BUILDINGS[news].description}
+            />
+          )}
+          {strangers.map((type) => (
+            <Stranger
+              key={type}
+              alone={!news && strangers.length === 1}
+              icon={<EnemyIcon type={type} />}
+              when="New tonight"
+              title={ENEMIES[type].name}
+              text={ENEMIES[type].description}
+            />
+          ))}
         </div>
       )}
-      {strangers.map((type) => (
-        <div className="stranger" key={type} role="note">
-          <EnemyIcon type={type} />
-          <p>
-            <strong>New tonight: {ENEMIES[type].name}.</strong>{" "}
-            {ENEMIES[type].description}
-          </p>
-        </div>
-      ))}
       {r.dawnReport && (
         <p className="dawn-summary" role="status">
           Dawn paid {r.dawnReport.income} Glow · {r.dawnReport.kills} banished ·{" "}
