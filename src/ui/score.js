@@ -1,6 +1,6 @@
 import { maxHp } from "../engine/campaign.js";
 import { ENEMIES } from "../engine/content.js";
-import { BOSS, MAJOR, MINOR, PHRASES, themeFor } from "./art/themes.js";
+import { BATTLES, MAJOR, MINOR, PHRASES, themeFor } from "./art/themes.js";
 
 // An original, scheduled folk motif with day/night arrangements and three mix buses.
 // Audio is decorative: every warning also has a visible counterpart.
@@ -15,6 +15,8 @@ let nextBeat = 0,
   beat = 0,
   mood = "day",
   town = "first",
+  foe = "king",
+  harmony = [48, false],
   active = false,
   voices = 0;
 let levels = { music: 0.35, effects: 0.65, ambience: 0.35 };
@@ -110,9 +112,10 @@ const chance = () => {
   grain = (Math.imul(grain, 1664525) + 1013904223) >>> 0;
   return grain / 4294967296;
 };
+const battle = () => BATTLES[foe] || BATTLES.king;
 function tempo(theme) {
   if (mood === "day") return theme.day;
-  if (mood === "boss") return 0.34;
+  if (mood === "boss") return battle().pulse;
   return mood === "danger" ? theme.night * 0.9 : theme.night;
 }
 function schedule() {
@@ -127,7 +130,8 @@ function schedule() {
       n = beat % 32,
       inBar = beat % 8,
       section = Math.floor(beat / 64) % 4;
-    const [root, minor] = theme.chords[Math.floor(beat / 8) % 8];
+    harmony = theme.chords[Math.floor(beat / 8) % 8];
+    const [root, minor] = harmony;
     const scale = minor ? MINOR : MAJOR;
     // A played line breathes: late notes, uneven weight, never a grid.
     const at = nextBeat + chance() * 0.018,
@@ -200,28 +204,43 @@ function schedule() {
     beat++;
   }
 }
-function bossBar(root, scale, inBar, n, at, weight) {
-  const riff = [0, 0, 7, 0, 8, 7, 3, 0][inBar];
-  note(root - 12 + riff, 0.28, 0.07 * weight, "music", "cello", at, -0.1);
-  if ([0, 3, 6].includes(inBar)) percussion(0.24, 120, 0.5, "music", at);
-  if ([2, 5].includes(inBar)) percussion(0.12, 620, 0.2, "music", at, 0.15);
-  if (inBar % 2) percussion(0.04, 2300, 0.07, "music", at, 0.3);
+function bossBar(root, scale, inBar, n, at, breath) {
+  const { bass, drums, voice, lines, force = 1 } = battle();
+  const weight = breath * force;
+  const [low, middle, high] = drums;
+  // A minor third under a major chord sours the melody, so it brightens too.
+  const lift = scale === MAJOR && bass[inBar] === 3 ? 1 : 0;
+  if (bass[inBar] !== null)
+    note(
+      root - 12 + bass[inBar] + lift,
+      0.28 * force,
+      0.07 * weight,
+      "music",
+      "cello",
+      at,
+      -0.1,
+    );
+  if (low.includes(inBar))
+    percussion(0.24 * force, 120, 0.5 * force, "music", at);
+  if (middle.includes(inBar)) percussion(0.12, 620, 0.2, "music", at, 0.15);
+  if (high.includes(inBar)) percussion(0.04, 2300, 0.07, "music", at, 0.3);
   if (n === 0) {
     note(root - 24, 3.6, 0.06, "music", "cello", at);
     note(root + 12, 3.4, 0.03, "music", "bell", at, 0.2);
   }
   const line = Math.floor(beat / 32) % 2,
-    step = BOSS[line][n];
-  if (step !== null)
-    note(
-      root + (line ? 12 : 0) + scale[step],
-      0.75,
-      0.055 * weight,
-      "music",
-      line ? "flute" : "cello",
-      at,
-      line ? 0.2 : -0.2,
-    );
+    step = lines[line][n];
+  if (step === null) return;
+  const sung = line ? (voice === "cello" ? "flute" : voice) : voice;
+  note(
+    root + (sung === "cello" ? 0 : 12) + scale[step],
+    sung === "bell" ? 1.3 : 0.75,
+    (sung === "bell" ? 0.04 : 0.055) * weight,
+    "music",
+    sung,
+    at,
+    line ? 0.2 : -0.2,
+  );
 }
 function wind(at, pan) {
   if (chance() < 0.035)
@@ -448,8 +467,7 @@ export function setMix(settings) {
 export function scoreMood(r) {
   if (r?.phase === "lost") return "lost";
   if (!r || r.phase !== "night") return "day";
-  if (r.enemies.some((e) => ENEMIES[e.type].boss && e.progress > 0.02))
-    return "boss";
+  if (crowned(r)) return "boss";
   const threatened = r.enemies.some(
     (e) =>
       e.progress > 0.72 ||
@@ -466,13 +484,17 @@ export function scoreMood(r) {
   return threatened ? "danger" : "night";
 }
 
-export function setMood(value, place = "first", weather = null) {
+export const crowned = (r) =>
+  r?.enemies?.find((e) => ENEMIES[e.type].boss && e.progress > 0.02)?.type;
+export function setMood(value, place = "first", weather = null, boss = null) {
   sky = weather;
+  if (boss) foe = boss;
   // A new mood enters on the bar rather than cutting a phrase in half.
   if (value !== mood && (value === "boss" || mood === "boss"))
     beat = Math.ceil(beat / 32) * 32;
   mood = value;
   town = place;
+  if (!ctx) harmony = themeFor(place).chords[0];
 }
 export function suspendScore() {
   active = false;
@@ -543,6 +565,14 @@ function duck() {
   gain.setTargetAtTime(levels.music * 0.3, t, 0.025);
   gain.setTargetAtTime(levels.music, duckUntil, 0.3);
 }
+// Chimes are written in C and move to whatever chord the music is on, so a
+// reward never argues with the tune. The bright ones stay major.
+export function tuned(pitch, bright = false) {
+  let [root, minor] = harmony;
+  if (bright && minor) [root, minor] = [root + 3, false];
+  const shift = ((((root + 6) % 12) + 12) % 12) - 6;
+  return pitch + shift - (minor && pitch % 12 === 4 ? 1 : 0);
+}
 export function soundEvent(event) {
   if (!active || !ctx || ctx.state !== "running" || levels.effects === 0)
     return;
@@ -594,7 +624,7 @@ export function soundEvent(event) {
     case "blessing":
       [60, 64, 67].forEach((n, i) =>
         note(
-          n,
+          tuned(n, true),
           0.5,
           0.09,
           "effects",
@@ -657,7 +687,14 @@ export function soundEvent(event) {
       break;
     case "rank":
       [67, 72, 76, 79].forEach((n, i) =>
-        note(n, 0.7, 0.07, "effects", "bell", ctx.currentTime + i * 0.09),
+        note(
+          tuned(n, true),
+          0.7,
+          0.07,
+          "effects",
+          "bell",
+          ctx.currentTime + i * 0.09,
+        ),
       );
       break;
     case "tide":
@@ -672,7 +709,14 @@ export function soundEvent(event) {
       break;
     case "named":
       [60, 67, 72].forEach((n, i) =>
-        note(n, 0.8, 0.05, "effects", "bell", ctx.currentTime + i * 0.14),
+        note(
+          tuned(n, true),
+          0.8,
+          0.05,
+          "effects",
+          "bell",
+          ctx.currentTime + i * 0.14,
+        ),
       );
       break;
     case "visitor":
@@ -682,7 +726,14 @@ export function soundEvent(event) {
     case "lastlight":
       percussion(0.9, 1600, 0.6);
       [48, 55, 60, 67, 72, 79].forEach((n, i) =>
-        note(n, 1.4, 0.075, "effects", "triangle", ctx.currentTime + i * 0.05),
+        note(
+          tuned(n),
+          1.4,
+          0.075,
+          "effects",
+          "triangle",
+          ctx.currentTime + i * 0.05,
+        ),
       );
       break;
     case "shot":
@@ -698,16 +749,30 @@ export function soundEvent(event) {
       );
       break;
     case "banish":
-      note(88, 0.22, 0.035, "effects", "sine");
+      note(tuned(88), 0.22, 0.035, "effects", "sine");
       break;
     case "drop":
       [88, 91].forEach((n, i) =>
-        note(n, 0.5, 0.03, "effects", "bell", ctx.currentTime + i * 0.12),
+        note(
+          tuned(n),
+          0.5,
+          0.03,
+          "effects",
+          "bell",
+          ctx.currentTime + i * 0.12,
+        ),
       );
       break;
     case "wisp":
-      [79, 83, 86, 91].forEach((n, i) =>
-        note(n, 0.45, 0.045, "effects", "bell", ctx.currentTime + i * 0.06),
+      [79, 84, 88, 91].forEach((n, i) =>
+        note(
+          tuned(n),
+          0.45,
+          0.045,
+          "effects",
+          "bell",
+          ctx.currentTime + i * 0.06,
+        ),
       );
       break;
     case "fallback":
@@ -724,7 +789,7 @@ export function soundEvent(event) {
       percussion(0.5, 2200, 0.5);
       [48, 60, 67, 72].forEach((n, i) =>
         note(
-          n,
+          tuned(n),
           0.6,
           0.065,
           "effects",
@@ -769,7 +834,7 @@ export function soundEvent(event) {
     case "dawn":
       [60, 64, 67].forEach((n, i) =>
         note(
-          n,
+          tuned(n, true),
           0.7,
           0.065,
           "effects",
@@ -781,7 +846,7 @@ export function soundEvent(event) {
     case "won":
       [60, 64, 67, 72, 76, 79, 84].forEach((n, i) =>
         note(
-          n,
+          tuned(n, true),
           1.5,
           0.09,
           "effects",

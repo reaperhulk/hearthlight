@@ -155,3 +155,21 @@ it("positions a raid warning on its farm and gives critical cues their own space
   score.soundEvent({ type: "windup", lane: 3, x: 0.1 });
   expect(audio.panners.at(-1).pan.value).toBeCloseTo(-0.6);
 });
+
+it("keeps reward chimes inside every chord the towns play", async () => {
+  const { MUSIC, BATTLES } = await import("../art/themes.js");
+  for (const [town, { chords }] of Object.entries(MUSIC)) {
+    score.setMood("day", town);
+    const [root, minor] = chords[0];
+    const triad = [0, minor ? 3 : 4, 7].map((n) => (root + n) % 12);
+    for (const pitch of [60, 64, 67, 72, 76, 79, 88])
+      expect(triad).toContain(score.tuned(pitch) % 12);
+  }
+  for (const { bass, lines } of Object.values(BATTLES)) {
+    expect(bass).toHaveLength(8);
+    for (const line of lines) {
+      expect(line).toHaveLength(32);
+      for (const step of line) if (step !== null) expect(step).toBeLessThan(8);
+    }
+  }
+});

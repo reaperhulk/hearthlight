@@ -60,6 +60,8 @@
       copied on whole pixels and warmed while the player plans.
 - [x] A line from the village on every morning of the six stories, under the map
       and at the head of the chronicle, which now reads newest first.
+- [x] Four battle themes, one for each crowned enemy, levelled to within a
+      decibel or so. Reward chimes move to the chord the town’s tune is on.
 - [ ] Human play of the new towns and tiers; the numbers above are bots only.
 
 ## Second improvement plan (September 6, 2026)

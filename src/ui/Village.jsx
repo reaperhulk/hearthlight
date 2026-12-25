@@ -47,6 +47,7 @@ import { Ending } from "./Ending.jsx";
 import { Results } from "./Results.jsx";
 import { useVillagePersistence, load, SAVE } from "./useVillagePersistence.js";
 import {
+  crowned,
   scoreMood,
   disposeScore,
   setMix,
@@ -178,7 +179,7 @@ export function Village() {
       setMood("day");
       return;
     }
-    setMood(scoreMood(r), r.town, r.rules >= 5 ? skyOf(r) : null);
+    setMood(scoreMood(r), r.town, r.rules >= 5 ? skyOf(r) : null, crowned(r));
     if (
       soundCursor.current.seed !== r.seed ||
       soundCursor.current.event >= r.nextEvent
