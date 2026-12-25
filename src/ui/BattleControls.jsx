@@ -137,7 +137,11 @@ export function BattleControls({ r, act, onRoad }) {
             <div className="button-row">
               <button
                 onClick={() => onRoad(lane.id)}
-                aria-label={`Send Warden to ${lane.name}`}
+                aria-label={
+                  r.rules >= 4
+                    ? `Guard ${lane.id + 1}, ${lane.name}`
+                    : `Send Warden → ${lane.name}`
+                }
                 aria-pressed={r.warden.deployed && r.warden.lane === lane.id}
               >
                 {r.rules >= 4 ? `Guard ${lane.id + 1}` : "Send Warden →"}

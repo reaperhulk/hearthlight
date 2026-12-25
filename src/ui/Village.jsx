@@ -598,7 +598,7 @@ export function Village() {
                         <button
                           key={speed}
                           aria-pressed={state.settings.speed === speed}
-                          aria-label={`${speed}× speed`}
+                          aria-label={`${speed === 0.5 ? "½" : speed}× speed`}
                           onClick={() =>
                             act({ type: "setting", key: "speed", value: speed })
                           }

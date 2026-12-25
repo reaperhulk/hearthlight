@@ -1368,7 +1368,12 @@ textarea {
     gap: 3px;
   }
   .in-game .run-heading h1 {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .in-game .run-heading .eyebrow {
     font-size: 10px;
@@ -2870,7 +2875,14 @@ kbd {
     gap: 2px;
     margin: 0 0 4px;
   }
-  .in-game .run-heading h1,
+  .in-game .run-heading h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
   .in-game .run-heading .kit-name,
   .in-game .footer,
   .in-game .wordmark,

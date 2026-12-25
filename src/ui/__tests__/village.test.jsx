@@ -83,7 +83,7 @@ describe("the playable interface", () => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "d" })),
     );
     expect(window.__game.getState().round.phase).toBe("night");
-    await click(labelled("Send Warden to North road"));
+    await click(labelled("Guard 1, North road"));
     expect(window.__game.getState().round.warden.deployed).toBe(true);
     await click(button("Pause"));
     const time = window.__game.getState().round.time;
@@ -94,7 +94,7 @@ describe("the playable interface", () => {
     await mount(startGame(freshGame()));
     await click(button("Start Night"));
     await act(async () => window.__game.advance(6));
-    await click(labelled("Send Warden to North road"));
+    await click(labelled("Guard 1, North road"));
     expect(labelled("Hearth flare on North road").disabled).toBe(false);
     expect(document.querySelectorAll(".threat-card")).toHaveLength(3);
     await click(labelled("Hearth flare on North road"));
@@ -282,7 +282,7 @@ describe("the playable interface", () => {
 it("does not intercept Space on a focused combat button", async () => {
   await mount(startGame(freshGame()));
   await click(button("Start Night"));
-  const guard = labelled("Send Warden to River road");
+  const guard = labelled("Guard 2, River road");
   guard.focus();
   let event;
   await act(async () => {

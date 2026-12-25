@@ -444,7 +444,9 @@ export function VillageMap({
                   aria-label={`${coming.length} approaching`}
                 >
                   {coming.length}{" "}
-                  {[...new Set(coming.map((e) => symbols[e.type]))].join("")}
+                  <span aria-hidden="true">
+                    {[...new Set(coming.map((e) => symbols[e.type]))].join("")}
+                  </span>
                 </span>
               )}
             </button>

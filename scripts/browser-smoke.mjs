@@ -36,7 +36,7 @@ try {
       await page.evaluate(() => window.__game.getState())
     ).round.lessons.includes("wall"),
   );
-  await page.focus('[aria-label="Send Warden to North road"]');
+  await page.focus('[aria-label="Guard 1, North road"]');
   await page.keyboard.press("Space");
   await page.waitForFunction(
     () => window.__game.getState().round.warden.deployed,
