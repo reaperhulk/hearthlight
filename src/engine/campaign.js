@@ -57,14 +57,17 @@ import {
 import { DEEDS, newDeeds } from "./deeds.js";
 import {
   LEGS,
-  REST,
+  SEASONS,
   forks,
   isLastLeg,
+  latestSeason,
   legGlow,
   legSeed,
   nightsOf,
+  restOf,
   roadMight,
   roadOpen,
+  seasonOf,
   storyNight,
   validLeg,
   validRoad,
@@ -176,6 +179,7 @@ export function freshGame() {
     lastPlaytestRound: null,
     road: null,
     roadBest: 0,
+    roadSeasons: 0,
     settings: {
       music: 0.35,
       effects: 0.65,
@@ -285,6 +289,12 @@ export function migrateGame(saved) {
     : [];
   state.road = validRoad(saved.road) ? copy(saved.road) : null;
   state.roadBest = clamp(Math.floor(finite(saved.roadBest)), 0, LEGS);
+  // Anyone home from the far end before the seasons turned has earned the next.
+  state.roadSeasons = clamp(
+    Math.floor(finite(saved.roadSeasons)),
+    state.roadBest === LEGS ? 1 : 0,
+    SEASONS.length,
+  );
   state.legacy =
     saved.legacy && typeof saved.legacy === "object"
       ? {
@@ -848,7 +858,7 @@ export function startLeg(state, town, seed, leg) {
   r.heart = Math.min(100, leg.heart + (leg.boon === "inn" ? 30 : 0));
   r.blessings = [...leg.blessings];
   r.stats.wardenKills = leg.kills;
-  r.glow += legGlow(leg.leg, leg.boon);
+  r.glow += legGlow(leg);
   r.bursts += r.blessings.includes("reserves") ? 1 : 0;
   if (leg.boon === "masons")
     for (const slot of r.slots)
@@ -993,8 +1003,11 @@ export function keptOath(r) {
 export function reward(r) {
   if (r.road)
     return Math.round(
-      r.completed * (3 + r.road.leg * 0.75) +
-        (r.phase === "won" ? 6 + r.road.leg * 4 + (isLastLeg(r) ? 30 : 0) : 0),
+      (r.completed * (3 + r.road.leg * 0.75) +
+        (r.phase === "won"
+          ? 6 + r.road.leg * 4 + (isLastLeg(r) ? 30 : 0)
+          : 0)) *
+        seasonOf(r.road).bonus,
     );
   return Math.round(
     (r.completed * 3 + (r.phase === "won" ? TOWNS[r.town].reward : 0)) *
@@ -1014,13 +1027,17 @@ function onTheRoad(state, action) {
   const { road } = state;
   if (action.type === "setout") {
     if (road || !roadOpen(state)) return state;
+    const season = action.season || 0;
+    if (!Number.isInteger(season) || season < 0 || season > latestSeason(state))
+      return state;
     return {
       ...state,
       road: {
         seed: finite(action.seed) >>> 0,
         leg: 0,
+        season,
         kit: state.kit,
-        heart: 100,
+        heart: SEASONS[season].heart || 100,
         blessings: [],
         kills: 0,
         embers: 0,
@@ -1033,12 +1050,12 @@ function onTheRoad(state, action) {
   if (action.type === "walk") {
     const way = forks(state)[action.way];
     if (!way) return state;
-    const { leg, heart, blessings, kills } = road;
+    const { leg, season = 0, heart, blessings, kills } = road;
     const next = startLeg(
       { ...state, kit: road.kit },
       way.town,
       legSeed(road, way.town),
-      { leg, heart, blessings, kills, boon: way.boon },
+      { leg, season, heart, blessings, kills, boon: way.boon },
     );
     return next.round ? { ...next, kit: state.kit } : state;
   }
@@ -1069,13 +1086,17 @@ function walkOn(state, r, earned) {
     deeds: [...state.deeds, ...deeds],
     book,
     roadBest: Math.max(state.roadBest, legs),
+    roadSeasons:
+      legs === LEGS
+        ? Math.max(state.roadSeasons, (r.road.season || 0) + 1)
+        : state.roadSeasons,
     lastPlaytestRound: state.settings.recording ? r : state.lastPlaytestRound,
     road:
       won && legs < LEGS && state.road
         ? {
             ...state.road,
             leg: legs,
-            heart: Math.min(100, r.heart + REST),
+            heart: Math.min(100, r.heart + restOf(r.road)),
             blessings: [...r.blessings],
             kills: r.stats.wardenKills,
             embers: state.road.embers + earned,

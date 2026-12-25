@@ -4,7 +4,7 @@ import { fallenLine } from "./dawns.js";
 import { listed } from "./postcard.js";
 import { Chronicle } from "./Chronicle.jsx";
 import { dailySeed } from "./daily.js";
-import { LEGS, REST, isLastLeg } from "../engine/road.js";
+import { LEGS, SEASONS, isLastLeg, restOf, seasonOf } from "../engine/road.js";
 import {
   KEEPSAKES,
   OATHS,
@@ -68,7 +68,7 @@ export function Results({ r, state, defeat, onCollect, onRetry, onNext }) {
             ? walked
               ? "Five towns, and a light behind you in every one. Somebody has already set a place for you at home."
               : r.road
-                ? `They would like you to stay. The Hearth goes with you, and recovers ${REST} on the way.`
+                ? `They would like you to stay. The Hearth goes with you${restOf(r.road) ? `, and recovers ${restOf(r.road)} on the way` : ", with no time to rest"}.`
                 : TOWNS[r.town].epilogue
             : r.lastLoss || "You banked the fire before the next assault."}
         </p>
@@ -126,7 +126,10 @@ export function Results({ r, state, defeat, onCollect, onRetry, onNext }) {
           <>
             {r.road ? (
               <>
-                <span>{walked ? "The road walked" : "Town held"}</span>
+                <span>
+                  {walked ? "The road walked" : "Town held"}
+                  {r.road.season > 0 && ` · ${seasonOf(r.road).name}`}
+                </span>
                 <strong>+{reward(r) - nightly}</strong>
               </>
             ) : (
@@ -183,6 +186,14 @@ export function Results({ r, state, defeat, onCollect, onRetry, onNext }) {
           {count(r.road.leg, "town")} of {LEGS} held.
         </p>
       )}
+      {walked &&
+        SEASONS[(r.road.season || 0) + 1] &&
+        state.roadSeasons <= (r.road.season || 0) && (
+          <p className="opened">
+            Now open: the long road in{" "}
+            {SEASONS[(r.road.season || 0) + 1].name.toLowerCase()}
+          </p>
+        )}
       {walked && !state.keepsakes.includes("staff") && (
         <p className="opened">
           For the mantel: {KEEPSAKES.staff.name.toLowerCase()}.{" "}

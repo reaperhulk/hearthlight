@@ -3456,8 +3456,10 @@ kbd {
 .mill-dog:hover:not(:disabled) {
   background: radial-gradient(#ffe9a63d 30%, #ffe9a600 70%);
 }
-.night-hud small:has(.beam) {
-  text-align: center;
+@media (max-width: 760px) {
+  .night-hud small:has(.beam) {
+    text-align: center;
+  }
 }
 .night-hud em.beam {
   color: #fff1b8;

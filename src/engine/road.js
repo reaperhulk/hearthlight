@@ -17,6 +17,45 @@ export const LEG_NIGHTS = 3;
 const PURSE = [28, 30, 32, 34, 36];
 const MIGHT = [1.15, 1.6, 2.1, 2.7, 3.4];
 export const REST = 12;
+// Each walk to the far end opens a later season to walk it in. Every season
+// keeps the hardships of the ones before it.
+export const SEASONS = [
+  {
+    name: "Late summer",
+    detail: "The road as most people walk it.",
+    might: 1,
+    bonus: 1,
+  },
+  {
+    name: "Leaf fall",
+    detail:
+      "Enemies are an eighth stronger, and there is no rest between towns.",
+    might: 1.12,
+    bonus: 1.4,
+  },
+  {
+    name: "First snow",
+    detail:
+      "Enemies are a fifth stronger. No rest, and 4 less Glow in every town.",
+    might: 1.2,
+    bonus: 1.8,
+    glow: -4,
+  },
+  {
+    name: "Midwinter",
+    detail:
+      "Enemies are over a quarter stronger. No rest, 4 less Glow, and the Hearth sets out at 70.",
+    might: 1.28,
+    bonus: 2.4,
+    glow: -4,
+    heart: 70,
+  },
+];
+export const seasonOf = (road) => SEASONS[road?.season || 0];
+/** The hardest season this keeper may set out in. */
+export const latestSeason = (state) =>
+  Math.min(state.roadSeasons, SEASONS.length - 1);
+export const restOf = (road) => (road?.season ? 0 : REST);
 export const BOONS = {
   inn: { name: "An inn, still open", detail: "The Hearth recovers 30." },
   toll: {
@@ -52,8 +91,14 @@ const WEIGHT = {
 };
 /** Replaces the town's own might: the leg sets the pace. */
 export const roadMight = (r) =>
-  r.road ? (MIGHT[r.road.leg] * WEIGHT[r.town]) / TOWNS[r.town].might : 1;
-export const legGlow = (leg, boon) => PURSE[leg] + (boon === "toll" ? 20 : 0);
+  r.road
+    ? (MIGHT[r.road.leg] * WEIGHT[r.town] * seasonOf(r.road).might) /
+      TOWNS[r.town].might
+    : 1;
+export const legGlow = (road) =>
+  PURSE[road.leg] +
+  (road.boon === "toll" ? 20 : 0) +
+  (seasonOf(road).glow || 0);
 export const isLastLeg = (r) => Boolean(r.road) && r.road.leg === LEGS - 1;
 
 export function roadOpen(state) {
@@ -97,6 +142,7 @@ export function crownsOf(town) {
 const carried = (x) =>
   x &&
   whole(x.leg, 0, LEGS - 1) &&
+  whole(x.season ?? 0, 0, SEASONS.length - 1) &&
   Number.isFinite(x.heart) &&
   x.heart > 0 &&
   x.heart <= 100 &&

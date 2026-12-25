@@ -49,7 +49,8 @@ beacon before the dark takes the Hearth.
   from the date.
 - **Walk the long road.** Once Cinder Ridge is saved: five towns in a row,
   three nights in each, choosing between two ways every time. Your Hearth,
-  blessings and Warden come along; your buildings do not.
+  blessings and Warden come along; your buildings do not. Finishing it opens
+  three later, harder seasons to walk it in.
 - **Carry earned Embers home.** Completed nights and victories pay for
   alternative starting kits and for keepsakes, one of which (later two) comes
   along from the mantel. Standard campaigns are winnable with the free

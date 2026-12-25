@@ -153,6 +153,13 @@ export const DEEDS = {
     road: true,
     test: (r) => r.phase === "won" && r.road.leg === 4,
   },
+  midwinter: {
+    name: "Midwinter's keeper",
+    detail: "Walk the whole long road in midwinter.",
+    embers: 40,
+    road: true,
+    test: (r) => r.phase === "won" && r.road.leg === 4 && r.road.season === 3,
+  },
   dawn: {
     name: "A second dawn",
     detail: "Save the Last Beacon on “No second dawn”.",

@@ -4,9 +4,12 @@ import {
   BOONS,
   LEGS,
   LEG_NIGHTS,
-  REST,
+  SEASONS,
   crownsOf,
   forks,
+  latestSeason,
+  restOf,
+  seasonOf,
 } from "../engine/road.js";
 import { EnemyIcon } from "./EnemyIcon.jsx";
 import { TownScene } from "./Scenes.jsx";
@@ -22,9 +25,17 @@ const STOPS = [
 const WAY =
   "M-20 150C30 150 50 126 96 122S180 88 232 82s96 36 146 34 86-42 142-46 96 30 144 28 80-20 120-40";
 
+// Far hills, near ground, and whatever is coming down.
+const LOOKS = [
+  { far: "#1a3735", near: "#1f3d31" },
+  { far: "#43352a", near: "#4a3a26", falls: "#d98a45" },
+  { far: "#33464f", near: "#4d626a", falls: "#e9f1f2" },
+  { far: "#5d717d", near: "#8398a3", falls: "#f6fbff", thick: true },
+];
 /** The way so far: a light in every town held, and the keeper at the next. */
 function Map({ road }) {
   const next = STOPS[Math.min(road.leg, LEGS - 1)];
+  const look = LOOKS[road.season || 0];
   return (
     <svg
       className="road-map"
@@ -42,10 +53,21 @@ function Map({ road }) {
       <circle cx="704" cy="30" r="13" fill="#e8e6cd" />
       <circle cx="710" cy="27" r="12" fill="#102524" />
       <path
-        fill="#1a3735"
+        fill={look.far}
         d="M0 96l70-46 60 34 90-52 84 60 76-40 92 50 80-62 98 58 110-44v122H0z"
       />
-      <path fill="#1f3d31" d="M0 128q120-54 240-32t250-20 270 12v88H0z" />
+      <path fill={look.near} d="M0 128q120-54 240-32t250-20 270 12v88H0z" />
+      {look.falls &&
+        Array.from({ length: look.thick ? 70 : 34 }, (_, i) => (
+          <circle
+            key={i}
+            cx={(i * 163 + 31) % 760}
+            cy={(i * 71 + 17) % 170}
+            r={1 + (i % 3) * 0.6}
+            fill={look.falls}
+            opacity={0.35 + (i % 4) * 0.15}
+          />
+        ))}
       <path d={WAY} fill="none" stroke="#0c1b1a" strokeWidth="13" />
       <path d={WAY} fill="none" stroke="#8d7a56" strokeWidth="8" />
       {STOPS.map(([x, y], i) => {
@@ -85,6 +107,8 @@ function Map({ road }) {
 
 export function Road({ state, act, onSetOut, onWalk }) {
   const [leaving, setLeaving] = useState(false);
+  const latest = latestSeason(state);
+  const [season, setSeason] = useState(latest);
   const { road } = state;
   if (!road)
     return (
@@ -98,17 +122,50 @@ export function Road({ state, act, onSetOut, onWalk }) {
             Warden’s rank come with you; the buildings stay behind. One fall
             ends it.
             {state.roadBest > 0 &&
+              state.roadBest < LEGS &&
               ` Farthest so far: ${state.roadBest} of ${LEGS} towns.`}
           </p>
         </div>
-        <button onClick={onSetOut}>Set out →</button>
+        {latest > 0 && (
+          <fieldset className="tier-choice">
+            <legend>When to set out</legend>
+            {SEASONS.map((def, i) => (
+              <label
+                key={def.name}
+                className={`${season === i ? "chosen" : ""} ${i > latest ? "locked" : ""}`}
+              >
+                <input
+                  type="radio"
+                  name="season"
+                  checked={season === i}
+                  disabled={i > latest}
+                  onChange={() => setSeason(i)}
+                />
+                <strong>
+                  {def.name}
+                  {state.roadSeasons > i ? " ✓" : ""}
+                </strong>
+                <span>
+                  {i > latest
+                    ? `Walk the whole road in ${SEASONS[i - 1].name.toLowerCase()} first.`
+                    : def.detail}
+                </span>
+                {def.bonus > 1 && <small>{def.bonus}× Embers</small>}
+              </label>
+            ))}
+          </fieldset>
+        )}
+        <button onClick={() => onSetOut(season)}>Set out →</button>
       </section>
     );
   const ways = forks(state);
   return (
     <section className="panel road" aria-label="The long road">
       <div className="section-heading">
-        <h2>The long road</h2>
+        <h2>
+          The long road
+          {road.season > 0 && ` · ${seasonOf(road).name}`}
+        </h2>
         <span>
           {road.leg} of {LEGS} towns held
         </span>
@@ -131,9 +188,11 @@ export function Road({ state, act, onSetOut, onWalk }) {
           ? "Two roads leave the village."
           : road.leg === LEGS - 1
             ? "One more town. Which?"
-            : road.heart < 100
-              ? `Rested, and ${REST} health better for it. Which way now?`
-              : "Rested and ready. Which way now?"}
+            : !restOf(road)
+              ? "No time to stop. Which way now?"
+              : road.heart < 100
+                ? `Rested, and ${restOf(road)} health better for it. Which way now?`
+                : "Rested and ready. Which way now?"}
       </h3>
       <div className="road-ways">
         {ways.map((way, i) => (

@@ -35,7 +35,7 @@ import {
   buildable,
   buildCost,
 } from "../engine/content.js";
-import { LEGS, nightsOf } from "../engine/road.js";
+import { LEGS, nightsOf, seasonOf } from "../engine/road.js";
 import { introduction, defeatExplanation, pauseForLesson } from "./guidance.js";
 import { VillageMap } from "./VillageMap.jsx";
 import { Settings } from "./Settings.jsx";
@@ -485,7 +485,9 @@ export function Village() {
           act={act}
           begin={begin}
           onEnding={() => setEnding(true)}
-          onSetOut={() => act({ type: "setout", seed: freshSeed() })}
+          onSetOut={(season) =>
+            act({ type: "setout", seed: freshSeed(), season })
+          }
           onWalk={(way) => {
             setSelected(null);
             setCard(null);
@@ -502,6 +504,7 @@ export function Village() {
               <span className="eyebrow">
                 {TOWNS[r.town].name}
                 {r.road && ` · Town ${r.road.leg + 1} of ${LEGS}`}
+                {r.road?.season > 0 && ` · ${seasonOf(r.road).name}`}
                 <span className="kit-name"> · {KITS[r.kit].name}</span>
                 {OATHS[r.challenge] ? ` · ${OATHS[r.challenge].name}` : ""}
                 {r.tier > 0 && ` · ${TIERS[r.tier].name}`}

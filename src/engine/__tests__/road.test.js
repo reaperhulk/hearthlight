@@ -9,7 +9,7 @@ import {
   wardenDamage,
 } from "../campaign.js";
 import { TOWNS } from "../content.js";
-import { LEGS, LEG_NIGHTS, REST, forks, roadOpen } from "../road.js";
+import { LEGS, LEG_NIGHTS, REST, forks, roadMight, roadOpen } from "../road.js";
 import { nightAction, planDay } from "../../../scripts/campaign-balance.js";
 
 const TOWN_IDS = Object.keys(TOWNS);
@@ -123,6 +123,45 @@ describe("the long road", () => {
     });
     expect(wardenDamage(s.round)).toBe(bare + 2);
   });
+  it("opens each later season from the far end of the one before", () => {
+    const early = traveller();
+    expect(command(early, { type: "setout", seed: 3, season: 1 })).toBe(early);
+    // Someone who finished before there were seasons has earned the next one.
+    const { roadSeasons, ...older } = { ...traveller(), roadBest: LEGS };
+    expect(roadSeasons).toBe(0);
+    let s = migrateGame(older);
+    expect(s.roadSeasons).toBe(1);
+    for (const bad of [2, -1, 0.5, "1", 9])
+      expect(command(s, { type: "setout", seed: 3, season: bad })).toBe(s);
+    s = command(s, { type: "setout", seed: 3, season: 1 });
+    expect(s.road.season).toBe(1);
+    const easy = command(setOut(3), { type: "walk", way: 0 });
+    let hard = command(s, { type: "walk", way: 0 });
+    expect(hard.round.town).toBe(easy.round.town);
+    expect(roadMight(hard.round)).toBeGreaterThan(roadMight(easy.round));
+    hard.round = { ...hard.round, phase: "won", completed: 3, heart: 50 };
+    expect(reward(hard.round)).toBeGreaterThan(
+      reward({ ...easy.round, phase: "won", completed: 3 }),
+    );
+    hard = command(hard, { type: "collect" });
+    expect(hard.road.heart).toBe(50);
+    expect(hard.roadSeasons).toBe(1);
+    hard.road = {
+      ...hard.road,
+      leg: 4,
+      walked: Array.from({ length: 4 }, () => ({ town: "marsh", heart: 90 })),
+    };
+    hard = command(hard, { type: "walk", way: 0 });
+    hard.round = { ...hard.round, phase: "won", completed: 3, night: 3 };
+    expect(command(hard, { type: "collect" }).roadSeasons).toBe(2);
+  });
+  it("replays a midwinter town exactly", () => {
+    let s = { ...traveller(), roadSeasons: 3 };
+    s = command(s, { type: "setout", seed: 8, season: 3 });
+    expect(s.road.heart).toBe(70);
+    s = hold(command(s, { type: "walk", way: 1 }));
+    expect(replayRound(s.round).round).toEqual(s.round);
+  });
   it("refuses a road that could not have happened", () => {
     const { road } = setOut(5);
     const read = (bad) =>
@@ -139,6 +178,7 @@ describe("the long road", () => {
       { kit: "constructor" },
       { seed: 1.5 },
       { walked: null },
+      { season: 4 },
     ])
       expect(read(bad), JSON.stringify(bad)).toBe(null);
   });
