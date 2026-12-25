@@ -27,6 +27,7 @@ import {
   drawOrder,
   skyFor,
   BLESSINGS,
+  BOX,
   ENEMIES,
   FIRES,
   KEEPSAKES,
@@ -394,6 +395,7 @@ function validRound(r) {
     (r.tonight.twins &&
       (!mapLanes(r.town)[r.tonight.twins.lane] ||
         !Number.isFinite(r.tonight.twins.cooldown))) ||
+    (r.tonight.dark !== undefined && !Array.isArray(r.tonight.dark)) ||
     (r.tonight.dog &&
       !["x", "y", "hold", "rest"].every((key) =>
         Number.isFinite(r.tonight.dog[key]),
@@ -713,6 +715,13 @@ export function blessingOffers(r) {
   });
   return drawOrder(available, r.seed + r.completed * 104729).slice(0, 3);
 }
+// The specialized building that has done the most, if any has room to improve.
+export function storied(r) {
+  const deeds = ({ building: b }) => (b.kills || 0) * 20 + (b.borne || 0);
+  return r.slots
+    .filter((s) => s.building?.branch && craftCost(s.building) > 0)
+    .sort((a, b) => deeds(b) - deeds(a))[0];
+}
 // Callers arrive on the dawns between blessings, once the tutorial is over.
 export function visitorAt(r) {
   if (r.town === "first" || r.scenario || r.completed % 2 === 0) return null;
@@ -730,7 +739,9 @@ export function visitorAt(r) {
           r.slots.some((s) => s.building?.type === "farm"))) &&
       (id !== "lamplighter" ||
         r.slots.some((s) => s.building?.type === "lantern")) &&
-      (id !== "crow" || hasFutureDawn(r)),
+      (id !== "crow" || hasFutureDawn(r)) &&
+      (id !== "smith" || storied(r)) &&
+      (id !== "goat" || r.challenge !== "no-walls"),
   );
   return callers[((r.completed - 1) / 2) % callers.length];
 }
@@ -755,7 +766,7 @@ export function startGame(
   endless = false,
   challenge = "standard",
   tier = 0,
-  skies = 11,
+  skies = 12,
 ) {
   if (
     state.round ||
@@ -1702,6 +1713,34 @@ function welcome(r, id) {
       r.tonight.flare = -1;
     },
     polish: () => (r.tonight.polish = true),
+    temper: () => {
+      const b = storied(r)?.building;
+      if (!b) return;
+      const whole = b.hp / maxHp(b, r);
+      b.craft = (b.craft || 0) + 1;
+      b.hp = maxHp(b, r) * whole;
+    },
+    iron: () => (r.glow += 8),
+    detour: () => {
+      const lane = busiest(r);
+      r.wave = r.wave
+        .map((e) => (e.lane === lane ? { ...e, at: e.at + 8 } : e))
+        .sort((a, b) => a.at - b.at);
+    },
+    sign: () => heal(10),
+    butt: () => (r.tonight.goat = true),
+    milk: () => heal(12),
+    box: () => {
+      const rng = randomSequence(r.seed + r.night * 977 + 13);
+      rng();
+      const found = Object.keys(BOX)[Math.floor(rng() * 4)];
+      r.tonight.box = found;
+      if (found === "candle") r.tonight.flare = true;
+      if (found === "purse") r.glow += 24;
+      if (found === "salve") heal(25);
+      if (found === "nails") effects.hire();
+    },
+    carry: () => (r.glow += 6),
   };
   effects[id]();
   r.visitor = null;
@@ -2415,6 +2454,8 @@ function simulate(r) {
         material: target.building.type,
         lane: enemy.lane,
       });
+      if (r.tonight.goat && target.building.type === "wall")
+        hurt(enemy, 3, "goat", { x: target.x, y: target.y }, target);
       if (target.building.branch === "thorns") {
         hurt(enemy, 4, "thorns", { x: target.x, y: target.y }, target);
         enemy.stun = 0.6;
@@ -2758,7 +2799,7 @@ export function replayRound(record) {
           record.endless,
           record.challenge || "standard",
           record.tier || 0,
-          [2, 3, 4, 5, 6, 7, 8, 9, 10, 11].includes(record.skies)
+          [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].includes(record.skies)
             ? record.skies
             : Boolean(record.skies),
         );

@@ -20,7 +20,7 @@
       function of town, night and seed (`skyFor`), shown in the plan first.
 - [x] Strays on harder tiers and past the end of an endless watch. Bots were
       untouched until the finale and then wiped out; pressure now climbs.
-      `round.skies` dates a vigil (absent, true, 2 to 11) so older ones keep the
+      `round.skies` dates a vigil (absent, true, 2 to 12) so older ones keep the
       weather, waves, callers and crowns they began with.
 - [x] Finer work: five more levels per specialized building. Glow had gone
       unspent from the tenth night of an endless watch.
@@ -64,6 +64,8 @@
       finishes about half of its roads, which says nothing about a person’s odds.
 - [x] Six more blessings and a fourth teaching. Four are only offered to a
       village that already has the building they help.
+- [x] Four more dawn callers: a smith, a mapmaker, a goat, and a pedlar with a
+      sealed box whose contents the seed decides.
 - [x] The Candle snuffer, who darkens lanterns around it: two nights at the Last
       Beacon, and a stray in harder tellings and endless watches.
 - [x] Two more starting kits: cheaper bells and lanterns, and a stronger watch.

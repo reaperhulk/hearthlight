@@ -10,12 +10,14 @@ import {
   maxHp,
   moveCost,
   repairCost,
+  storied,
 } from "../engine/campaign.js";
 import {
   AIMS,
   CRAFT,
   counted,
   BLESSINGS,
+  BOX,
   RANKS,
   wardenRank,
   SKIES,
@@ -99,6 +101,7 @@ export function Planning({
         (type) => !book[type] && !r.felled?.[type],
       )
     : [];
+  const best = r.visitor === "smith" ? storied(r) : null;
   const news = book && r.night === 1 && fresh && newcomer(r.town);
   const farm = b?.type === "farm" ? b : { type: "farm" };
   const strays = r.wave.filter((e) => e.stray);
@@ -159,14 +162,30 @@ export function Planning({
               onClick={() => act({ type: "visitor", id })}
             >
               <strong>{option.name}</strong>
-              <span>{option.detail}</span>
+              <span>
+                {option.detail}
+                {id === "temper" && best && (
+                  <>
+                    {" "}
+                    That is{" "}
+                    {best.building.name ||
+                      `the ${BUILDINGS[best.building.type].branches[best.building.branch].name}`}{" "}
+                    on {mapLanes(r.town)[best.lane].name}.
+                  </>
+                )}
+              </span>
             </button>
           ))}
           <small>
-            {r.visitor === "crow" ? "It leaves" : "They leave"} at dusk if you
-            say nothing.
+            {["crow", "goat"].includes(r.visitor) ? "It leaves" : "They leave"}{" "}
+            at dusk if you say nothing.
           </small>
         </section>
+      )}
+      {r.tonight?.box && !r.scenario && (
+        <p className="dawn-summary box-note" role="status">
+          In the box: {BOX[r.tonight.box]}
+        </p>
       )}
       {(news || strangers.length > 0) && (
         <div className="strangers">

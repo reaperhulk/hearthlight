@@ -178,6 +178,74 @@ const CALLERS = {
       <path fill="#e8c987" d="M16 53q11 7 23 0v5q-12 6-23 0z" />
     </>
   ),
+  smith: (
+    <>
+      <path fill="#4a4f55" d="M44 56h24l-4 7h-3v9H51v-9h-3z" />
+      <path fill="#6b4f42" d="M6 72q0-24 23-24t23 24z" />
+      <path fill="#a7744d" d="M19 50h20l4 22H15z" />
+      <path fill={DEEP} d="M17 25q0-12 12-12t12 12v8q0 12-12 12T17 33z" />
+      <path fill="#2f2622" d="M16 26q-2-16 13-16t13 16q-6-8-13-8t-13 8z" />
+      <circle cx="29" cy="9" r="6" fill="#2f2622" />
+      {eyes(29, 30)}
+      <path fill="none" d="M24 38q5 3 10-1" />
+      <path stroke="#6b4a2e" strokeWidth="5" d="M50 53L60 28" />
+      <path fill="#9aa3a6" d="M51 20l18 7-3 9-18-7z" />
+    </>
+  ),
+  mapmaker: (
+    <>
+      <path fill="#46616b" d="M10 72q0-25 24-25t24 25z" />
+      <path fill="#b7584b" d="M18 46q16 10 32 0v8q-16 8-32 0z" />
+      <path fill={SKIN} d="M22 26q0-12 12-12t12 12v7q0 12-12 12T22 33z" />
+      <path fill="#5a7580" d="M19 24q1-18 15-18t15 18q-15-6-30 0z" />
+      <circle cx="34" cy="6" r="4" fill={GREY} />
+      {eyes(34, 30)}
+      <path fill="none" d="M31 39h6" />
+      <path fill="#efe2bf" d="M20 54q14-5 28 0v16q-14-5-28 0z" />
+      <path
+        fill="none"
+        stroke="#a05a3c"
+        strokeDasharray="3 4"
+        d="M24 64q6-9 11-3t9-3"
+      />
+    </>
+  ),
+  goat: (
+    <>
+      <path fill="#d9d4c4" d="M12 72q-2-26 20-28 24 0 28 28z" />
+      <path
+        fill="none"
+        stroke="#c9b27a"
+        strokeWidth="4"
+        d="M44 46q14 2 20 20"
+      />
+      <path
+        fill="#8d7a56"
+        d="M24 18Q16 4 6 10q12 0 12 14zM44 18Q52 4 62 10q-12 0-12 14z"
+      />
+      <path fill="#e8e3d3" d="M22 22q12-10 24 0l-3 22q-9 14-18 0z" />
+      <path fill="#cfc8b4" d="M22 24l-12 5 11 5zM46 24l12 5-11 5z" />
+      <path stroke={INK} strokeWidth="3" d="M27 30h4M37 30h4" />
+      <path fill="#caa58c" d="M29 43q5-3 10 0-1 6-5 6t-5-6z" />
+      <path fill="#e8e3d3" d="M31 51h6l-3 11z" />
+    </>
+  ),
+  pedlar: (
+    <>
+      <path fill="#7b6a8c" d="M8 72q0-25 24-25t24 25z" />
+      <path fill={SKIN} d="M20 26q0-12 12-12t12 12v7q0 12-12 12T20 33z" />
+      <path
+        fill="#4d3f5c"
+        d="M10 20q22-10 44 0-6 5-22 5t-22-5zM20 17q0-13 12-13t12 13q-12-4-24 0z"
+      />
+      {eyes(32, 30)}
+      <path fill="#4a3a30" d="M24 36q8-4 16 0-3 5-8 3-5 2-8-3z" />
+      <path fill="#9c6a3c" d="M36 48h28v20H36z" />
+      <path fill="#b98350" d="M34 44h32v7H34z" />
+      <path fill="#d9b36a" d="M47 44h6v24h-6z" />
+      <circle cx="50" cy="54" r="3.500" fill="#b7584b" />
+    </>
+  ),
   tinker: (
     <>
       <path fill="#8a6440" d="M2 40q0-12 12-12h38q14 0 14 12v32H2z" />

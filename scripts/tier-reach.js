@@ -50,6 +50,10 @@ const GREETING = {
   twins: "stand",
   child: "home",
   tinker: "polish",
+  smith: "temper",
+  mapmaker: "detour",
+  goat: "butt",
+  pedlar: "box",
 };
 export function veteranDay(state) {
   let s = state;

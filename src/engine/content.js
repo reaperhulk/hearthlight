@@ -703,6 +703,73 @@ Object.assign(VISITORS, {
   },
 });
 // Orders of merit within one vigil, earned by the Warden's own hand.
+Object.assign(VISITORS, {
+  smith: {
+    since: 12,
+    name: "A smith with one good hammer",
+    text: "“Show me the one that works hardest. I like to meet them.”",
+    options: {
+      temper: {
+        name: "Give her the forge · 14 Glow",
+        cost: 14,
+        detail:
+          "Your most storied specialized building gains a level of finer work.",
+      },
+      iron: { name: "Sell her the old iron", detail: "Gain 8 Glow." },
+    },
+  },
+  mapmaker: {
+    since: 12,
+    name: "A mapmaker with cold hands",
+    text: "“There is a longer way round. They only have to believe it.”",
+    options: {
+      detour: {
+        name: "Move the signposts · 6 Glow",
+        cost: 6,
+        detail:
+          "Everyone due on tonight’s busiest road arrives 8 seconds later.",
+      },
+      sign: {
+        name: "Draw your village on her map",
+        detail: "The Hearth recovers 10.",
+      },
+    },
+  },
+  goat: {
+    since: 12,
+    name: "A goat, alone",
+    text: "It has eaten the gate rope. It would like you to know it is not sorry.",
+    options: {
+      butt: {
+        name: "Tie it by the walls",
+        detail: "Tonight every wall gives 3 damage back for each bite.",
+      },
+      milk: { name: "Milk it", detail: "The Hearth recovers 12." },
+    },
+  },
+  pedlar: {
+    since: 12,
+    name: "A pedlar with a sealed box",
+    text: "“No, I don’t know either. That is why it is nine.”",
+    options: {
+      box: {
+        name: "Buy the box · 9 Glow",
+        cost: 9,
+        detail:
+          "One of these: a flare candle, 24 Glow, a salve that mends the Hearth by 25, or nails to mend every building.",
+      },
+      carry: { name: "Carry his pack up the hill", detail: "Gain 6 Glow." },
+    },
+  },
+});
+// What was in it, once it is open.
+export const BOX = {
+  candle: "A flare candle, for tonight.",
+  purse: "A purse, and 24 Glow in it.",
+  salve: "A salve. The Hearth recovers 25.",
+  nails: "Good nails. Every building is mended.",
+};
+
 export const RANKS = [
   { name: "Warden", kills: 0 },
   { name: "Kindled Warden", kills: 8 },
