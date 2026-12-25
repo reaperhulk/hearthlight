@@ -1253,7 +1253,8 @@ textarea {
   padding: 6px;
   font-size: 13px;
 }
-.panel-tabs button[aria-pressed="true"] {
+.panel-tabs button[aria-pressed="true"],
+.button-row > button[aria-pressed="true"] {
   background: #d9be88;
   color: #203327;
   border-color: #d9be88;
