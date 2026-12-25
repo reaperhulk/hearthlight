@@ -38,10 +38,18 @@ button {
     background 0.15s,
     border-color 0.15s;
   touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
-button:hover:not(:disabled) {
-  background: #385547;
-  border-color: #c2b484;
+button:active:not(:disabled) {
+  filter: brightness(1.15);
+}
+/* A finger leaves :hover behind on whatever it last touched, which reads as
+   chosen. Only a pointer that can rest somewhere gets one. */
+@media (hover: hover) {
+  button:hover:not(:disabled) {
+    background: #385547;
+    border-color: #c2b484;
+  }
 }
 button:disabled {
   opacity: 0.42;
@@ -176,9 +184,11 @@ details p {
   gap: 16px;
   min-height: 48px;
 }
-.primary:hover:not(:disabled) {
-  background: #f7dda4;
-  color: #17291f;
+@media (hover: hover) {
+  .primary:hover:not(:disabled) {
+    background: #f7dda4;
+    color: #17291f;
+  }
 }
 .welcome .primary {
   margin: 26px auto 12px;
@@ -404,6 +414,8 @@ details p {
 }
 .village-map {
   position: relative;
+  -webkit-user-select: none;
+  user-select: none;
   width: 100%;
   aspect-ratio: 1;
 }
@@ -451,9 +463,11 @@ details p {
   border: 1px solid transparent;
   border-radius: 50%;
 }
-.plot:hover:not(:disabled) {
-  background: #ffe7a91c;
-  border-color: #ead49a;
+@media (hover: hover) {
+  .plot:hover:not(:disabled) {
+    background: #ffe7a91c;
+    border-color: #ead49a;
+  }
 }
 .plot.selected {
   border-color: #f9dea0;
@@ -1933,8 +1947,10 @@ kbd {
     border-color 0.15s,
     background 0.15s;
 }
-.town-card:hover:not(:disabled) {
-  transform: translateY(-3px);
+@media (hover: hover) {
+  .town-card:hover:not(:disabled) {
+    transform: translateY(-3px);
+  }
 }
 .town-card:disabled {
   opacity: 0.72;
@@ -2207,8 +2223,10 @@ kbd {
   background: #ffffff08;
   cursor: pointer;
 }
-.tier-choice label:hover:not(.locked) {
-  border-color: #e9c987;
+@media (hover: hover) {
+  .tier-choice label:hover:not(.locked) {
+    border-color: #e9c987;
+  }
 }
 .tier-choice label:focus-within {
   outline: 2px solid #ffe1a0;
@@ -3523,11 +3541,15 @@ kbd {
   background: none;
   transform: translate(-50%, -50%);
 }
-.wisp:hover:not(:disabled) {
-  background: none;
+@media (hover: hover) {
+  .wisp:hover:not(:disabled) {
+    background: none;
+  }
 }
-.mill-dog:hover:not(:disabled) {
-  background: radial-gradient(#ffe9a63d 30%, #ffe9a600 70%);
+@media (hover: hover) {
+  .mill-dog:hover:not(:disabled) {
+    background: radial-gradient(#ffe9a63d 30%, #ffe9a600 70%);
+  }
 }
 @media (max-width: 760px) {
   .night-hud small:has(.beam) {
