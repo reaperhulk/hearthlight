@@ -1,5 +1,11 @@
 import { Fragment } from "react";
-import { keptOath, longestWatch, reward } from "../engine/campaign.js";
+import {
+  beaconWorth,
+  canTurnBack,
+  keptOath,
+  longestWatch,
+  reward,
+} from "../engine/campaign.js";
 import { fallenLine } from "./dawns.js";
 import { listed } from "./postcard.js";
 import { Chronicle } from "./Chronicle.jsx";
@@ -16,7 +22,15 @@ import { DEEDS, newDeeds } from "../engine/deeds.js";
 
 const count = (n, thing) => `${n} ${thing}${n === 1 ? "" : "s"}`;
 
-export function Results({ r, state, defeat, onCollect, onRetry, onNext }) {
+export function Results({
+  r,
+  state,
+  defeat,
+  onCollect,
+  onRetry,
+  onNext,
+  onTurnBack,
+}) {
   const deeds = newDeeds(state, r);
   const total =
     reward(r) + deeds.reduce((sum, id) => sum + DEEDS[id].embers, 0);
@@ -24,6 +38,7 @@ export function Results({ r, state, defeat, onCollect, onRetry, onNext }) {
   const nightly = r.road ? reward({ ...r, phase: "retired" }) : r.completed * 3;
   // A fall ends the road, so there is nothing to try again.
   const again = r.phase === "lost" && !r.road;
+  const morning = canTurnBack(r);
   const byWarden = r.stats.wardenKills - (r.road?.kills || 0);
   const named = r.slots.map((s) => s.building?.name).filter(Boolean);
   const best = longestWatch(state, r.town);
@@ -111,9 +126,12 @@ export function Results({ r, state, defeat, onCollect, onRetry, onNext }) {
       )}
       {r.phase === "won" && (
         <p className="mastery-badges">
-          Beacon lit{r.stats.damage === 0 ? " · Hearth unbroken" : ""}
-          {r.stats.lost === 0 ? " · Every roof saved" : ""}
-          {OATHS[r.challenge] ? ` · ${OATHS[r.challenge].mark}` : ""}
+          Beacon lit
+          {!r.again && r.stats.damage === 0 ? " · Hearth unbroken" : ""}
+          {!r.again && r.stats.lost === 0 ? " · Every roof saved" : ""}
+          {!r.again && OATHS[r.challenge]
+            ? ` · ${OATHS[r.challenge].mark}`
+            : ""}
         </p>
       )}
       <div className="reward">
@@ -134,8 +152,8 @@ export function Results({ r, state, defeat, onCollect, onRetry, onNext }) {
               </>
             ) : (
               <>
-                <span>Beacon restored</span>
-                <strong>+{TOWNS[r.town].reward}</strong>
+                <span>Beacon restored{r.again && " · at the second try"}</span>
+                <strong>+{beaconWorth(r)}</strong>
               </>
             )}
           </>
@@ -200,8 +218,19 @@ export function Results({ r, state, defeat, onCollect, onRetry, onNext }) {
           {KEEPSAKES.staff.detail}
         </p>
       )}
+      {morning && (
+        <div className="morning">
+          <button className="primary" onClick={onTurnBack}>
+            Go back to that morning →
+          </button>
+          <small>
+            Night {r.night} comes again, just the same. Once in a vigil: the
+            Beacon will be worth half, and no oath or deed will count.
+          </small>
+        </div>
+      )}
       {again && (
-        <button className="primary" onClick={onRetry}>
+        <button className={morning ? "" : "primary"} onClick={onRetry}>
           Try this same defense again →
         </button>
       )}

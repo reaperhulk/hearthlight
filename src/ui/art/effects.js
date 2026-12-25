@@ -307,6 +307,11 @@ export function createEffects() {
   };
   return {
     consume(r, amount) {
+      // Time went back to a morning: its events are history, later ones are new.
+      if (r.nextEvent < last) {
+        seen.clear();
+        last = null;
+      }
       for (const e of r.events) {
         if (seen.has(e.id)) continue;
         seen.add(e.id);

@@ -9,6 +9,7 @@ import { postcardLines } from "../postcard.js";
 import { planDay, nightAction } from "../../../scripts/campaign-balance.js";
 import {
   advance,
+  command,
   freshGame,
   replayRound,
   startGame,
@@ -397,4 +398,27 @@ it("says what is wanted before dusk and leads back to the gift", async () => {
   await click(document.querySelector(".gift"));
   expect(window.__game.getState().round.offers).toEqual([]);
   expect(button("Start Night")).toBeTruthy();
+});
+
+it("offers the morning of the last night once a town falls late", async () => {
+  let state = startGame({ ...freshGame(), wins: { first: 1 } }, "meadow", 7);
+  for (const slot of state.round.slots.filter((x) => x.id.endsWith("-1")))
+    state = command(state, { type: "build", building: "tower", slot: slot.id });
+  while (state.round.phase !== "lost") {
+    if (state.round.offers.length)
+      state = command(state, { type: "blessing", id: state.round.offers[0] });
+    state = command(state, { type: "start" });
+    while (state.round.phase === "night") state = advance(state, 10);
+  }
+  const { night } = state.round;
+  await mount(state);
+  const primary = document.querySelectorAll(".outcome .primary");
+  expect(primary).toHaveLength(1);
+  expect(primary[0].textContent).toContain("Go back to that morning");
+  await click(primary[0]);
+  expect(window.__game.getState().round).toMatchObject({
+    phase: "day",
+    night,
+    again: true,
+  });
 });

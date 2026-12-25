@@ -21,6 +21,7 @@ import {
   reward,
   migrateGame,
   startGame,
+  turnBack,
   skyOf,
 } from "../engine/campaign.js";
 import {
@@ -800,6 +801,13 @@ export function Village() {
                       setSelected(null);
                       setCard(null);
                       window.scrollTo?.(0, 0);
+                    }}
+                    onTurnBack={() => {
+                      setState(turnBack);
+                      setSelected(null);
+                      setCard(null);
+                      setMoving(null);
+                      setView("story");
                     }}
                     onRetry={() => {
                       setState((s) =>

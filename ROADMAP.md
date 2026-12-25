@@ -66,6 +66,9 @@
       village that already has the building they help.
 - [x] Four more dawn callers: a smith, a mapmaker, a goat, and a pedlar with a
       sealed box whose contents the seed decides.
+- [x] A fallen town can be taken back to that morning, once in a vigil, by
+      replaying its own record to that hour. The beacon then pays half, and no
+      oath, deed or mastery mark counts. Not on the road or an endless watch.
 - [x] The Candle snuffer, who darkens lanterns around it: two nights at the Last
       Beacon, and a stray in harder tellings and endless watches.
 - [x] Two more starting kits: cheaper bells and lanterns, and a stronger watch.

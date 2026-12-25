@@ -1346,11 +1346,13 @@ textarea {
   margin-bottom: 7px;
 }
 /* Small screens drop the heading that counts them. */
+.threat-card .button-row span {
+  color: inherit;
+  font-size: inherit;
+}
 .threat-card .flares-left {
   display: none;
   margin-left: 3px;
-  color: inherit;
-  font-size: inherit;
 }
 .retire {
   min-height: 44px;
@@ -3170,7 +3172,8 @@ kbd {
   }
 }
 /* The way onward stays in reach however long the record below it is. */
-.outcome .primary {
+.outcome .morning,
+.outcome > .primary {
   position: sticky;
   bottom: 4px;
   z-index: 1;
@@ -3854,4 +3857,14 @@ kbd {
   .threat-card .flare-word {
     display: none;
   }
+}
+
+.outcome .morning {
+  background: #20352b;
+}
+.outcome .morning small {
+  display: block;
+  margin-top: 6px;
+  color: #b9ccb4;
+  font-size: 12px;
 }

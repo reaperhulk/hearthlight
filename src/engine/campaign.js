@@ -1017,8 +1017,15 @@ export function wardenDamage(r, lit = null) {
 }
 // What an oath pays starts with rules 5; older vigils keep their bargain.
 export function keptOath(r) {
-  return r.phase === "won" && r.rules === RULES && known(OATHS, r.challenge);
+  return (
+    r.phase === "won" &&
+    !r.again &&
+    r.rules === RULES &&
+    known(OATHS, r.challenge)
+  );
 }
+export const beaconWorth = (r) =>
+  Math.ceil(TOWNS[r.town].reward / (r.again ? 2 : 1));
 export function reward(r) {
   if (r.road)
     return Math.round(
@@ -1029,7 +1036,7 @@ export function reward(r) {
         seasonOf(r.road).bonus,
     );
   return Math.round(
-    (r.completed * 3 + (r.phase === "won" ? TOWNS[r.town].reward : 0)) *
+    (r.completed * 3 + (r.phase === "won" ? beaconWorth(r) : 0)) *
       TIERS[r.tier || 0].bonus *
       (keptOath(r) ? OATH_BONUS : 1),
   );
@@ -1270,11 +1277,14 @@ function applyCommand(state, action) {
                 ...new Set([
                   ...(state.mastery?.[previous.town] || []),
                   "saved",
-                  ...(previous.stats.damage === 0 ? ["steadfast"] : []),
-                  ...(previous.stats.lost === 0 ? ["restorer"] : []),
-                  ...(known(OATHS, previous.challenge)
-                    ? [previous.challenge]
-                    : []),
+                  // A night held at the second try leaves no mark of mastery.
+                  ...(previous.again
+                    ? []
+                    : [
+                        previous.stats.damage === 0 && "steadfast",
+                        previous.stats.lost === 0 && "restorer",
+                        known(OATHS, previous.challenge) && previous.challenge,
+                      ].filter(Boolean)),
                 ]),
               ],
             }
@@ -2829,7 +2839,39 @@ export function replayRound(record) {
       throw new Error("Replay cannot reach its end");
     state = next;
   }
+  if (record.again === true) state.round.again = true;
   return state;
+}
+
+/** The morning before a town fell. Offered once in a vigil, and never on the
+ * road, in a scenario or in an endless watch, where falling is the ending. */
+export function canTurnBack(r) {
+  return Boolean(
+    r?.phase === "lost" &&
+    r.rules === RULES &&
+    r.night > 1 &&
+    !r.again &&
+    !r.road &&
+    !r.scenario &&
+    !r.endless &&
+    !r.replayTruncated,
+  );
+}
+// Everything ordered since that morning is forgotten, and the same night comes.
+export function turnBack(state) {
+  const r = state.round;
+  if (!canTurnBack(r)) return state;
+  const time = r.commands.findLast((c) => c.type === "start")?.time;
+  if (!(time > 0)) return state;
+  const { round } = replayRound({
+    ...r,
+    time,
+    commands: r.commands.filter((c) => c.time < time),
+    again: true,
+  });
+  if (round.phase !== "day" || round.night !== r.night) return state;
+  tale(round, "The village wakes to the same morning, and only you know it.");
+  return { ...state, round };
 }
 
 export function validScenario(def) {

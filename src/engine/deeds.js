@@ -168,7 +168,13 @@ export const DEEDS = {
   },
 };
 export function newDeeds(state, r) {
-  if (!r || r.scenario || !TOWNS[r.town] || ["day", "night"].includes(r.phase))
+  if (
+    !r ||
+    r.scenario ||
+    r.again ||
+    !TOWNS[r.town] ||
+    ["day", "night"].includes(r.phase)
+  )
     return [];
   return Object.keys(DEEDS).filter(
     (id) =>

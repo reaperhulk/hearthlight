@@ -29,6 +29,6 @@ export function shareText(r, daily = null) {
       .slice(-24)
       .map((m) => flame(m.share))
       .join(""),
-    outcome,
+    outcome + (r.again ? ", at the second try" : ""),
   ].join("\n");
 }
