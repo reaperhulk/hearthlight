@@ -2448,6 +2448,12 @@ kbd {
     bottom: 14px;
     width: clamp(140px, 11vw, 210px);
     transform: none;
+    grid-template-columns: 100%;
+    justify-items: start;
+  }
+  /* One line each, so nothing hops about as the names change. */
+  .night-hud small {
+    white-space: nowrap;
   }
 }
 @media (max-width: 760px) {

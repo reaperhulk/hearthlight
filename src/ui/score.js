@@ -719,9 +719,10 @@ export function soundEvent(event) {
       note(43, 1.0, 0.05, "effects", "cello", ctx.currentTime + 0.2);
       break;
     case "toll":
-      percussion(0.05, 1900, 0.25);
-      note(57, 1.6, 0.11, "effects", "bell");
-      note(64, 1.2, 0.05, "effects", "bell");
+      // Rung every few seconds, so it sits under the flares and the falls.
+      percussion(0.05, 1900, 0.15);
+      note(57, 1.6, 0.055, "effects", "bell");
+      note(64, 1.2, 0.026, "effects", "bell");
       break;
     case "beckon":
       note(62, 0.5, 0.06, "effects", "cello");
