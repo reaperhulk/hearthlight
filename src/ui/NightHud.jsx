@@ -23,6 +23,12 @@ const Marks = memo(
     a.wave.length === b.wave.length,
 );
 const waveEnd = (r) => Math.max(1, ...r.wave.map((e) => e.at)) + 2;
+function bossState(boss) {
+  if (boss.type === "king" && boss.enraged) return "The crown is broken";
+  if (boss.dive > 0) return `Under the water · ${Math.ceil(boss.dive)}s`;
+  if (boss.shell > 0) return `${ENEMIES[boss.type].name} · crust ${boss.shell}`;
+  return ENEMIES[boss.type].name;
+}
 export function NightHud({ r }) {
   const end = waveEnd(r);
   const bosses = r.enemies.filter((e) => ENEMIES[e.type].boss);
@@ -37,9 +43,7 @@ export function NightHud({ r }) {
           key={boss.id}
           className={`boss-bar ${boss.type} ${boss.enraged ? "enraged" : ""}`}
         >
-          <span>
-            {boss.enraged ? "The crown is broken" : ENEMIES[boss.type].name}
-          </span>
+          <span>{bossState(boss)}</span>
           <div
             role="meter"
             aria-label={`${ENEMIES[boss.type].name} health`}

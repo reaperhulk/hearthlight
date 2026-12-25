@@ -14,17 +14,20 @@
       veteran still wins every town. Crowned enemies live about twice as long.
 - [x] An Ember sink: seven keepsakes and a second place on the mantel.
 - [x] Today’s vigil: town, tier and seed from the date.
-- [x] Eighteen deeds and a watch book of creatures met; calling the next group
+- [x] Twenty deeds and a watch book of creatures met; calling the next group
       early for Glow at dawn; a night-by-night record that can be copied.
 - [x] Six skies from the second night to the eve of a finale. Each is a pure
       function of town, night and seed (`skyFor`), shown in the plan first.
 - [x] Strays on harder tiers and past the end of an endless watch. Bots were
       untouched until the finale and then wiped out; pressure now climbs.
-      `round.skies` dates a vigil (absent, true, 2, 3) so older ones keep the
-      weather, waves and callers they began with.
+      `round.skies` dates a vigil (absent, true, 2, 3, 4) so older ones keep the
+      weather, waves, callers and crowns they began with.
 - [x] Finer work: five more levels per specialized building. Glow had gone
       unspent from the tenth night of an endless watch.
 - [x] Tower orders, mending a road by night, and five more dawn callers.
+- [x] The marsh and the ridge end with crowns of their own: a queen who slips
+      under walls and a colossus with a crust to crack. Both answer to flares
+      and bells, and vigils already begun still meet the Antlered king.
 - [x] Crowded battles draw for about a third less main-thread time. Poses are cropped,
       copied on whole pixels and warmed while the player plans.
 - [ ] Human play of the new towns and tiers; the numbers above are bots only.
@@ -49,7 +52,6 @@ are implemented; physical-device and listening claims still require evidence.
 - [x] Cold loading, placement, audio startup and a 30-second sustained battle probe.
 - [x] Frame, input and readiness budgets enforced before deployment; bounded collections.
 - [x] CI, offline, viewport and live browser verification; device limitations documented.
-
 
 Live play confirmed a preserved save can finish, a new campaign can breach
 and recover, and its actual browser record reproduces in the visual viewer.
@@ -535,8 +537,7 @@ commit pushed to main. Update checkboxes as work lands.
       found the game running at **15fps on a phone-grade core** — and
       the cause was not the JS everyone had been optimizing. A CPU
       profile put 96% of the frame in `(program)`: rasterization. No-oping
-      `fillRect` alone restored 59fps; halving the backing store restored
-      55. The game was fill-rate bound on five full-canvas gradient fills
+      `fillRect` alone restored 59fps; halving the backing store restored 55. The game was fill-rate bound on five full-canvas gradient fills
       per frame. Now: sky, soil, rings, pads and vignette live on two
       cached layers (full day, full dark) cross-faded by the hour, so the
       2.5s dusk ease rebuilds nothing; the Heart's additive glow is
@@ -551,7 +552,7 @@ commit pushed to main. Update checkboxes as work lands.
       queue. Two problems, both structural.
       (1) The Ember root fanned three ways off one node: a shelf, not a
       path. Chaining it (choir → frontier → light) was the obvious fix
-      and measured *terribly* — outerRing is a -1.0n drag in a young town
+      and measured _terribly_ — outerRing is a -1.0n drag in a young town
       that only pays across an arc, so making it a toll on the way to the
       Heartstone collapsed its arc value from +14.2 to +1.2 and flattened
       the whole meta climb (7.4 -> 7.6n, and the "later rounds are longer"
@@ -774,9 +775,9 @@ commit pushed to main. Update checkboxes as work lands.
   pinnacles crown their roots, sealed behind proven vigils (8/10/12
   nights); the Long Dawn is the tree's crown and closes the story. The
   tree's prerequisites are balance-neutral by construction (child cost
-  >= parent cost; edges run forward through META_ORDER, both unit-
-  asserted). Ceilings: every node kindled 23.4n mean / 30 best; every
-  rank poured 25.6n / 33 — and both still fall.
+  > = parent cost; edges run forward through META_ORDER, both unit-
+  > asserted). Ceilings: every node kindled 23.4n mean / 30 best; every
+  > rank poured 25.6n / 33 — and both still fall.
 - Render: on a 4x-throttled core — day 58fps, late night 60fps, and the
   heaviest frame the game draws (dusk, seventeen shades inbound behind
   the night banner) ~52fps with no hitch. Guarded by `npm run perf:probe`,

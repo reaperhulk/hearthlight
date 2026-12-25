@@ -111,6 +111,58 @@ describe("new enemies", () => {
     quiet = run(quiet, 4);
     expect(quiet.round.enemies).toHaveLength(1);
   });
+  it("the drowned queen slips past walls, and a flare brings her up", () => {
+    let s = run(encounter("queen", [["0-0", "wall"]]), 4);
+    const queen = () => s.round.enemies[0];
+    queen().hp = queen().maxHp * 0.7;
+    s = advance(s, 0.05);
+    expect(types(s)).toContain("dive");
+    expect(queen().dive).toBeGreaterThan(4);
+    const hp = queen().hp;
+    s = run(s, 2);
+    expect(queen().hp).toBe(hp);
+    s = command(s, { type: "burst", lane: 0 });
+    expect(queen().dive).toBe(0);
+    expect(queen().hp).toBeLessThan(hp);
+    // One dive for each quarter, never a fourth.
+    for (let i = 0; i < 400 && queen(); i++) {
+      queen().hp = queen().maxHp * 0.2;
+      s = advance(s, 0.05);
+    }
+    expect(types(s).filter((x) => x === "dive")).toHaveLength(3);
+  });
+  it("the colossus shrugs off blows until its crust is broken", () => {
+    let s = run(encounter("slag"), 3);
+    const slag = () => s.round.enemies[0];
+    const flare = () => {
+      const before = slag().hp;
+      s.round.bursts = 1;
+      s.round.burstCooldown = 0;
+      s = command(s, { type: "burst", lane: 0 });
+      return before - slag().hp;
+    };
+    const first = flare();
+    expect(slag().shell).toBe(ENEMIES.slag.shell - 4);
+    flare();
+    const last = flare();
+    expect(slag().shell).toBe(0);
+    expect(types(s)).toContain("crack");
+    expect(last).toBeGreaterThan(first * 2);
+  });
+  it("vigils begun before the new crowns still meet the king", () => {
+    for (const [town, crown] of [
+      ["marsh", "queen"],
+      ["ridge", "slag"],
+    ]) {
+      const kinds = (edition) =>
+        makeWave(town, 6, 7, 0, edition).map((e) => e.type);
+      expect(kinds(4)).toContain(crown);
+      expect(kinds(4)).not.toContain("king");
+      expect(kinds(3)).toContain("king");
+      expect(kinds(3)).not.toContain(crown);
+      expect(kinds(3)).toHaveLength(kinds(4).length);
+    }
+  });
 });
 
 describe("the bell tower", () => {
@@ -304,7 +356,7 @@ describe("strays on harder tiers", () => {
   });
   it("replay exactly", () => {
     const end = playTier("meadow", 1, 9).round;
-    expect(end.skies).toBe(3);
+    expect(end.skies).toBe(4);
     const again = replayRound(end).round;
     expect([again.phase, again.heart, again.time]).toEqual([
       end.phase,

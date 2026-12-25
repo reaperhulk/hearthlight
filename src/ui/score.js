@@ -627,6 +627,18 @@ export function soundEvent(event) {
       note(70, 0.7, 0.06, "effects", "flute");
       note(75, 0.7, 0.05, "effects", "flute", ctx.currentTime + 0.22);
       break;
+    case "crack":
+      percussion(0.7, 520, 0.9);
+      percussion(0.2, 2600, 0.5, "effects", ctx.currentTime + 0.04);
+      note(31, 1.1, 0.12, "effects", "cello");
+      break;
+    case "dive":
+    case "rise":
+      percussion(0.55, event.type === "dive" ? 420 : 1500, 0.55);
+      (event.type === "dive" ? [70, 63] : [63, 70]).forEach((n, i) =>
+        note(n, 0.6, 0.05, "effects", "flute", ctx.currentTime + i * 0.14),
+      );
+      break;
     case "split":
       percussion(0.18, 900, 0.6);
       percussion(0.12, 2100, 0.35, "effects", ctx.currentTime + 0.05);
@@ -680,9 +692,16 @@ export function soundEvent(event) {
       break;
     case "approach":
       note(
-        { king: 36, mother: 73, brute: 43, brood: 47, runner: 76, moth: 82 }[
-          event.enemyType
-        ] || 55,
+        {
+          king: 36,
+          slag: 31,
+          queen: 65,
+          mother: 73,
+          brute: 43,
+          brood: 47,
+          runner: 76,
+          moth: 82,
+        }[event.enemyType] || 55,
         0.45,
         0.04,
         "effects",

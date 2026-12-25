@@ -42,6 +42,18 @@ export const DEEDS = {
     embers: 5,
     test: (r) => r.felled?.mother > 0,
   },
+  queen: {
+    name: "Dry land",
+    detail: "Banish the Drowned queen.",
+    embers: 4,
+    test: (r) => r.felled?.queen > 0,
+  },
+  slag: {
+    name: "Cold iron",
+    detail: "Banish the Slag colossus.",
+    embers: 4,
+    test: (r) => r.felled?.slag > 0,
+  },
   callers: {
     name: "The door is open",
     detail: "Answer three callers in one vigil.",

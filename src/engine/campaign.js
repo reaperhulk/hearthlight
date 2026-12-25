@@ -463,6 +463,9 @@ function validRound(r) {
           e.burnRate,
           e.deaf,
           e.call,
+          e.dive ?? 0,
+          e.dives ?? 0,
+          e.shell ?? 0,
         ].every(Number.isFinite),
     )
   )
@@ -535,7 +538,9 @@ function validRound(r) {
 }
 
 export function currentEncounter(r) {
-  return (r.rules === 4 ? fourthEncounter : encounterFor)(r.town, r.night);
+  return r.rules === 4
+    ? fourthEncounter(r.town, r.night)
+    : encounterFor(r.town, r.night, Number(r.skies || 0));
 }
 // `skies` dates a vigil: absent before weather, true with weather alone, 2 once
 // harder tiers brought strays. Older vigils finish as they began.
@@ -621,7 +626,7 @@ export function startGame(
   endless = false,
   challenge = "standard",
   tier = 0,
-  skies = 3,
+  skies = 4,
 ) {
   if (
     state.round ||
@@ -1241,8 +1246,10 @@ function applyCommand(state, action) {
         enemy.warned = false;
         enemy.raid = null;
         enemy.detour = 0;
-        enemy.hp -= 9;
-        enemy.stun = 2 + (weather(r).daze || 0);
+        surface(enemy);
+        crack(r, enemy, 4);
+        enemy.hp -= 9 * (enemy.shell > 0 ? 0.35 : 1);
+        enemy.stun = Math.max(enemy.stun, 2 + (weather(r).daze || 0));
         enemy.progress = Math.max(0, enemy.progress - 0.12);
         enemy.windup = ENEMIES[enemy.type].interval;
         enemy.call = CALL;
@@ -1429,11 +1436,30 @@ function makeEnemy(r, spawn, progress = 0) {
     warned: false,
     deaf: 0,
     call: CALL,
+    dive: 0,
+    dives: 0,
+    shell: def.shell || 0,
   };
 }
 // What each raider leaves the road for.
 const QUARRY = { runner: "farm", moth: "lantern" };
-const HEAVY = ["brute", "king", "mother"];
+const HEAVY = ["brute", "king", "mother", "queen", "slag"];
+// Seconds the Drowned queen stays under, and what each blow does to a crust.
+export const DIVE = 5;
+const CRACKS = { warden: 1, twins: 1, thorns: 2 };
+const BELL_CRACK = 3;
+function crack(r, enemy, n) {
+  if (!(enemy.shell > 0)) return;
+  enemy.shell = Math.max(0, enemy.shell - n);
+  if (enemy.shell > 0) return;
+  enemy.enraged = true;
+  enemy.stun = Math.max(enemy.stun, 2);
+  event(r, "crack", { ...enemyPosition(r, enemy), lane: enemy.lane });
+  tale(r, "The crust splits, and light pours out. It is hurrying now.");
+}
+function surface(enemy) {
+  if (enemy.dive > 0) enemy.dive = 0;
+}
 
 function simulate(r) {
   r.time = Math.round((r.time + STEP) * 1000) / 1000;
@@ -1485,8 +1511,9 @@ function simulate(r) {
   }
   const positions = new Map(r.enemies.map((e) => [e.id, enemyPosition(r, e)]));
   const hurt = (enemy, damage, source, from) => {
-    if (enemy.hp <= 0) return;
-    enemy.hp -= damage;
+    if (enemy.hp <= 0 || enemy.dive > 0) return;
+    if (CRACKS[source]) crack(r, enemy, CRACKS[source]);
+    enemy.hp -= damage * (enemy.shell > 0 ? 0.35 : 1);
     event(r, "hit", {
       source,
       from,
@@ -1532,7 +1559,12 @@ function simulate(r) {
     const range = buildingRange(b, r, slot);
     const prefer = { strong: (e) => e.hp, weak: (e) => -e.hp }[b.aim];
     const targets = r.enemies
-      .filter((e) => e.hp > 0 && distance(slot, positions.get(e.id)) <= range)
+      .filter(
+        (e) =>
+          e.hp > 0 &&
+          !(e.dive > 0) &&
+          distance(slot, positions.get(e.id)) <= range,
+      )
       .sort(
         (a, b) =>
           (prefer ? prefer(b) - prefer(a) : 0) || b.progress - a.progress,
@@ -1564,7 +1596,10 @@ function simulate(r) {
   w.cooldown = Math.max(0, w.cooldown - STEP);
   const threats = r.enemies
     .filter(
-      (e) => e.hp > 0 && distance(w, positions.get(e.id)) < wardenReach(r),
+      (e) =>
+        e.hp > 0 &&
+        !(e.dive > 0) &&
+        distance(w, positions.get(e.id)) < wardenReach(r),
     )
     .sort((a, b) => b.progress - a.progress);
   w.targetEnemy = w.deployed ? (threats[0]?.id ?? null) : null;
@@ -1583,7 +1618,12 @@ function simulate(r) {
     const foe =
       twins.cooldown < 1e-8 &&
       r.enemies
-        .filter((e) => e.hp > 0 && distance(post, positions.get(e.id)) < 0.12)
+        .filter(
+          (e) =>
+            e.hp > 0 &&
+            !(e.dive > 0) &&
+            distance(post, positions.get(e.id)) < 0.12,
+        )
         .sort((a, b) => b.progress - a.progress)[0];
     if (foe) {
       hurt(foe, 5, "twins", post);
@@ -1613,14 +1653,31 @@ function simulate(r) {
       event(r, "enrage", { ...positions.get(enemy.id), lane: enemy.lane });
       tale(r, "The crown breaks. The Hollow king quickens its heavy strike.");
     }
+    if (
+      enemy.type === "queen" &&
+      enemy.dives < 3 &&
+      enemy.hp <= enemy.maxHp * (0.75 - enemy.dives * 0.25)
+    ) {
+      enemy.dives++;
+      enemy.dive = DIVE;
+      enemy.stun = 0;
+      enemy.warned = false;
+      event(r, "dive", { ...positions.get(enemy.id), lane: enemy.lane });
+    }
+    if (enemy.dive > 0) {
+      enemy.dive = Math.max(0, enemy.dive - STEP);
+      if (enemy.dive === 0)
+        event(r, "rise", { ...positions.get(enemy.id), lane: enemy.lane });
+    }
     if (enemy.stun > 0) {
       enemy.stun = Math.max(0, enemy.stun - STEP);
       continue;
     }
     const def = ENEMIES[enemy.type],
-      interval = def.interval * (enemy.enraged ? 0.72 : 1),
+      angry = enemy.type === "king" && enemy.enraged,
+      interval = def.interval * (angry ? 0.72 : 1),
       damage = Math.round(
-        (def.damage + (enemy.enraged ? 4 : 0)) * (r.tier >= 3 ? 1.25 : 1),
+        (def.damage + (angry ? 4 : 0)) * (r.tier >= 3 ? 1.25 : 1),
       );
     if (enemy.type === "mother") {
       enemy.call -= STEP;
@@ -1646,6 +1703,7 @@ function simulate(r) {
         }
       }
     }
+    if (enemy.progress >= 1) surface(enemy);
     let target = null;
     if (enemy.raid) {
       const site = r.slots.find((s) => s.id === enemy.raid);
@@ -1683,11 +1741,13 @@ function simulate(r) {
         continue;
       target = site;
     } else {
-      const flies = enemy.type === "moth";
+      const flies = enemy.type === "moth",
+        under = enemy.dive > 0;
       const wall = r.slots
         .filter(
           (s) =>
             !flies &&
+            !under &&
             s.lane === enemy.lane &&
             s.building?.type === "wall" &&
             s.progress >= enemy.progress - 0.005,
@@ -1716,6 +1776,8 @@ function simulate(r) {
               (0.405 / routeLength(r.town, enemy.lane, r.layout)) *
               (lamp ? (lamp.building.branch === "reach" ? 0.5 : 0.7) : 1) *
               (near("herald", enemy) ? 1.45 : 1) *
+              (under ? 1.4 : 1) *
+              (enemy.type === "slag" && enemy.enraged ? 1.35 : 1) *
               (sky.pace && !(flies && sky.pace < 1) ? sky.pace : 1),
         );
         enemy.windup = interval;
@@ -1876,7 +1938,13 @@ function simulate(r) {
     r.night++;
     r.phase = "day";
     r.undo = null;
-    r.wave = makeWave(r.town, r.night, r.seed, r.skies >= 2 ? stirring(r) : 0);
+    r.wave = makeWave(
+      r.town,
+      r.night,
+      r.seed,
+      r.skies >= 2 ? stirring(r) : 0,
+      Number(r.skies || 0),
+    );
     if (r.completed % 2 === 0) {
       r.offers = blessingOffers(r);
     }
@@ -1907,6 +1975,10 @@ function toll(r, slot, positions, hurt) {
     (weather(r).tolls || BUILDINGS.bell.interval) -
     CRAFT.bell.haste * (b.craft || 0);
   for (const enemy of heard) {
+    if (enemy.deaf <= 0) {
+      surface(enemy);
+      crack(r, enemy, BELL_CRACK);
+    }
     const strike = (b.branch === "toll" ? 5 : 0) + (r.tonight.polish ? 2 : 0);
     if (strike) hurt(enemy, strike, "bell", { x: slot.x, y: slot.y });
     if (enemy.deaf > 0 || enemy.hp <= 0) continue;
@@ -1986,7 +2058,7 @@ export function replayRound(record) {
         record.endless,
         record.challenge || "standard",
         record.tier || 0,
-        [2, 3].includes(record.skies) ? record.skies : Boolean(record.skies),
+        [2, 3, 4].includes(record.skies) ? record.skies : Boolean(record.skies),
       );
   for (const action of record.commands) {
     if (

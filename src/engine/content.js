@@ -218,6 +218,30 @@ export const ENEMIES = {
       "Every 9 seconds she calls two moths from her sleeves. A flare or a bell delays the call.",
   },
 };
+// Crowns that belong to one town each.
+ENEMIES.queen = {
+  name: "Drowned queen",
+  hp: 205,
+  speed: 0.024,
+  damage: 18,
+  interval: 3.4,
+  color: "#6fb7a8",
+  boss: true,
+  description:
+    "At three quarters, half and a quarter of her health she slips under for 5 seconds, where nothing can strike her and walls do not stop her. A flare or a bell brings her up.",
+};
+ENEMIES.slag = {
+  name: "Slag colossus",
+  hp: 215,
+  speed: 0.022,
+  damage: 24,
+  interval: 3.8,
+  color: "#d9825a",
+  boss: true,
+  shell: 12,
+  description:
+    "Its crust turns aside most of every blow until it is broken. Warden strikes crack it, bells and thorns crack it more, and a flare most of all. Broken, it walks faster.",
+};
 ENEMIES.king.boss = true;
 export const counted = (n, type) =>
   `${n} ${ENEMIES[type].name}${n === 1 ? "" : "s"}`;
@@ -950,11 +974,11 @@ export function randomSequence(seed) {
   };
 }
 
-export function makeWave(town, night, seed, stirred = 0) {
-  const definition = encounterFor(town, night);
+export function makeWave(town, night, seed, stirred = 0, edition = 4) {
+  const definition = encounterFor(town, night, edition);
   if (stirred)
     return [
-      ...makeWave(town, night, seed),
+      ...makeWave(town, night, seed, 0, edition),
       ...strays(town, night, seed, stirred),
     ]
       .sort((a, b) => a.at - b.at)

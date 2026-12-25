@@ -11,9 +11,16 @@ export function BattleControls({ r, act, onRoad }) {
   const cue = r.events
     .filter(
       (e) =>
-        ["raid", "windup", "heart", "fall", "assault", "call"].includes(
-          e.type,
-        ) && r.time - e.time < 4,
+        [
+          "raid",
+          "windup",
+          "heart",
+          "fall",
+          "assault",
+          "call",
+          "dive",
+          "crack",
+        ].includes(e.type) && r.time - e.time < 4,
     )
     .at(-1);
   const roadName =
@@ -28,6 +35,8 @@ export function BattleControls({ r, act, onRoad }) {
     ? {
         raid: `${quarry === "lantern" ? "Lantern attacked" : "Farm raid"} on ${roadName}. Send the Warden or use a flare.`,
         call: `The Pale mother calls moths onto ${roadName}. A flare or a bell delays her.`,
+        dive: `The Drowned queen slips under on ${roadName}. A flare or a bell brings her up.`,
+        crack: `The colossus is cracked open on ${roadName}. Everything hurts it now.`,
         windup: `Heavy strike preparing on ${roadName}. A flare can interrupt.`,
         heart: `The Hearth is taking damage from ${roadName}.`,
         fall: `A defense fell on ${roadName}.`,

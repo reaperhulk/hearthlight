@@ -375,6 +375,8 @@ export function VillageMap({
             brood: "⬢",
             herald: "⚑",
             mother: "♕",
+            queen: "♛",
+            slag: "♛",
           };
           return (
             <button

@@ -2706,3 +2706,12 @@ kbd {
   border-color: #d8ffe2;
   box-shadow: 0 0 0 2px #bfe6c966;
 }
+.boss-bar.queen i {
+  background: linear-gradient(90deg, #2f6f6c, #8fe0cc);
+}
+.boss-bar.slag i {
+  background: linear-gradient(90deg, #6a5757, #b5a19c);
+}
+.boss-bar.slag.enraged i {
+  background: linear-gradient(90deg, #a03a2c, #ffb35c);
+}

@@ -309,6 +309,332 @@ export const dusk = {
     );
     circle(ctx, 12 + beat * 3, -9 + beat * 11, 2.6, "#fff0cf");
   },
+  queen(ctx, f) {
+    const s = Math.sin(f * TAU) * 2,
+      c = Math.cos(f * TAU) * 1.6;
+    // She stands in water that came with her.
+    ellipse(ctx, 0, 26, 33, 8, "#1c4a50");
+    ellipse(ctx, 0, 25, 27 + c, 5.6, "#3f8d8b");
+    blob(
+      ctx,
+      [
+        [-23 - s, 26],
+        [-17, 6],
+        [-13, -17],
+        [0, -25],
+        [13, -17],
+        [16, 6],
+        [24 - s, 26],
+        [11, 22 + c],
+        [0, 27],
+        [-12, 22 - c],
+      ],
+      "#2f6f6c",
+      INK,
+      2.1,
+    );
+    blob(
+      ctx,
+      [
+        [-15 - s, 22],
+        [-11, 0],
+        [-6, -17],
+        [1, -20],
+        [-2, 4],
+        [-5, 21],
+      ],
+      "#59a598",
+    );
+    for (const x of [-9, 2, 11])
+      line(
+        ctx,
+        [
+          [x * 0.5, -2],
+          [x * 0.9 + s * 0.4, 9],
+          [x * 1.3, 20],
+        ],
+        "#1d4f5080",
+        1.8,
+      );
+    // One hand trails, the other carries a drowned lantern.
+    line(
+      ctx,
+      [
+        [-11, -12],
+        [-23, -2 + s],
+        [-27, 9 + s],
+      ],
+      "#9fc7b4",
+      4.6,
+    );
+    line(
+      ctx,
+      [
+        [11, -12],
+        [23, -8 - s * 0.6],
+        [29, -14 - s * 0.6],
+      ],
+      "#9fc7b4",
+      4.6,
+    );
+    line(
+      ctx,
+      [
+        [29, -14 - s * 0.6],
+        [29, -5 - s * 0.6],
+      ],
+      INK,
+      1.6,
+    );
+    path(
+      ctx,
+      [
+        [24.5, -5 - s * 0.6],
+        [33.5, -5 - s * 0.6],
+        [32, 6 - s * 0.6],
+        [26, 6 - s * 0.6],
+      ],
+      "#7cf0d8",
+      INK,
+      1.5,
+    );
+    // Long wet hair on both sides of a tired face.
+    blob(
+      ctx,
+      [
+        [-14, -8],
+        [-16, -28],
+        [-9, -44],
+        [8, -45],
+        [16, -29],
+        [15, -6],
+        [9, 2 + s],
+        [8, -20],
+        [-7, -20],
+        [-9, 4 - s],
+      ],
+      "#173c40",
+      INK,
+      1.8,
+    );
+    blob(
+      ctx,
+      [
+        [-7, -21],
+        [-8, -33],
+        [0, -39],
+        [8, -33],
+        [7, -21],
+        [0, -16],
+      ],
+      "#c4dcc9",
+      INK,
+      1.5,
+    );
+    for (const d of [-1, 1]) {
+      ellipse(ctx, d * 3.4, -28, 1.7, 2.3, "#123133");
+      circle(ctx, d * 3.4, -28.4, 0.8, "#9ffbe4");
+      line(
+        ctx,
+        [
+          [d * 3.4, -25],
+          [d * 3.6, -21],
+        ],
+        "#6fb7a8",
+        1.2,
+      );
+    }
+    // A crown of reeds and bulrushes.
+    line(
+      ctx,
+      [
+        [-10, -39],
+        [0, -42],
+        [10, -39],
+      ],
+      "#b59a5b",
+      4,
+    );
+    for (const [x, h] of [
+      [-9, 11],
+      [-4.5, 16],
+      [0, 20],
+      [4.5, 16],
+      [9, 11],
+    ]) {
+      const tip = [x * 1.35 + s * 0.3, -41 - h];
+      line(ctx, [[x, -40], tip], "#7f9a58", 1.8);
+      line(
+        ctx,
+        [
+          [tip[0], tip[1] + 6],
+          [tip[0], tip[1]],
+        ],
+        "#7a4f33",
+        3.6,
+      );
+    }
+  },
+  // `broken` once the crust has split.
+  slag(ctx, f, broken) {
+    const step = Math.sin(f * TAU) * 3,
+      heave = Math.abs(Math.cos(f * TAU)) * 1.6;
+    const rock = broken ? "#8f3d28" : "#4b4244",
+      face = broken ? "#d9693a" : "#6d6162",
+      seam = broken ? "#ffe29a" : "#ff9350";
+    for (const d of [-1, 1])
+      blob(
+        ctx,
+        [
+          [d * 7, 8],
+          [d * 20, 8],
+          [d * 21 + step * d, 27],
+          [d * 6 + step * d, 28],
+        ],
+        rock,
+        INK,
+        2,
+      );
+    // Arms like two boulders on a chain of stones.
+    for (const d of [-1, 1]) {
+      const swing = step * d;
+      blob(
+        ctx,
+        [
+          [d * 18, -26 - heave],
+          [d * 32, -20],
+          [d * 34, 0 + swing],
+          [d * 25, 3 + swing],
+          [d * 20, -10],
+        ],
+        rock,
+        INK,
+        2,
+      );
+      blob(
+        ctx,
+        [
+          [d * 23, 0 + swing],
+          [d * 36, -1 + swing],
+          [d * 39, 11 + swing],
+          [d * 30, 18 + swing],
+          [d * 21, 11 + swing],
+        ],
+        face,
+        INK,
+        2,
+      );
+    }
+    blob(
+      ctx,
+      [
+        [-22, 12],
+        [-29, -10 - heave],
+        [-22, -33 - heave],
+        [-6, -40 - heave],
+        [9, -39 - heave],
+        [24, -31 - heave],
+        [28, -8 - heave],
+        [21, 13],
+        [0, 17],
+      ],
+      rock,
+      INK,
+      2.4,
+    );
+    blob(
+      ctx,
+      [
+        [-18, 6],
+        [-24, -10 - heave],
+        [-18, -29 - heave],
+        [-4, -35 - heave],
+        [-8, -14],
+        [-6, 6],
+      ],
+      face,
+    );
+    // Heat in the seams, and a furnace where a mouth would be.
+    for (const seamline of [
+      [
+        [-20, -16],
+        [-11, -9],
+        [-13, 3],
+        [-4, 10],
+      ],
+      [
+        [21, -20],
+        [13, -11],
+        [16, 0],
+        [8, 9],
+      ],
+      [
+        [-11, -9],
+        [0, -4],
+        [13, -11],
+      ],
+    ])
+      line(
+        ctx,
+        seamline.map(([x, y]) => [x, y - heave * 0.5]),
+        seam,
+        broken ? 3.6 : 1.9,
+      );
+    blob(
+      ctx,
+      [
+        [-13, -30 - heave],
+        [-9, -47 - heave],
+        [2, -52 - heave],
+        [12, -46 - heave],
+        [15, -29 - heave],
+        [1, -23 - heave],
+      ],
+      rock,
+      INK,
+      2,
+    );
+    path(
+      ctx,
+      [
+        [-7, -33 - heave],
+        [9, -33 - heave],
+        [6, -26.5 - heave],
+        [-4, -26.5 - heave],
+      ],
+      seam,
+      INK,
+      1.4,
+    );
+    for (const x of [-4, 6])
+      path(
+        ctx,
+        [
+          [x - 3.2, -41 - heave],
+          [x + 3.2, -39.5 - heave],
+          [x, -36.5 - heave],
+        ],
+        "#ffdf9a",
+      );
+    // A crown of cooled spikes.
+    for (const [x, h, lean] of [
+      [-9, 8, -4],
+      [-3, 12, -1],
+      [4, 13, 2],
+      [10, 8, 5],
+    ])
+      path(
+        ctx,
+        [
+          [x - 3.4, -46 - heave],
+          [x + 3.4, -46 - heave],
+          [x + lean, -48 - h - heave],
+        ],
+        face,
+        INK,
+        1.5,
+      );
+  },
   mother(ctx, f, rage) {
     const s = Math.sin(f * TAU) * 2.2;
     const eye = rage ? "#ff9a5e" : "#bfe6ff";

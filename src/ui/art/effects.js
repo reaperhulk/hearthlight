@@ -138,6 +138,27 @@ export function createEffects() {
         });
         shake = Math.max(shake, 0.6);
         break;
+      case "crack":
+        burst(p.x, p.y - 12, n(34), ["#ffb35c", "#ffe29a", "#5a4c4c"], {
+          speed: 150,
+          life: 0.85,
+          size: 4,
+          lift: 80,
+        });
+        label(p.x, p.y - 72, "Crust broken", "#ffd9a0", 15);
+        shake = Math.max(shake, 0.7);
+        break;
+      case "dive":
+      case "rise":
+        burst(p.x, p.y + 8, n(20), ["#9ff0de", "#59a598", "#e2fff7"], {
+          speed: 100,
+          life: 0.6,
+          size: 3,
+          lift: 70,
+        });
+        if (e.type === "dive")
+          label(p.x, p.y - 30, "She slips under", "#b9fff0", 13);
+        break;
       case "split":
         burst(p.x, p.y, n(18), ["#d0bb8d", "#8c7753", "#ffe0a0"], {
           speed: 105,

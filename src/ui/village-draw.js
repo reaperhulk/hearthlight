@@ -421,6 +421,43 @@ export function paintLiving(
         ctx.setLineDash([]);
       }
     }
+    if (enemy.dive > 0) {
+      // Under the water: a pool that travels, rings, and the tips of her crown.
+      const f = lively ? (clock * 0.7) % 1 : 0.5;
+      ctx.save();
+      ctx.translate(p.x, p.y + 10);
+      ctx.scale(1, 0.42);
+      circle(ctx, 0, 0, 46, "#8fe6d4");
+      circle(ctx, 0, 0, 42, "#1f6a6c");
+      circle(ctx, 0, 4, 31, "#0f3b40");
+      for (const age of [f, (f + 0.5) % 1]) {
+        ctx.globalAlpha = 1 - age;
+        ring(ctx, 0, 0, 30 + age * 46, "#c9fff2", 3.4);
+      }
+      ctx.restore();
+      for (const x of [-12, -6, 0, 6, 12]) {
+        const top = p.y - 6 + Math.abs(x) * 0.7;
+        line(
+          ctx,
+          [
+            [p.x + x, p.y + 12],
+            [p.x + x * 1.15, top],
+          ],
+          "#a5bd74",
+          2,
+        );
+        line(
+          ctx,
+          [
+            [p.x + x * 1.15, top + 5],
+            [p.x + x * 1.15, top - 2],
+          ],
+          "#a86c43",
+          4,
+        );
+      }
+      continue;
+    }
     paintCreature(ctx, enemy, p.x, p.y, clock, {
       left: p.left,
       moving: p.moving,

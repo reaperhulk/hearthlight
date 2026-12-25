@@ -153,9 +153,9 @@ export const ENCOUNTERS = {
     ),
     encounter(
       "The drowned crown",
-      "Two assaults. The king takes the causeway while raiders strike both banks.",
+      "Two assaults. The queen slips under your walls when she is hurt. Save a flare or a bell to bring her up.",
       [
-        [2, 0, "king", 1, 1],
+        [2, 0, "queen", 1, 1],
         [4, 0, "mist", 1, 1],
         [6, 0, "shade", 4, 2],
         [14, 1, "runner", 4, 2],
@@ -222,9 +222,9 @@ export const ENCOUNTERS = {
     ),
     encounter(
       "The cinder crown",
-      "Two assaults. The king threatens North; the final reinforcements enter at the other gates.",
+      "Two assaults. Crack the colossus with flares, bells and the Warden before you trust arrows to finish it.",
       [
-        [2, 0, "king", 1, 1],
+        [2, 0, "slag", 1, 1],
         [4, 0, "brute", 1, 1],
         [10, 1, "runner", 4, 2],
         [18, 2, "shade", 4, 2],
@@ -411,7 +411,35 @@ export const ENCOUNTERS = {
     ),
   ],
 };
-export function encounterFor(town, night) {
-  const list = ENCOUNTERS[town] || ENCOUNTERS.first;
+// The crowns two towns wore before they had their own, for vigils already begun.
+const BORROWED = {
+  marsh: [
+    "The king takes the causeway while raiders strike both banks.",
+    "queen",
+  ],
+  ridge: [
+    "The king threatens North; the final reinforcements enter at the other gates.",
+    "slag",
+  ],
+};
+const borrowed = Object.fromEntries(
+  Object.entries(BORROWED).map(([town, [text, crown]]) => [
+    town,
+    ENCOUNTERS[town].map((night) =>
+      night.finale
+        ? {
+            ...night,
+            lesson: `Two assaults. ${text}`,
+            groups: night.groups.map((g) =>
+              g[2] === crown ? [g[0], g[1], "king", g[3], g[4]] : g,
+            ),
+          }
+        : night,
+    ),
+  ]),
+);
+export function encounterFor(town, night, edition = 4) {
+  const list =
+    (edition < 4 && borrowed[town]) || ENCOUNTERS[town] || ENCOUNTERS.first;
   return list[(night - 1) % list.length];
 }
