@@ -1,3 +1,4 @@
+import { GuestIcon } from "./GuestIcon.jsx";
 import { WAYFARERS } from "../engine/wayfarers.js";
 import { Fireplace, Keepsake } from "./art/Keepsake.jsx";
 import { useCallback, useState } from "react";
@@ -511,15 +512,19 @@ function WatchBook({ state }) {
                 const times = state.guestbook[name];
                 return (
                   <li key={name} className={times ? "" : "unmet"}>
-                    <strong>{times ? name : "An empty bed"}</strong>
-                    {times ? (
-                      <>
-                        <em>{who[0].toUpperCase() + who.slice(1)}.</em> {stayed}
-                        {times > 1 && <small>Brought in {times} times</small>}
-                      </>
-                    ) : (
-                      "Somebody is still on the road."
-                    )}
+                    <GuestIcon name={name} dark={!times} />
+                    <span>
+                      <strong>{times ? name : "An empty bed"}</strong>
+                      {times ? (
+                        <>
+                          <em>{who[0].toUpperCase() + who.slice(1)}.</em>{" "}
+                          {stayed}
+                          {times > 1 && <small>Brought in {times} times</small>}
+                        </>
+                      ) : (
+                        "Somebody is still on the road."
+                      )}
+                    </span>
                   </li>
                 );
               })}

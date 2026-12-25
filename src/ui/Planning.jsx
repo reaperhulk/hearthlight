@@ -43,6 +43,7 @@ import { nightsOf } from "../engine/road.js";
 import { WAYFARER } from "../engine/wayfarers.js";
 import { plainTower } from "./guidance.js";
 import { BuildingIcon } from "./BuildingIcon.jsx";
+import { GuestIcon } from "./GuestIcon.jsx";
 import { EnemyIcon } from "./EnemyIcon.jsx";
 function Friends({ list }) {
   if (!list.length) return null;
@@ -256,7 +257,7 @@ export function Planning({
             strangers.length > 0 ||
             Boolean(news || r.visitor)
           }
-          icon={<Sigil id="traveller" />}
+          icon={<GuestIcon name={guest.name} />}
           when={`On ${mapLanes(r.town)[guest.lane].name} tonight`}
           title={`${guest.name}, ${guest.who}`}
           text={`They are walking for your light. An enemy that gets close will frighten them away, unless the Warden is beside them. At the fire they share ${WAYFARER.glow} Glow.`}

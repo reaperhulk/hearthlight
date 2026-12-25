@@ -38,7 +38,8 @@ import {
   stamp,
 } from "./art/shapes.js";
 import { MILL, paintSails } from "./art/buildings.js";
-import { paintDaylife, paintTraveller } from "./art/daylife.js";
+import { paintDaylife } from "./art/daylife.js";
+import { paintTraveller } from "./art/guests.js";
 import {
   HEAD,
   WATCH,
@@ -932,11 +933,10 @@ export function paintLiving(
     const way = Math.atan2(ahead.y - at.y, ahead.x - at.x);
     at.x += Math.sin(way) * 26;
     at.y -= Math.cos(way) * 26;
-    paintTraveller(ctx, at.x, at.y, lively ? clock : 0, {
+    paintTraveller(ctx, guest.name, at.x, at.y, lively ? clock : 0, {
       left: ahead.x < at.x,
       moving: !guest.waiting && !r.paused,
       fear: guest.fear,
-      i: guest.name.length,
     });
   }
   paintWarden(ctx, w.x, w.y, clock, {

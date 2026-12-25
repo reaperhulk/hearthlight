@@ -1,6 +1,7 @@
 import { maxHp } from "../../engine/campaign.js";
 import { routePoint } from "../../engine/content.js";
-import { TAU, blob, circle, ellipse, glow, line, pt } from "./shapes.js";
+import { paintGuests } from "./guests.js";
+import { TAU, blob, circle, ellipse, line, pt } from "./shapes.js";
 
 // What the village does while the player plans. Only paint, and only by day.
 const TONES = ["#7e9f94", "#c48f6a", "#a58bb0", "#8ba35e", "#b98a4e"];
@@ -39,44 +40,6 @@ function villager(ctx, x, y, i, { step = null, left = false, tool = null }) {
   circle(ctx, x + lean * 1.5, y - 6 - bob, 3, "#edc79a");
   ctx.fillStyle = HATS[i % HATS.length];
   ctx.fillRect(x + lean * 1.5 - 3.5, y - 10 - bob, 7, 3);
-}
-/** Somebody on the road after dark, with a pack and a lamp of their own. */
-export function paintTraveller(ctx, x, y, clock, { left, moving, fear, i }) {
-  const side = left ? -1 : 1,
-    shiver = fear > 0 ? Math.sin(clock * 40) * 1.1 : 0;
-  glow(ctx, x + side * 9, y - 6, 34, "#ffd58a", 0.85);
-  ctx.save();
-  ctx.translate(x + shiver, y - 5);
-  ctx.scale(1.5, 1.5);
-  blob(
-    ctx,
-    [
-      [-side * 3, -3],
-      [-side * 9, -2],
-      [-side * 9, 5],
-      [-side * 3, 6],
-    ],
-    "#7a5a3a",
-    "#2b2a28",
-    1,
-  );
-  villager(ctx, 0, 0, i, { step: moving ? clock * 8 : null, left });
-  line(
-    ctx,
-    [
-      [side * 2, 0],
-      [side * 7, -2],
-    ],
-    "#2b2a28",
-    1.6,
-  );
-  circle(ctx, side * 7, 1, 2.6, "#ffe7ac");
-  ctx.restore();
-  if (fear > 0) {
-    ctx.fillStyle = "#ffd0b8";
-    ctx.fillRect(x - 1.8, y - 41, 3.6, 10);
-    circle(ctx, x, y - 27, 2.1, "#ffd0b8");
-  }
 }
 // Up slowly, down fast, and a breath between strokes.
 const stroke = (clock, pace) => {
@@ -273,11 +236,7 @@ const COMPANY = {
   shore: gulls,
 };
 export function paintDaylife(ctx, r, lanes, clock) {
-  for (
-    let i = 0;
-    i < Math.min(4, 2 + r.completed) + Math.min(4, r.guests?.length || 0);
-    i++
-  ) {
+  for (let i = 0; i < Math.min(4, 2 + r.completed); i++) {
     const a = clock * (i % 2 ? -0.16 : 0.13) + i * 1.9;
     villager(
       ctx,
@@ -287,6 +246,7 @@ export function paintDaylife(ctx, r, lanes, clock) {
       { step: clock * 6 + i, left: Math.sin(a) * (i % 2 ? -1 : 1) > 0 },
     );
   }
+  paintGuests(ctx, [...new Set(r.guests)], clock);
   COMPANY[r.town]?.(ctx, clock);
   lanes.forEach((lane, i) => walker(ctx, r, lane, clock, i));
   const worst = r.slots
