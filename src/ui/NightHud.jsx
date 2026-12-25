@@ -29,6 +29,14 @@ const Marks = memo(
     a.wave.length === b.wave.length,
 );
 const waveEnd = (r) => Math.max(1, ...r.wave.map((e) => e.at)) + 2;
+// Said once, as each crown walks in.
+const ENTRANCES = {
+  king: "It has come for the fire.",
+  mother: "Every moth in the valley is hers.",
+  queen: "The water walks in with her.",
+  slag: "Part of the hill has stood up.",
+  elder: "He lit the first of these fires.",
+};
 function bossState(boss) {
   if (boss.type === "king" && boss.enraged) return "The crown is broken";
   if (boss.dive > 0) return `Under the water · ${Math.ceil(boss.dive)}s`;
@@ -45,77 +53,87 @@ export function NightHud({ r }) {
   const tide = tideOf(r);
   const beam = beamOf(r);
   // A crowned enemy at a southern gate would fight behind its own health bar.
-  const south = bosses.some(
-    (boss) =>
-      routePoint(lanes[boss.lane], 0.3, r.town, r.rules || 2, r.layout).y >
-      0.68,
-  );
+  const gate = (boss) =>
+    routePoint(lanes[boss.lane], 0.3, r.town, r.rules || 2, r.layout).y;
+  const south = bosses.some((boss) => gate(boss) > 0.68);
   return (
-    <div className={`night-hud ${south ? "aloft" : ""}`}>
+    <>
       {bosses.map((boss) => (
         <div
           key={boss.id}
-          className={`boss-bar ${boss.type} ${boss.enraged ? "enraged" : ""}`}
+          className={`phase-card crowned ${gate(boss) < 0.45 ? "low" : ""}`}
+          aria-hidden="true"
         >
-          <span>{bossState(boss)}</span>
-          <div
-            role="meter"
-            aria-label={`${ENEMIES[boss.type].name} health`}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.ceil((boss.hp / boss.maxHp) * 100)}
-          >
-            <i
-              style={{
-                transform: `scaleX(${(boss.hp / boss.maxHp).toFixed(3)})`,
-              }}
-            />
-          </div>
+          <strong>The {ENEMIES[boss.type].name}</strong>
+          <span>{ENTRANCES[boss.type]}</span>
         </div>
       ))}
-      <div className="wave-line" aria-hidden="true">
-        <i style={{ transform: `scaleX(${now.toFixed(4)})` }} />
-        {tide &&
-          TIDE.at
-            .filter((at) => at < end)
-            .map((at) => (
-              <s
-                key={at}
+      <div className={`night-hud ${south ? "aloft" : ""}`}>
+        {bosses.map((boss) => (
+          <div
+            key={boss.id}
+            className={`boss-bar ${boss.type} ${boss.enraged ? "enraged" : ""}`}
+          >
+            <span>{bossState(boss)}</span>
+            <div
+              role="meter"
+              aria-label={`${ENEMIES[boss.type].name} health`}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.ceil((boss.hp / boss.maxHp) * 100)}
+            >
+              <i
                 style={{
-                  left: `${(at / end) * 100}%`,
-                  width: `${(TIDE.lasts / end) * 100}%`,
+                  transform: `scaleX(${(boss.hp / boss.maxHp).toFixed(3)})`,
                 }}
               />
-            ))}
-        <Marks
-          wave={r.wave}
-          end={end}
-          spawned={r.wave.filter((e) => e.spawned).length}
-        />
+            </div>
+          </div>
+        ))}
+        <div className="wave-line" aria-hidden="true">
+          <i style={{ transform: `scaleX(${now.toFixed(4)})` }} />
+          {tide &&
+            TIDE.at
+              .filter((at) => at < end)
+              .map((at) => (
+                <s
+                  key={at}
+                  style={{
+                    left: `${(at / end) * 100}%`,
+                    width: `${(TIDE.lasts / end) * 100}%`,
+                  }}
+                />
+              ))}
+          <Marks
+            wave={r.wave}
+            end={end}
+            spawned={r.wave.filter((e) => e.spawned).length}
+          />
+        </div>
+        <small aria-hidden="true">
+          {sky && (
+            <em title={sky.detail}>
+              {sky.icon} {sky.name}
+            </em>
+          )}
+          {tide && (tide.up || tide.in <= 6) && (
+            <em className="tide">
+              {tide.up ? "≈ High tide" : `≈ Tide in ${Math.ceil(tide.in)}s`}
+            </em>
+          )}
+          {beam && (
+            <em className="beam">
+              ☼ {lanes[beam.lane].name} · {Math.ceil(beam.left)}s →{" "}
+              {lanes[beam.next].name}
+            </em>
+          )}
+          {next
+            ? `Next: ${ENEMIES[next.type].name} · ${lanes[next.lane].name}\u00a0·\u00a0${Math.max(0, Math.ceil(next.at - r.waveTime))}s`
+            : r.enemies.length
+              ? "The last of them are here. Hold on."
+              : "The roads are quiet."}
+        </small>
       </div>
-      <small aria-hidden="true">
-        {sky && (
-          <em title={sky.detail}>
-            {sky.icon} {sky.name}
-          </em>
-        )}
-        {tide && (tide.up || tide.in <= 6) && (
-          <em className="tide">
-            {tide.up ? "≈ High tide" : `≈ Tide in ${Math.ceil(tide.in)}s`}
-          </em>
-        )}
-        {beam && (
-          <em className="beam">
-            ☼ {lanes[beam.lane].name} · {Math.ceil(beam.left)}s →{" "}
-            {lanes[beam.next].name}
-          </em>
-        )}
-        {next
-          ? `Next: ${ENEMIES[next.type].name} · ${lanes[next.lane].name}\u00a0·\u00a0${Math.max(0, Math.ceil(next.at - r.waveTime))}s`
-          : r.enemies.length
-            ? "The last of them are here. Hold on."
-            : "The roads are quiet."}
-      </small>
-    </div>
+    </>
   );
 }

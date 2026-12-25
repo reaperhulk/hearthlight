@@ -3593,3 +3593,13 @@ kbd {
 .week li:last-child {
   color: #f0cd86;
 }
+/* The first crown of a night waits for the night’s own title to clear. */
+.phase-card.crowned {
+  animation-delay: 1s;
+}
+.phase-card.crowned strong {
+  color: #ffc9a3;
+}
+.phase-card.crowned.low {
+  top: 64%;
+}
