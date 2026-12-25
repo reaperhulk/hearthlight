@@ -696,7 +696,7 @@ export function startGame(
   endless = false,
   challenge = "standard",
   tier = 0,
-  skies = 5,
+  skies = 6,
 ) {
   if (
     state.round ||
@@ -1603,6 +1603,25 @@ function makeEnemy(r, spawn, progress = 0) {
 // What each raider leaves the road for.
 const QUARRY = { runner: "farm", moth: "lantern" };
 const HEAVY = ["brute", "king", "mother", "queen", "slag"];
+// Two of the ridge's roads crack open; the seed says which. They burst in turn.
+export const VENT = { every: 12, reach: 0.07, damage: 9, at: 0.445 };
+export function ventsOf(r) {
+  if (r.town !== "ridge" || !(r.skies >= 6) || r.scenario || r.layout)
+    return [];
+  const first = r.seed % 4,
+    second = (first + 1 + (Math.floor(r.seed / 4) % 3)) % 4;
+  return [first, second].map((lane, i) => ({
+    lane,
+    ...routePoint(mapLanes(r.town)[lane], VENT.at, r.town, RULES),
+    next: 7 + i * 6,
+  }));
+}
+// Seconds until this vent bursts, counting from any moment of the night.
+export function ventIn(vent, time) {
+  return time <= vent.next
+    ? vent.next - time
+    : (VENT.every - ((time - vent.next) % VENT.every)) % VENT.every;
+}
 // Seconds the Drowned queen stays under, and what each blow does to a crust.
 export const DIVE = 5;
 const CRACKS = { warden: 1, twins: 1, thorns: 2 };
@@ -1725,6 +1744,15 @@ function simulate(r) {
       if (building?.type === "wall")
         building.hp = Math.min(maxHp(building, r), building.hp + 1.2 * STEP);
   for (const slot of r.slots) toll(r, slot, positions, hurt);
+  for (const vent of ventsOf(r)) {
+    const since = r.waveTime - vent.next;
+    if (since < -1e-8 || Math.round(since / STEP) % (VENT.every / STEP))
+      continue;
+    event(r, "vent", { x: vent.x, y: vent.y, lane: vent.lane });
+    for (const enemy of r.enemies)
+      if (distance(vent, positions.get(enemy.id)) < VENT.reach)
+        hurt(enemy, VENT.damage, "vent", { x: vent.x, y: vent.y });
+  }
   // Auras belong to whoever stands and is not stunned.
   const near = (type, enemy) =>
     r.enemies.some(
@@ -2355,7 +2383,7 @@ export function replayRound(record) {
         record.endless,
         record.challenge || "standard",
         record.tier || 0,
-        [2, 3, 4, 5].includes(record.skies)
+        [2, 3, 4, 5, 6].includes(record.skies)
           ? record.skies
           : Boolean(record.skies),
       );

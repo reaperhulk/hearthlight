@@ -660,6 +660,11 @@ export function soundEvent(event) {
         note(n, 0.7, 0.07, "effects", "bell", ctx.currentTime + i * 0.09),
       );
       break;
+    case "vent":
+      percussion(0.7, 420, 0.4);
+      percussion(0.35, 2600, 0.12, "effects", ctx.currentTime + 0.05);
+      note(31, 0.7, 0.07, "effects", "triangle");
+      break;
     case "named":
       [60, 67, 72].forEach((n, i) =>
         note(n, 0.8, 0.05, "effects", "bell", ctx.currentTime + i * 0.14),

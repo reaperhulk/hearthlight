@@ -13,6 +13,9 @@ import {
   watchHp,
   WATCH_REST,
   WISP_TIME,
+  VENT,
+  ventIn,
+  ventsOf,
   wardenReach,
 } from "../engine/campaign.js";
 import {
@@ -258,6 +261,32 @@ function arrange(r, lanes, placed, effects, dt) {
   }
 }
 
+// A crack in the road: dull by day, and brighter as the next burst nears.
+function paintVent(ctx, r, vent, clock, lively) {
+  const { x, y } = pt(vent);
+  const left = r.phase === "night" ? ventIn(vent, r.waveTime) : VENT.every;
+  const heat = Math.max(0, 1 - left / 3.5);
+  const beat = lively ? 0.5 + 0.5 * Math.sin(clock * (3 + heat * 12)) : 0.5;
+  const crack = [
+    [x - 25, y + 5],
+    [x - 14, y - 3],
+    [x - 5, y + 4],
+    [x + 6, y - 5],
+    [x + 14, y + 3],
+    [x + 26, y - 4],
+  ];
+  glow(ctx, x, y, 30 + heat * 26, "#ff8a3d", 0.3 + heat * 0.5);
+  line(ctx, crack, "#1a0f0c", 10);
+  line(ctx, crack, "#c8451f", 5.5);
+  ctx.globalAlpha = 0.35 + 0.35 * beat + 0.3 * heat;
+  line(ctx, crack, heat > 0 ? "#ffe39a" : "#ff9a4a", 2.4);
+  ctx.globalAlpha = 1;
+  if (heat > 0) {
+    ctx.globalAlpha = heat;
+    ring(ctx, x, y, VENT.reach * SIZE, "#ffb066", 2);
+    ctx.globalAlpha = 1;
+  }
+}
 export function paintLiving(
   ctx,
   r,
@@ -391,6 +420,7 @@ export function paintLiving(
   arrange(r, lanes, placed, effects, dt);
   placed.sort((a, b) => a.y - b.y);
   effects?.remember(placed);
+  for (const vent of ventsOf(r)) paintVent(ctx, r, vent, clock, lively);
   // Where the scenery runs on beside the square, they are seen coming.
   const entering = bleed > 40 ? 0.55 : 0.15;
   if (night && bleed > 40) {

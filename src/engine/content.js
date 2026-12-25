@@ -332,6 +332,8 @@ export const TOWNS = {
     reward: 26,
     theme: "ridge",
     requires: "marsh",
+    twist:
+      "Cinder vents: two roads crack open just short of plot 2, and burst every 12 seconds. A wall there holds the dark over the fire.",
   },
   frost: {
     name: "Winterhold",

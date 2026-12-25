@@ -205,6 +205,15 @@ export function createEffects() {
         });
         label(p.x, p.y - 44, RANKS[e.rank].name, "#ffe9a6", 15);
         break;
+      case "vent":
+        burst(p.x, p.y, n(26), ["#ffe39a", "#ff9a4a", "#e2542a", "#5c4038"], {
+          speed: 130,
+          life: 0.9,
+          lift: -95,
+          size: 3.6,
+        });
+        shake = Math.max(shake, 0.16);
+        break;
       case "named":
         burst(p.x, p.y - 20, n(16), ["#ffe9a6", "#fff6d8", "#e9c77d"], {
           speed: 70,

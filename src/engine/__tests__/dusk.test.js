@@ -7,6 +7,9 @@ import {
   buildingRange,
   CALL,
   WATCH_REST,
+  VENT,
+  ventIn,
+  ventsOf,
   WISP_GLOW,
   teachings,
   WISP_TIME,
@@ -387,10 +390,19 @@ describe("deeds and the book", () => {
 
 describe("the performance scenes", () => {
   it("keep fighting longer than the budgets watch them", () => {
-    const s = scene("full-battle");
-    const after = run(s.round.paused ? command(s, { type: "pause" }) : s, 40);
-    expect(after.round.phase).toBe("night");
-    expect(after.round.enemies.length).toBeGreaterThan(0);
+    for (const [name, seconds] of [
+      ["full-battle", 40],
+      ["ridge-battle", 15],
+      ["marsh-battle", 15],
+    ]) {
+      const s = scene(name);
+      const after = run(
+        s.round.paused ? command(s, { type: "pause" }) : s,
+        seconds,
+      );
+      expect(after.round.phase).toBe("night");
+      expect(after.round.enemies.length).toBeGreaterThan(0);
+    }
   });
 });
 
@@ -484,6 +496,47 @@ describe("buildings that earn a name", () => {
     wall().borne = RENOWN.borne - 1;
     for (let i = 0; i < 60 && !wall().name; i++) s = run(s, 0.5);
     expect(RENOWN.names.wall).toContain(wall().name);
+  });
+});
+
+describe("the ridge's vents", () => {
+  const vigil = (skies) =>
+    startGame(veteran(), "ridge", 4, false, "standard", 0, skies);
+  it("open on two different roads, only on the ridge and in new vigils", () => {
+    for (let seed = 0; seed < 16; seed++) {
+      const lanes = ventsOf({ ...vigil(6).round, seed }).map((v) => v.lane);
+      expect(new Set(lanes).size).toBe(2);
+    }
+    expect(ventsOf(vigil(5).round)).toEqual([]);
+    expect(ventsOf(startGame(veteran(), "marsh", 4).round)).toEqual([]);
+  });
+  it("burst on time and burn whoever a wall holds over them", () => {
+    const [vent] = ventsOf(vigil(6).round);
+    const fight = (skies) => {
+      let s = vigil(skies);
+      s.round.slots.find((x) => x.id === `${vent.lane}-1`).building = {
+        type: "wall",
+        branch: null,
+        hp: 60,
+        cooldown: 0,
+      };
+      s = command(s, { type: "start" });
+      s.round.wave = [
+        { ...s.round.wave[0], type: "brute", lane: vent.lane, at: 500 },
+      ];
+      s.round.enemies = [];
+      s = run(s, 0.5);
+      s.round.wave[0].at = 0.6;
+      s = run(s, 0.5);
+      s.round.enemies[0].progress = 0.46;
+      s = run(s, vent.next - s.round.waveTime - 0.5);
+      const before = s.round.enemies[0].hp;
+      s = run(s, 1);
+      return before - s.round.enemies[0].hp;
+    };
+    expect(fight(6)).toBeCloseTo(VENT.damage);
+    expect(fight(5)).toBe(0);
+    expect(ventIn(vent, vent.next + 5)).toBeCloseTo(VENT.every - 5);
   });
 });
 
@@ -594,7 +647,7 @@ describe("strays on harder tiers", () => {
   });
   it("replay exactly", () => {
     const end = playTier("meadow", 1, 9).round;
-    expect(end.skies).toBe(5);
+    expect(end.skies).toBe(6);
     const again = replayRound(end).round;
     expect([again.phase, again.heart, again.time]).toEqual([
       end.phase,
