@@ -83,6 +83,8 @@ describe("lessons and earned challenges", () => {
     s = command(s, { type: "upgrade", slot: "1-1", branch: "pierce" });
     expect(plainTower(s.round)).toBeNull();
     s = command(s, { type: "upgrade", slot: "0-1", branch: "volley" });
+    expect(defeatExplanation(s.round).habit).toMatch(/^\d+ Glow was still/);
+    s.round.glow = 20;
     expect(defeatExplanation(s.round).habit).toBeNull();
   });
   it("a no-burst challenge is locked until victory, completable and replayable", () => {

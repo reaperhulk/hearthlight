@@ -6,7 +6,8 @@ import { nightMarks, shareText } from "./share.js";
 export function Chronicle({ r, daily }) {
   const [copied, setCopied] = useState(null);
   const marks = nightMarks(r);
-  if (!marks.length) return null;
+  // A first night that never reached dawn has nothing to chart or send on.
+  if (marks.length < 2 && !r.completed) return null;
   const copyResult = async () => {
     try {
       await navigator.clipboard.writeText(shareText(r, daily));

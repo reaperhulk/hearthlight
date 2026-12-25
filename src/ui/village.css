@@ -3658,6 +3658,9 @@ kbd {
   font-style: italic;
   color: #ecd9a8;
 }
+.advice p + p {
+  margin-top: 10px;
+}
 .advice ol.only {
   list-style: none;
   padding: 0;

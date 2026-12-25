@@ -519,9 +519,9 @@ export function VillageMap({
                 : dawnLine(round) || "Your village. Your next line of defense."
               : round.phase === "won"
                 ? "The light will last."
-                : round.phase === "night"
-                  ? "Tap a road or a plot to send the Warden."
-                  : "Every light leaves a memory."}
+                : round.phase === "lost"
+                  ? "The embers are still warm."
+                  : "The fire is banked for another night."}
           </div>
         )}
       </div>

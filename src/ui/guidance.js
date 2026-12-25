@@ -107,12 +107,17 @@ export function plainTower(r) {
     null
   );
 }
-function spreadThin(r) {
+function habitOf(r) {
   const raised = r.commands.filter((c) => c.type === "build").length;
   const improved = r.commands.filter((c) => c.type === "upgrade").length;
-  return r.rules >= 5 && r.town !== "first" && raised >= 7 && improved < 2
-    ? `You raised ${raised} buildings and specialized ${improved || "none"}. A few improved ones hold better than many plain ones: a Sunlance hits twice as hard as a watchtower.`
-    : null;
+  const spread =
+    r.rules >= 5 && r.town !== "first" && raised >= 7 && improved < 2;
+  const idle =
+    r.glow >= 60
+      ? `${r.glow} Glow was still unspent when the fire went out.`
+      : "";
+  if (!spread) return idle || null;
+  return `${idle && `${idle} `}You raised ${raised} buildings and specialized ${improved || "none"}. A few improved ones hold better than many plain ones: a Sunlance hits twice as hard as a watchtower.`;
 }
 export function defeatExplanation(r) {
   const impacts = (r.incidents || []).filter((e) => e.night === r.night);
@@ -122,10 +127,10 @@ export function defeatExplanation(r) {
   const road = mapLanes(r.town)[lane]?.name || "the threatened road";
   const advice = chain.some((e) => e.type === "fall")
     ? `On ${road}, put a wall ahead of a tower and inspect its health before starting. A Stone wall holds longer; a Thorn wall interrupts attackers.`
-    : `Attackers had an open route along ${road}. Cover it with a wall and damage source before the next attempt.`;
+    : `Attackers had an open route along ${road}. Put a wall there and a tower behind it before the next attempt.`;
   return {
     chain: chain.map((e) => e.text),
-    habit: spreadThin(r),
+    habit: habitOf(r),
     advice: `${advice}${r.bursts > 0 ? ` You still had ${r.bursts} flare ${r.bursts === 1 ? "charge" : "charges"}; use one as enemies get past your last defense.` : " With your flares spent, move the Warden to the innermost attackers."}`,
   };
 }
