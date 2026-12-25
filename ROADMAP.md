@@ -58,6 +58,10 @@
       and can be watched again from the title.
 - [x] Crowded battles draw for about a third less main-thread time. Poses are cropped,
       copied on whole pixels and warmed while the player plans.
+- [x] The long road, once Cinder Ridge is saved: five towns in a row, three
+  nights each. The Hearth, blessings and the Warden’s rank are carried;
+  buildings are not. `src/engine/road.js` holds its pace. A plain script
+  finishes about half of its roads, which says nothing about a person’s odds.
 - [x] Pictures for everything a player chooses: blessings, teachings, dawn
       callers, kits and keepsakes, with a mantel that shows what stands on it.
 - [x] A line from the village on every morning of the six stories, under the map

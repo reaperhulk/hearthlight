@@ -139,6 +139,20 @@ export const DEEDS = {
     embers: 10,
     test: (r) => proper(r) && r.tier >= 2,
   },
+  halfway: {
+    name: "Worn boots",
+    detail: "Hold three towns in a row on the long road.",
+    embers: 8,
+    road: true,
+    test: (r) => r.phase === "won" && r.road.leg === 2,
+  },
+  road: {
+    name: "The long road",
+    detail: "Hold all five towns of the long road.",
+    embers: 25,
+    road: true,
+    test: (r) => r.phase === "won" && r.road.leg === 4,
+  },
   dawn: {
     name: "A second dawn",
     detail: "Save the Last Beacon on “No second dawn”.",
@@ -150,6 +164,10 @@ export function newDeeds(state, r) {
   if (!r || r.scenario || !TOWNS[r.town] || ["day", "night"].includes(r.phase))
     return [];
   return Object.keys(DEEDS).filter(
-    (id) => !state.deeds?.includes(id) && DEEDS[id].test(r, state),
+    (id) =>
+      // Three nights are not a town's whole story, so only its own deeds count.
+      Boolean(r.road) === Boolean(DEEDS[id].road) &&
+      !state.deeds?.includes(id) &&
+      DEEDS[id].test(r, state),
   );
 }

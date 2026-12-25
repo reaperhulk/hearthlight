@@ -3659,3 +3659,72 @@ kbd {
   font-style: normal;
   color: #e8c987;
 }
+.road {
+  margin-bottom: 18px;
+}
+.road-map {
+  display: block;
+  width: 100%;
+  margin: 12px 0;
+  border: 1px solid #4e6047;
+  border-radius: 10px;
+}
+.road-map text {
+  font:
+    15px Georgia,
+    serif;
+  fill: #ecd9a8;
+  stroke: #0c1b1a;
+  stroke-width: 4px;
+  paint-order: stroke;
+}
+.road-pack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.road-pack > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  font-size: 13px;
+  color: #d6cba4;
+  background: #c8bb7814;
+  border-radius: 6px;
+}
+.road-pack .sigil {
+  width: 22px;
+  height: 22px;
+}
+.road h3 {
+  margin: 18px 0 10px;
+}
+.road-ways {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.road-ways .road-boon {
+  padding-top: 8px;
+  color: #ecd9a8;
+}
+.road-boon strong {
+  display: block;
+  font:
+    600 14px Inter,
+    sans-serif;
+  color: #ffd58a;
+}
+.road .retire {
+  display: block;
+  margin: 14px auto 0;
+}
+.road-offer {
+  margin-bottom: 14px;
+}
+@media (max-width: 760px) {
+  .road-ways {
+    grid-template-columns: 1fr;
+  }
+}

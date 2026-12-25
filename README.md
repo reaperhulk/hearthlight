@@ -47,6 +47,9 @@ beacon before the dark takes the Hearth.
   worth up to three times the Embers, with strays the old story never mentioned. Oaths ask more: no towers, no walls, no
   flares or no repairs, for a quarter more Embers. Today’s vigil picks a town, tier and seed
   from the date.
+- **Walk the long road.** Once Cinder Ridge is saved: five towns in a row,
+  three nights in each, choosing between two ways every time. Your Hearth,
+  blessings and Warden come along; your buildings do not.
 - **Carry earned Embers home.** Completed nights and victories pay for
   alternative starting kits and for keepsakes, one of which (later two) comes
   along from the mantel. Standard campaigns are winnable with the free

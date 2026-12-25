@@ -55,6 +55,21 @@ import {
   wardenRank,
 } from "./content.js";
 import { DEEDS, newDeeds } from "./deeds.js";
+import {
+  LEGS,
+  REST,
+  forks,
+  isLastLeg,
+  legGlow,
+  legSeed,
+  nightsOf,
+  roadMight,
+  roadOpen,
+  storyNight,
+  validLeg,
+  validRoad,
+  wanders,
+} from "./road.js";
 
 export const VERSION = 2;
 export const RULES = 5;
@@ -159,6 +174,8 @@ export function freshGame() {
     round: null,
     playtestLog: [],
     lastPlaytestRound: null,
+    road: null,
+    roadBest: 0,
     settings: {
       music: 0.35,
       effects: 0.65,
@@ -266,6 +283,8 @@ export function migrateGame(saved) {
         )
         .slice(-30)
     : [];
+  state.road = validRoad(saved.road) ? copy(saved.road) : null;
+  state.roadBest = clamp(Math.floor(finite(saved.roadBest)), 0, LEGS);
   state.legacy =
     saved.legacy && typeof saved.legacy === "object"
       ? {
@@ -372,6 +391,11 @@ function validRound(r) {
     r.projectiles.length > 96 ||
     !Array.isArray(r.ruins) ||
     r.ruins.length > 16
+  )
+    return false;
+  if (
+    r.road !== undefined &&
+    (!validLeg(r.road) || r.endless || r.scenario || r.night > nightsOf(r))
   )
     return false;
   if (
@@ -610,7 +634,7 @@ function validRound(r) {
 export function currentEncounter(r) {
   return r.rules === 4
     ? fourthEncounter(r.town, r.night)
-    : nightOf(r.town, r.night, Number(r.skies || 0), r.seed);
+    : nightOf(r.town, storyNight(r), Number(r.skies || 0), r.seed, wanders(r));
 }
 // `skies` dates a vigil: absent before weather, true with weather alone, 2 once
 // harder tiers brought strays. Older vigils finish as they began.
@@ -619,7 +643,8 @@ export function currentEncounter(r) {
 let lastSky = {};
 export function skyOf(r) {
   if (!r.skies || r.scenario) return null;
-  const { town, night, seed, challenge } = r;
+  const { town, seed, challenge } = r,
+    night = storyNight(r);
   if (
     lastSky.town !== town ||
     lastSky.night !== night ||
@@ -642,7 +667,7 @@ export function longestWatch(state, town) {
   return nights > TOWNS[town].nights ? nights : 0;
 }
 export function hasFutureDawn(r) {
-  return r.endless || r.night < TOWNS[r.town].nights;
+  return r.endless || r.night < nightsOf(r);
 }
 
 // The Steadfast Warden learns one thing at the next dawn, the Radiant another.
@@ -654,7 +679,8 @@ export function teachings(r) {
   return all.length - left.length < due ? left : [];
 }
 export function blessingOffers(r) {
-  const finalNight = !hasFutureDawn(r);
+  // On the long road there is another town to spend it in.
+  const finalNight = !hasFutureDawn(r) && !(r.road && !isLastLeg(r));
   const hasLantern = r.slots.some((s) => s.building?.type === "lantern");
   const available = Object.keys(BLESSINGS).filter((id) => {
     const def = BLESSINGS[id];
@@ -813,6 +839,35 @@ export function startGame(
   };
 }
 
+/** Arrive in the next town of a long road, with what was carried there. */
+export function startLeg(state, town, seed, leg) {
+  const next = startGame(state, town, seed);
+  if (next === state) return state;
+  const r = next.round;
+  r.road = copy(leg);
+  r.heart = Math.min(100, leg.heart + (leg.boon === "inn" ? 30 : 0));
+  r.blessings = [...leg.blessings];
+  r.stats.wardenKills = leg.kills;
+  r.glow += legGlow(leg.leg, leg.boon);
+  r.bursts += r.blessings.includes("reserves") ? 1 : 0;
+  if (leg.boon === "masons")
+    for (const slot of r.slots)
+      if (slot.id.endsWith("-0")) {
+        slot.building = { type: "wall", branch: null, hp: 1, cooldown: 0 };
+        slot.building.hp = maxHp(slot.building, r);
+      }
+  r.wave = makeWave(
+    town,
+    storyNight(r),
+    r.seed,
+    stirring(r),
+    Number(r.skies),
+    wanders(r),
+  );
+  if (leg.boon === "shrine") r.offers = blessingOffers(r);
+  return next;
+}
+
 function event(r, type, data = {}) {
   r.events.push({ id: r.nextEvent++, time: r.time, type, ...data });
   if (r.events.length > 80) r.events.shift();
@@ -935,6 +990,11 @@ export function keptOath(r) {
   return r.phase === "won" && r.rules === RULES && known(OATHS, r.challenge);
 }
 export function reward(r) {
+  if (r.road)
+    return Math.round(
+      r.completed * (3 + r.road.leg * 0.75) +
+        (r.phase === "won" ? 6 + r.road.leg * 4 + (isLastLeg(r) ? 30 : 0) : 0),
+    );
   return Math.round(
     (r.completed * 3 + (r.phase === "won" ? TOWNS[r.town].reward : 0)) *
       TIERS[r.tier || 0].bonus *
@@ -947,6 +1007,74 @@ export function forecast(r) {
     enemies: r.wave.filter((e) => e.lane === lane.id),
     count: r.wave.filter((e) => e.lane === lane.id).length,
   }));
+}
+
+function onTheRoad(state, action) {
+  const { road } = state;
+  if (action.type === "setout") {
+    if (road || !roadOpen(state)) return state;
+    return {
+      ...state,
+      road: {
+        seed: finite(action.seed) >>> 0,
+        leg: 0,
+        kit: state.kit,
+        heart: 100,
+        blessings: [],
+        kills: 0,
+        embers: 0,
+        walked: [],
+      },
+    };
+  }
+  if (!road) return state;
+  if (action.type === "turnback") return { ...state, road: null };
+  if (action.type === "walk") {
+    const way = forks(state)[action.way];
+    if (!way) return state;
+    const { leg, heart, blessings, kills } = road;
+    const next = startLeg(
+      { ...state, kit: road.kit },
+      way.town,
+      legSeed(road, way.town),
+      { leg, heart, blessings, kills, boon: way.boon },
+    );
+    return next.round ? { ...next, kit: state.kit } : state;
+  }
+  return state;
+}
+// A finished leg pays at once. A lost one ends the road where it stands.
+function walkOn(state, r, earned) {
+  const won = r.phase === "won",
+    legs = r.road.leg + (won ? 1 : 0);
+  const deeds = newDeeds(state, r);
+  const book = { ...state.book };
+  for (const [type, n] of Object.entries(r.felled))
+    book[type] = (book[type] || 0) + n;
+  return {
+    ...state,
+    embers:
+      state.embers +
+      earned +
+      deeds.reduce((sum, id) => sum + DEEDS[id].embers, 0),
+    deeds: [...state.deeds, ...deeds],
+    book,
+    roadBest: Math.max(state.roadBest, legs),
+    lastPlaytestRound: state.settings.recording ? r : state.lastPlaytestRound,
+    road:
+      won && legs < LEGS && state.road
+        ? {
+            ...state.road,
+            leg: legs,
+            heart: Math.min(100, r.heart + REST),
+            blessings: [...r.blessings],
+            kills: r.stats.wardenKills,
+            embers: state.road.embers + earned,
+            walked: [...state.road.walked, { town: r.town, heart: r.heart }],
+          }
+        : null,
+    round: null,
+  };
 }
 
 export function command(state, action, wallTime = null) {
@@ -1057,11 +1185,12 @@ function applyCommand(state, action) {
     return { ...state, settings: { ...state.settings, [action.key]: value } };
   }
   const previous = state.round;
-  if (!previous) return state;
+  if (!previous) return onTheRoad(state, action);
   if (action.type === "collect") {
     if (ACTIVE.includes(previous.phase)) return state;
     if (previous.scenario) return { ...state, round: null };
     const earned = reward(previous);
+    if (previous.road) return walkOn(state, previous, earned);
     const wins = { ...state.wins },
       tiers = { ...state.tiers };
     if (previous.phase === "won") {
@@ -1604,16 +1733,14 @@ function drift(r, from, { id, lane }) {
 }
 function makeEnemy(r, spawn, progress = 0) {
   const def = ENEMIES[spawn.type];
-  const extra = Math.max(0, r.night - TOWNS[r.town].nights);
+  const extra = Math.max(0, storyNight(r) - TOWNS[r.town].nights);
   const hp =
     def.hp *
+    roadMight(r) *
     (r.endless ? 1 + extra * 0.1 + Math.max(0, extra - 10) ** 1.5 * 0.12 : 1) *
     (r.scenario ? 1 : TOWNS[r.town].might) *
     (def.boss && r.skies >= 2 ? TIERS[r.tier].crown : TIERS[r.tier].might) *
-    (r.skies >= 8 &&
-    !r.scenario &&
-    !r.endless &&
-    r.night >= TOWNS[r.town].nights - 1
+    (r.skies >= 8 && !r.scenario && !r.endless && r.night >= nightsOf(r) - 1
       ? TIERS[r.tier].late
       : 1) *
     (def.boss && r.keepsakes.includes("antler") ? 1 / 1.2 : 1);
@@ -2291,7 +2418,7 @@ function simulate(r) {
     r.dawnReport = {
       night: r.night,
       income:
-        !r.endless && r.completed >= TOWNS[r.town].nights
+        !r.endless && r.completed >= nightsOf(r)
           ? 0
           : dawnIncome(r) + beckonGlow(r) + hiveGlow(r),
       farms: r.slots
@@ -2305,7 +2432,7 @@ function simulate(r) {
       raids: r.stats.raids - (r.nightStart?.raids || 0),
     };
     r.waveHistory.push({ night: r.night, heart: r.heart, seconds: r.waveTime });
-    if (r.scenario || (!r.endless && r.completed >= TOWNS[r.town].nights)) {
+    if (r.scenario || (!r.endless && r.completed >= nightsOf(r))) {
       r.phase = "won";
       event(r, "won");
       tale(r, "The beacon is whole. The village will see another spring.");
@@ -2337,12 +2464,17 @@ function simulate(r) {
     r.undo = null;
     r.wave = makeWave(
       r.town,
-      r.night,
+      storyNight(r),
       r.seed,
       r.skies >= 2 ? stirring(r) : 0,
       Number(r.skies || 0),
+      wanders(r),
     );
-    r.offers = r.completed % 2 === 0 ? blessingOffers(r) : teachings(r);
+    const learned = r.road || r.completed % 2 ? teachings(r) : [];
+    r.offers =
+      learned.length || (r.completed % 2 && !r.road)
+        ? learned
+        : blessingOffers(r);
     r.visitor = visitorAt(r);
     event(r, "dawn");
     tale(
@@ -2354,6 +2486,7 @@ function simulate(r) {
 
 // Past its story, an endless watch meets strays on any tier.
 function stirring(r) {
+  if (r.road) return r.road.leg >> 1;
   return Math.max(r.tier, r.night > TOWNS[r.town].nights ? 1 : 0);
 }
 // Watchfolk wait on the road beside their lodge, one on each side of it.
@@ -2518,19 +2651,22 @@ export function replayRound(record) {
   state.shelf = Array.isArray(record.keepsakes)
     ? record.keepsakes.filter((id) => known(KEEPSAKES, id)).slice(0, 2)
     : [];
+  if (record.road && !validLeg(record.road)) throw new Error("Invalid replay");
   state = record.scenario
     ? startScenario(record.scenario)
-    : startGame(
-        state,
-        record.town,
-        record.seed,
-        record.endless,
-        record.challenge || "standard",
-        record.tier || 0,
-        [2, 3, 4, 5, 6, 7, 8, 9].includes(record.skies)
-          ? record.skies
-          : Boolean(record.skies),
-      );
+    : record.road
+      ? startLeg(state, record.town, record.seed, record.road)
+      : startGame(
+          state,
+          record.town,
+          record.seed,
+          record.endless,
+          record.challenge || "standard",
+          record.tier || 0,
+          [2, 3, 4, 5, 6, 7, 8, 9].includes(record.skies)
+            ? record.skies
+            : Boolean(record.skies),
+        );
   for (const action of record.commands) {
     if (
       !Number.isFinite(action.time) ||

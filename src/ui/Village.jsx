@@ -35,6 +35,7 @@ import {
   buildable,
   buildCost,
 } from "../engine/content.js";
+import { LEGS, nightsOf } from "../engine/road.js";
 import { introduction, defeatExplanation, pauseForLesson } from "./guidance.js";
 import { VillageMap } from "./VillageMap.jsx";
 import { Settings } from "./Settings.jsx";
@@ -484,6 +485,14 @@ export function Village() {
           act={act}
           begin={begin}
           onEnding={() => setEnding(true)}
+          onSetOut={() => act({ type: "setout", seed: freshSeed() })}
+          onWalk={(way) => {
+            setSelected(null);
+            setCard(null);
+            setRetiring(false);
+            setView("build");
+            act({ type: "walk", way });
+          }}
           motion={state.settings.motion && !reduce}
         />
       ) : (
@@ -492,6 +501,7 @@ export function Village() {
             <div>
               <span className="eyebrow">
                 {TOWNS[r.town].name}
+                {r.road && ` · Town ${r.road.leg + 1} of ${LEGS}`}
                 <span className="kit-name"> · {KITS[r.kit].name}</span>
                 {OATHS[r.challenge] ? ` · ${OATHS[r.challenge].name}` : ""}
                 {r.tier > 0 && ` · ${TIERS[r.tier].name}`}
@@ -510,7 +520,7 @@ export function Village() {
                     Protect the Hearth ·{" "}
                     {r.endless
                       ? "Hold as long as you can"
-                      : `Survive ${TOWNS[r.town].nights} nights`}
+                      : `Survive ${nightsOf(r)} nights`}
                   </small>
                 )}
               </h1>
@@ -537,7 +547,7 @@ export function Village() {
                   NIGHTS<span className="held"> HELD</span>
                 </small>
                 <strong>
-                  {r.completed} / {r.endless ? "∞" : TOWNS[r.town].nights}
+                  {r.completed} / {r.endless ? "∞" : nightsOf(r)}
                   {r.endless && watchToBeat > 0 && (
                     <span className="record">best {watchToBeat}</span>
                   )}
@@ -604,9 +614,11 @@ export function Village() {
                               ? watchToBeat && r.completed === watchToBeat + 1
                                 ? "The longest watch yet."
                                 : "The watch goes on."
-                              : `${TOWNS[r.town].nights - r.completed} nights to the beacon.`
+                              : `${nightsOf(r) - r.completed} nights ${r.road ? "to hold" : "to the beacon"}.`
                             : "One last night."
-                          : TOWNS[r.town].subtitle}
+                          : r.road
+                            ? "Three nights, and then the road again."
+                            : TOWNS[r.town].subtitle}
                     </span>
                   </div>
                 )}
@@ -617,7 +629,7 @@ export function Village() {
                   {r.phase === "day"
                     ? hasFutureDawn(r)
                       ? `Dawn pays ${dawnIncome(r)} Glow from your standing village.`
-                      : "Survive this night to restore the beacon."
+                      : `Survive this night to ${r.road ? "walk on" : "restore the beacon"}.`
                     : over
                       ? `${r.stats.kills} enemies banished · ${r.stats.lost} buildings lost`
                       : `${r.paused ? "Paused · " : ""}Night ${r.night}`}
@@ -758,6 +770,7 @@ export function Village() {
                         setEnding(true);
                       setSelected(null);
                       setCard(null);
+                      window.scrollTo?.(0, 0);
                     }}
                     onRetry={() => {
                       setState((s) =>

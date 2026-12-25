@@ -16,6 +16,8 @@ import { DEEDS } from "../engine/deeds.js";
 import { EnemyIcon } from "./EnemyIcon.jsx";
 import { HeroScene, TownScene } from "./Scenes.jsx";
 import { flameColor } from "./art/fire.js";
+import { roadOpen } from "../engine/road.js";
+import { Road } from "./Road.jsx";
 import { dailyVigil, weekOfVigils } from "./daily.js";
 
 const MARKS = {
@@ -29,7 +31,15 @@ const MARKS = {
 const COUNT = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven"];
 const nightsText = (n) => `${COUNT[n] || n} nights`;
 
-export function Home({ state, act, begin, motion, onEnding }) {
+export function Home({
+  state,
+  act,
+  begin,
+  motion,
+  onEnding,
+  onSetOut,
+  onWalk,
+}) {
   const [town, setTown] = useState(null);
   const [wanted, setTier] = useState(null);
   const [oath, setOath] = useState("standard");
@@ -83,6 +93,7 @@ export function Home({ state, act, begin, motion, onEnding }) {
             : "A guided three-night story. Plan at your own pace."}
         </small>
       </section>
+      {state.road && <Road state={state} act={act} onWalk={onWalk} />}
       {firstPurchase && (
         <section
           className="panel progression-guide"
@@ -250,6 +261,9 @@ export function Home({ state, act, begin, motion, onEnding }) {
           </div>
         </div>
       </section>
+      {roadOpen(state) && !state.road && (
+        <Road state={state} onSetOut={onSetOut} />
+      )}
       {state.wins.first && <Daily state={state} begin={begin} />}
       {(state.history.length > 0 || state.embers > 0 || state.legacy) && (
         <section className="panel loadouts">

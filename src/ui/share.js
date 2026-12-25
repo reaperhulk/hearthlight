@@ -1,5 +1,6 @@
 import { maxHeart } from "../engine/campaign.js";
 import { TIERS, TOWNS } from "../engine/content.js";
+import { LEGS, nightsOf } from "../engine/road.js";
 
 // One entry per night: how the Hearth stood when the sun came up.
 export function nightMarks(r) {
@@ -15,8 +16,8 @@ export function nightMarks(r) {
 const flame = (share) =>
   share >= 1 ? "🟩" : share >= 0.6 ? "🟨" : share > 0 ? "🟧" : "⬛";
 export function shareText(r, daily = null) {
-  const title = `${TOWNS[r.town].name}${r.tier ? ` · ${TIERS[r.tier].name}` : ""}`;
-  const nights = r.endless ? r.completed : TOWNS[r.town].nights;
+  const title = `${TOWNS[r.town].name}${r.tier ? ` · ${TIERS[r.tier].name}` : ""}${r.road ? ` · The long road, town ${r.road.leg + 1} of ${LEGS}` : ""}`;
+  const nights = r.endless ? r.completed : nightsOf(r);
   const outcome =
     r.phase === "won"
       ? `Beacon lit, Hearth ${Math.ceil(r.heart)}`

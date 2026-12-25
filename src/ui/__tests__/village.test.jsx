@@ -347,3 +347,38 @@ it("offers another attempt first when a town is lost", async () => {
   expect(window.__game.getState().round.phase).toBe("day");
   expect(window.__game.getState().round.seed).toBe(42);
 });
+
+it("sets out on the long road, holds a town and walks on", async () => {
+  const saved = freshGame();
+  for (const id of ["first", "meadow", "marsh", "ridge"])
+    saved.wins[id] = saved.tiers[id] = 1;
+  await mount(saved);
+  await click(button("Set out"));
+  const ways = document.querySelectorAll(".road-ways button");
+  expect(ways.length).toBe(2);
+  await click(ways[1]);
+  const midway = window.__game.getState(),
+    { round } = midway;
+  expect(document.querySelector(".run-heading").textContent).toContain(
+    `${TOWNS[round.town].name} · Town 1 of 5`,
+  );
+  expect(document.body.textContent).toContain("Survive 3 nights");
+  await act(async () => root.unmount());
+  // As it stands after a third dawn, read back from a save.
+  document.body.innerHTML = "";
+  await mount({
+    ...midway,
+    round: { ...round, phase: "won", completed: 3, night: 3, offers: [] },
+  });
+  expect(document.querySelector(".outcome").textContent).toContain(
+    "Three nights held.",
+  );
+  await click(button("Walk on"));
+  expect(document.querySelector(".road").textContent).toContain(
+    "1 of 5 towns held",
+  );
+  await click(button("Turn back for home"));
+  await click(button("End this road for good?"));
+  expect(window.__game.getState().road).toBe(null);
+  expect(button("Set out")).toBeTruthy();
+});

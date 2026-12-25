@@ -1190,15 +1190,26 @@ function giveWisps(wave, town, night, seed) {
   );
   return wave.map((e) => (bearers.has(e.id) ? { ...e, wisp: true } : e));
 }
-export function makeWave(town, night, seed, stirred = 0, edition = 5) {
-  const wave = drawWave(town, night, seed, stirred, edition);
+export function makeWave(
+  town,
+  night,
+  seed,
+  stirred = 0,
+  edition = 5,
+  wander = false,
+) {
+  const wave = drawWave(town, night, seed, stirred, edition, wander);
   return edition >= 5 ? giveWisps(wave, town, night, seed) : wave;
 }
 // Past its own story, an endless watch is visited by the nights of other towns,
 // arriving by other roads. The seed settles who, and the plan shows it first.
-export function nightOf(town, night, edition, seed) {
+// `wander` asks for the same on a leg of the long road, from their later nights.
+export function nightOf(town, night, edition, seed, wander = false) {
   const own = encounterFor(town, night, edition);
-  if (edition < 9 || town === "first" || night <= TOWNS[town].nights)
+  if (
+    !wander &&
+    (edition < 9 || town === "first" || night <= TOWNS[town].nights)
+  )
     return own;
   const place = Object.keys(TOWNS).indexOf(town) * 433;
   const roll = randomSequence(
@@ -1210,7 +1221,7 @@ export function nightOf(town, night, edition, seed) {
   const home = homes[Math.floor(roll() * homes.length)];
   const arc = Array.from({ length: TOWNS[home].nights }, (_, i) =>
     encounterFor(home, i + 1, edition),
-  ).filter((e) => e.finale === own.finale);
+  ).filter((e, i) => e.finale === own.finale && (!wander || i > 1));
   const guest = arc[Math.floor(roll() * arc.length)];
   const lanes = mapLanes(town);
   const turn = Math.floor(roll() * lanes.length);
@@ -1229,11 +1240,11 @@ export function nightOf(town, night, edition, seed) {
     lesson: home === town ? way : `${way} They were last seen in ${from}.`,
   };
 }
-function drawWave(town, night, seed, stirred, edition) {
-  const definition = nightOf(town, night, edition, seed);
+function drawWave(town, night, seed, stirred, edition, wander) {
+  const definition = nightOf(town, night, edition, seed, wander);
   if (stirred)
     return [
-      ...drawWave(town, night, seed, 0, edition),
+      ...drawWave(town, night, seed, 0, edition, wander),
       ...strays(town, night, seed, stirred),
     ]
       .sort((a, b) => a.at - b.at)

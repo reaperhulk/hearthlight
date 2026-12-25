@@ -29,6 +29,7 @@ import {
   newcomer,
   buildCost,
 } from "../engine/content.js";
+import { nightsOf } from "../engine/road.js";
 import { BuildingIcon } from "./BuildingIcon.jsx";
 import { EnemyIcon } from "./EnemyIcon.jsx";
 export function Planning({
@@ -54,7 +55,7 @@ export function Planning({
     ? 0
     : r.endless
       ? null
-      : Math.max(0, TOWNS[r.town].nights - r.night);
+      : Math.max(0, nightsOf(r) - r.night);
   const damaged = r.slots
     .filter((s) => s.building && s.building.hp < maxHp(s.building, r))
     .sort(
@@ -99,7 +100,10 @@ export function Planning({
           ) : (
             <>
               <h2>A gift of the dawn</h2>
-              <p>Choose one blessing for the rest of this vigil.</p>
+              <p>
+                Choose one blessing for the rest of this{" "}
+                {r.road ? "road" : "vigil"}.
+              </p>
             </>
           )}
           {r.offers.map((id) => (

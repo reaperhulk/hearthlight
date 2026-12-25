@@ -11,6 +11,7 @@ criteria.
   and authored, seed-derived waves. No browser dependencies or ambient randomness.
 - `src/engine/encounters.js`: the complete campaign encounter arcs.
 - `src/engine/scenarios.js`: tactical workbench examples.
+- `src/engine/road.js`: the long road, five short vigils that carry over.
 - `src/engine/legacy-v2`, `legacy-v3`, `legacy-v4`: frozen simulations for previous saves;
   never rebalance them when changing current rules.
 - `src/engine/campaign.js`: pure commands, fixed-step combat, rewards,

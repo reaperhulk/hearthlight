@@ -4,6 +4,7 @@ import { fallenLine } from "./dawns.js";
 import { listed } from "./postcard.js";
 import { Chronicle } from "./Chronicle.jsx";
 import { dailySeed } from "./daily.js";
+import { LEGS, REST, isLastLeg } from "../engine/road.js";
 import { OATHS, OATH_BONUS, TIERS, TOWNS } from "../engine/content.js";
 import { DEEDS, newDeeds } from "../engine/deeds.js";
 
@@ -14,29 +15,40 @@ export function Results({ r, state, defeat, onCollect, onRetry, onNext }) {
   const total =
     reward(r) + deeds.reduce((sum, id) => sum + DEEDS[id].embers, 0);
   const won = r.phase === "won";
+  const nightly = r.road ? reward({ ...r, phase: "retired" }) : r.completed * 3;
+  // A fall ends the road, so there is nothing to try again.
+  const again = r.phase === "lost" && !r.road;
+  const byWarden = r.stats.wardenKills - (r.road?.kills || 0);
   const named = r.slots.map((s) => s.building?.name).filter(Boolean);
   const best = longestWatch(state, r.town);
   // What this victory opens, if it is the first of its kind.
   const nextTown =
     won &&
+    !r.road &&
     Object.keys(TOWNS).find(
       (id) => TOWNS[id].requires === r.town && !state.wins[id],
     );
-  const opened = won
-    ? [
-        nextTown && !state.wins[r.town] && TOWNS[nextTown].name,
-        r.rules >= 5 &&
-          TIERS[r.tier + 1] &&
-          (state.tiers[r.town] || 0) <= r.tier &&
-          `“${TIERS[r.tier + 1].name}” in ${TOWNS[r.town].name}`,
-      ].filter(Boolean)
-    : [];
+  const walked = won && isLastLeg(r);
+  const opened =
+    won && !r.road
+      ? [
+          nextTown && !state.wins[r.town] && TOWNS[nextTown].name,
+          r.rules >= 5 &&
+            TIERS[r.tier + 1] &&
+            (state.tiers[r.town] || 0) <= r.tier &&
+            `“${TIERS[r.tier + 1].name}” in ${TOWNS[r.town].name}`,
+        ].filter(Boolean)
+      : [];
   return (
     <section className={`panel outcome ${r.phase}`}>
       <span className="outcome-mark">{r.phase === "won" ? "☀" : "✧"}</span>
       <h2>
         {r.phase === "won"
-          ? "A village saved."
+          ? walked
+            ? "The long road is walked."
+            : r.road
+              ? "Three nights held."
+              : "A village saved."
           : r.phase === "retired"
             ? "Nothing earned is lost."
             : "The beacon went dark."}
@@ -47,7 +59,11 @@ export function Results({ r, state, defeat, onCollect, onRetry, onNext }) {
       {!defeat?.chain.includes(r.lastLoss) && (
         <p>
           {r.phase === "won"
-            ? TOWNS[r.town].epilogue
+            ? walked
+              ? "Five towns, and a light behind you in every one. Somebody has already set a place for you at home."
+              : r.road
+                ? `They would like you to stay. The Hearth goes with you, and recovers ${REST} on the way.`
+                : TOWNS[r.town].epilogue
             : r.lastLoss || "You banked the fire before the next assault."}
         </p>
       )}
@@ -76,8 +92,7 @@ export function Results({ r, state, defeat, onCollect, onRetry, onNext }) {
           `${count(r.slots.filter((s) => s.building).length, "building")} still standing`,
           r.stats.lost > 0 && `${r.stats.lost} lost`,
           r.stats.repairs > 0 && `${r.stats.repairs} repaired`,
-          r.stats.wardenKills > 0 &&
-            `${r.stats.wardenKills} sent off by the Warden`,
+          byWarden > 0 && `${byWarden} sent off by the Warden`,
           r.stats.interrupts > 0 &&
             `${count(r.stats.interrupts, "heavy strike")} interrupted`,
         ]
@@ -96,12 +111,24 @@ export function Results({ r, state, defeat, onCollect, onRetry, onNext }) {
         </p>
       )}
       <div className="reward">
-        <span>{count(r.completed, "completed night")} × 3</span>
-        <strong>{r.completed * 3} Embers</strong>
+        <span>
+          {count(r.completed, "completed night")}
+          {!r.road && " × 3"}
+        </span>
+        <strong>{nightly} Embers</strong>
         {r.phase === "won" && (
           <>
-            <span>Beacon restored</span>
-            <strong>+{TOWNS[r.town].reward}</strong>
+            {r.road ? (
+              <>
+                <span>{walked ? "The road walked" : "Town held"}</span>
+                <strong>+{reward(r) - nightly}</strong>
+              </>
+            ) : (
+              <>
+                <span>Beacon restored</span>
+                <strong>+{TOWNS[r.town].reward}</strong>
+              </>
+            )}
           </>
         )}
         {r.tier > 0 && (
@@ -144,18 +171,24 @@ export function Results({ r, state, defeat, onCollect, onRetry, onNext }) {
         </button>
       )}
       {/* After a loss the thing most wanted is another go at it. */}
-      {r.phase === "lost" && (
+      {r.road && !won && (
+        <p className="opened">
+          The road ends in {TOWNS[r.town].name}, with{" "}
+          {count(r.road.leg, "town")} of {LEGS} held.
+        </p>
+      )}
+      {again && (
         <button className="primary" onClick={onRetry}>
           Try this same defense again →
         </button>
       )}
       <button
-        className={nextTown || r.phase === "lost" ? "" : "primary"}
+        className={nextTown || again ? "" : "primary"}
         onClick={onCollect}
       >
-        Carry the fire home →
+        {won && r.road && !walked ? "Walk on" : "Carry the fire home"} →
       </button>
-      {r.phase !== "lost" && (
+      {r.phase !== "lost" && !r.road && (
         <button onClick={onRetry}>Try this same defense again</button>
       )}
     </section>
