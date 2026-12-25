@@ -347,14 +347,17 @@ function paintBeam(ctx, r, lanes, clock, lively, contrast) {
   ctx.lineJoin = "round";
   ctx.globalAlpha = 1 - f;
   ctx.beginPath();
+  // The light runs on past the square, wherever the road does.
+  const start = road(beam.lane, 0),
+    next = road(beam.lane, 0.05);
+  ctx.moveTo(start.x * 25 - next.x * 24, start.y * 25 - next.y * 24);
   for (let i = 0; i <= 12; i++) {
     const p = road(beam.lane, i / 12);
-    if (i) ctx.lineTo(p.x, p.y);
-    else ctx.moveTo(p.x, p.y);
+    ctx.lineTo(p.x, p.y);
   }
   for (const [w, color] of [
-    [58, "#fff1b81c"],
-    [36, "#fff1b830"],
+    [58, "#fff1b826"],
+    [36, "#fff1b848"],
   ]) {
     ctx.strokeStyle = color;
     ctx.lineWidth = w;

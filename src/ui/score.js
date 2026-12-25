@@ -47,6 +47,7 @@ function connectSpatial(source, bus, pan) {
   source.connect(panner).connect(buses[bus]);
   return panner;
 }
+const RUMBLE = 140;
 const freq = (note) => 440 * 2 ** ((note - 69) / 12);
 
 function note(
@@ -250,20 +251,20 @@ function wind(at, pan) {
 function weatherSound(at, pan) {
   const loud = mood === "day" ? 0.5 : 1;
   if (sky === "rain" && town !== "frost") {
-    percussion(0.9, 5200, 0.09 * loud, "ambience", at, pan * 0.4);
+    percussion(0.9, 5200, 0.22 * loud, "ambience", at, pan * 0.4);
     for (let i = 0; i < 3; i++)
       if (chance() < 0.7)
         percussion(
           0.025,
           2600 + chance() * 3800,
-          0.12 * loud * chance(),
+          0.4 * loud * chance(),
           "ambience",
           at + chance() * 0.4,
           chance() * 1.6 - 0.8,
         );
   } else if (sky === "wind" || (sky === "rain" && town === "frost")) {
     if (chance() < 0.14)
-      percussion(2.8, 360 + chance() * 460, 0.3 * loud, "ambience", at, pan);
+      percussion(2.8, 360 + chance() * 460, 0.5 * loud, "ambience", at, pan);
   } else if (sky === "stars" && chance() < 0.04)
     note(
       91 + Math.floor(chance() * 5) * 2,
@@ -291,8 +292,8 @@ function ambience(at) {
   if (town === "shore") {
     // Long swells, and by day a gull with an opinion.
     if (chance() < 0.09) {
-      percussion(3.2, 480 + chance() * 260, 0.42, "ambience", at, pan);
-      percussion(2.2, 2100, 0.06, "ambience", at + 0.8, pan);
+      percussion(3.2, 480 + chance() * 260, 0.5, "ambience", at, pan);
+      percussion(2.4, 1900, 0.12, "ambience", at + 0.7, pan);
     }
     if (mood === "day" && chance() < 0.03)
       for (let i = 0; i < 3; i++)
@@ -554,7 +555,10 @@ function percussion(
   filter.type = "bandpass";
   filter.frequency.value = cutoff;
   filter.Q.value = 1.6;
-  gain.gain.setValueAtTime(volume, start);
+  // The shared noise is a low rumble that falls away above this corner. Undo
+  // the fall, or anything bright (rain, arrows, cymbals) is all but silent.
+  const level = volume * Math.hypot(1, cutoff / RUMBLE);
+  gain.gain.setValueAtTime(level, start);
   gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
   source.connect(filter).connect(gain);
   const panner = connectSpatial(gain, bus, pan);

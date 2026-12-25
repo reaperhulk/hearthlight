@@ -72,6 +72,10 @@
       A lighthouse beam rests on each road in turn, and the First keeper
       mends whoever walks with him. The fortress script wins 7 of 12 there on
       the third tier and none on the fourth; the veteran wins all five.
+- [x] Every noise sound (rain, wind, arrows, cymbals, the fire) was far quieter
+      than written: an arrow measured 43 dB under a hammer blow. The shared
+      noise is now levelled for pitch, and an arrow sits 16 dB under. These
+      are measurements; nobody has listened to the new mix yet.
 - [ ] Human play of the new towns and tiers; the numbers above are bots only.
 
 ## Second improvement plan (September 6, 2026)
