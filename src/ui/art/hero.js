@@ -128,6 +128,41 @@ export function paintHero(ctx, saved = 0, spread = 1) {
       "#ffe0a0",
     );
   }
+  // The seventh is a lighthouse, and it reaches a good deal further.
+  if (saved > 6) {
+    const x = 800 + 640 * spread,
+      y = 300;
+    for (const [dx, dy, spill] of [
+      [-420, -46, 40],
+      [300, -30, 28],
+    ]) {
+      const beam = ctx.createLinearGradient(x, y, x + dx, y + dy);
+      beam.addColorStop(0, "#fff3c270");
+      beam.addColorStop(1, "#fff3c200");
+      path(
+        ctx,
+        [
+          [x, y - 2],
+          [x + dx, y + dy - spill],
+          [x + dx, y + dy + spill],
+          [x, y + 2],
+        ],
+        beam,
+      );
+    }
+    path(
+      ctx,
+      [
+        [x - 8, y + 66],
+        [x - 5, y + 4],
+        [x + 5, y + 4],
+        [x + 8, y + 66],
+      ],
+      "#0e2224",
+    );
+    glow(ctx, x, y, 44, "#fff0bd", 0.9);
+    circle(ctx, x, y, 4, "#fffbe8");
+  }
   for (let i = 0; i < 90; i++) {
     const x = hash(i + 700) * width;
     pine(
@@ -214,6 +249,48 @@ export function paintHero(ctx, saved = 0, spread = 1) {
   );
   glow(ctx, x + 18, y - 68, 34, "#ffd98e", 0.8);
   circle(ctx, x + 18, y - 68, 5, "#fff0c0");
+  // Whoever kept the fire first has come back to sit beside it.
+  if (saved > 6) {
+    const x = 716,
+      y = 476;
+    ellipse(ctx, x, y + 2, 22, 4, "#0008");
+    path(
+      ctx,
+      [
+        [x - 19, y],
+        [x - 14, y - 20],
+        [x - 7, y - 32],
+        [x - 5, y - 42],
+        [x + 3, y - 45],
+        [x + 9, y - 36],
+        [x + 9, y - 25],
+        [x + 20, y - 8],
+        [x + 23, y],
+      ],
+      "#2c3b3e",
+    );
+    line(
+      ctx,
+      [
+        [x + 3, y - 45],
+        [x + 9, y - 36],
+        [x + 9, y - 25],
+        [x + 20, y - 8],
+      ],
+      "#e79a54",
+      2.2,
+    );
+    path(
+      ctx,
+      [
+        [x + 3, y - 34],
+        [x + 10, y - 33],
+        [x + 11, y - 17],
+        [x + 5, y - 20],
+      ],
+      "#cfd4c8",
+    );
+  }
   // Fade into the page.
   const fade = ctx.createLinearGradient(0, height - 90, 0, height);
   fade.addColorStop(0, "#101c1c00");

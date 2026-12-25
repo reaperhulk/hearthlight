@@ -53,11 +53,7 @@ export function Home({ state, act, begin, motion, onEnding }) {
   return (
     <>
       <section className="welcome">
-        <HeroScene
-          saved={Math.min(STORY.length, saved.length)}
-          motion={motion}
-          burning={state.fire}
-        />
+        <HeroScene saved={saved.length} motion={motion} burning={state.fire} />
         <div className="eyebrow">BUILD BY DAY · DEFEND BY NIGHT</div>
         <h1>
           Give the dark
