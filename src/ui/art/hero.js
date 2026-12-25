@@ -386,10 +386,21 @@ export function paintHero(
 }
 
 // Draws the fire in a 240 × 260 canvas whose base sits at (120, 230).
-export function paintHeroFire(ctx, clock) {
+/** How high a stoked fire stands, so many seconds after the poker. */
+export const stoked = (since) =>
+  since >= 0 && since < 2 ? Math.min(1, since * 9) * (1 - since / 2) ** 2 : 0;
+export function paintHeroFire(ctx, clock, since = Infinity) {
+  const stoke = stoked(since);
   ctx.clearRect(0, 0, 240, 260);
   const { halo, tongues, sparks } = flame();
-  glow(ctx, 120, 178, 100 + Math.sin(clock * 6) * 3, halo, 0.5);
+  glow(
+    ctx,
+    120,
+    178,
+    100 + Math.sin(clock * 6) * 3 + stoke * 18,
+    halo,
+    0.5 + stoke * 0.3,
+  );
   for (const a of [0.3, -0.3]) {
     ctx.save();
     ctx.translate(120, 226);
@@ -407,7 +418,8 @@ export function paintHeroFire(ctx, clock) {
     [9, 38, tongues[3], 8.3, 4.4],
   ]) {
     const sway = Math.sin(clock * speed + offset) * w * 0.3,
-      tall = h * (1 + Math.sin(clock * speed * 1.37 + offset) * 0.07);
+      tall =
+        h * (1 + Math.sin(clock * speed * 1.37 + offset) * 0.07 + stoke * 0.42);
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.moveTo(120, 230);
@@ -437,6 +449,20 @@ export function paintHeroFire(ctx, clock) {
       120 + Math.sin(f * 6 + i * TAU * 0.3) * (12 + f * 40),
       206 - f * 200,
       1.7,
+      sparks[i % 2],
+    );
+  }
+  // A shower of its own, thrown wide and gone in two seconds.
+  for (let i = 0; since >= 0 && since < 2 && i < 26; i++) {
+    const f = since / (1.1 + hash(i + 40) * 0.9);
+    if (f >= 1) continue;
+    const out = (hash(i + 71) - 0.5) * 190;
+    ctx.globalAlpha = 1 - f * f;
+    circle(
+      ctx,
+      120 + out * Math.sqrt(f),
+      198 - (90 + hash(i + 23) * 95) * Math.sin(Math.min(1, f * 1.15) * 1.7),
+      2.4 - f * 1.4,
       sparks[i % 2],
     );
   }

@@ -658,6 +658,7 @@ export function soundEvent(event) {
       fall: 0.3,
       hit: 0.035,
       bite: 0.07,
+      stoke: 0.3,
       banish: 0.08,
     }[event.type] || 0;
   const key = `${event.type}:${["approach", "raid", "windup"].includes(event.type) ? event.lane : event.source || ""}`;
@@ -865,6 +866,19 @@ export function soundEvent(event) {
     case "charge":
       percussion(0.16, 420, 0.5);
       note(43, 0.22, 0.07, "effects", "triangle");
+      break;
+    // A log settles, and three embers snap.
+    case "stoke":
+      percussion(0.35, 320, 0.7);
+      [0.09, 0.21, 0.3].forEach((late, i) =>
+        percussion(
+          0.03,
+          2400 + i * 500,
+          0.35,
+          "effects",
+          ctx.currentTime + late,
+        ),
+      );
       break;
     case "rekindle":
     case "wisp":

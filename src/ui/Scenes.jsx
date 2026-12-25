@@ -7,6 +7,7 @@ import {
   paintGround,
   paintLight,
 } from "./village-draw.js";
+import { soundEvent } from "./score.js";
 import { festival } from "./art/festival.js";
 import { HERO, paintHero, paintHeroFire } from "./art/hero.js";
 
@@ -19,7 +20,8 @@ export function HeroScene({
   cloak = null,
 }) {
   const back = useRef(null),
-    fire = useRef(null);
+    fire = useRef(null),
+    poked = useRef(-Infinity);
   useEffect(() => {
     const canvas = back.current;
     canvas.width = HERO.width;
@@ -49,7 +51,7 @@ export function HeroScene({
       last = 0;
     const draw = (now) => {
       if (now - last > 32 && document.visibilityState === "visible") {
-        paintHeroFire(ctx, now / 1000);
+        paintHeroFire(ctx, now / 1000, (now - poked.current) / 1000);
         last = now;
       }
       frame = requestAnimationFrame(draw);
@@ -57,6 +59,21 @@ export function HeroScene({
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
   }, [motion, burning]);
+  // Poke the fire. The scene sits behind the words, so listen in front of it.
+  useEffect(() => {
+    const section = fire.current.closest(".hero-scene").parentNode;
+    const poke = (e) => {
+      if (e.target.closest("button, a")) return;
+      const box = fire.current.getBoundingClientRect();
+      const x = (e.clientX - box.left) / box.width,
+        y = (e.clientY - box.top) / box.height;
+      if (Math.abs(x - 0.5) > 0.24 || y < 0.35 || y > 0.98) return;
+      poked.current = performance.now();
+      soundEvent({ type: "stoke" });
+    };
+    section.addEventListener("click", poke);
+    return () => section.removeEventListener("click", poke);
+  }, []);
   return (
     <div className="hero-scene" aria-hidden="true">
       <div className="hero-canvas">
