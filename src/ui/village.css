@@ -3493,3 +3493,54 @@ kbd {
     transform: scale(0.96, 1.06) skewX(-2deg);
   }
 }
+.sigil {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+.blessings .gift {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  align-items: center;
+  gap: 3px 12px;
+}
+.gift .sigil {
+  grid-row: span 2;
+}
+.gift strong {
+  align-self: end;
+}
+.gift span {
+  align-self: start;
+}
+.held-blessings span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.held-blessings .sigil {
+  width: 20px;
+  height: 20px;
+}
+.visitor header {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 2px 14px;
+  margin-bottom: 8px;
+}
+.caller {
+  grid-row: span 2;
+  width: 72px;
+  height: 72px;
+  border: 1px solid #d9b36a88;
+  border-radius: 8px;
+}
+.visitor header h2 {
+  align-self: end;
+  margin: 0;
+}
+.visitor header p {
+  align-self: start;
+  margin: 0;
+  font-style: italic;
+}

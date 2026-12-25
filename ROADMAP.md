@@ -58,6 +58,8 @@
       and can be watched again from the title.
 - [x] Crowded battles draw for about a third less main-thread time. Poses are cropped,
       copied on whole pixels and warmed while the player plans.
+- [x] Pictures for everything a player chooses: blessings, teachings, dawn
+      callers, kits and keepsakes, with a mantel that shows what stands on it.
 - [x] A line from the village on every morning of the six stories, under the map
       and at the head of the chronicle, which now reads newest first.
 - [x] Four battle themes, one for each crowned enemy, levelled to within a

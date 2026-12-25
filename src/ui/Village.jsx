@@ -1,3 +1,4 @@
+import { Sigil } from "./art/Sigil.jsx";
 import {
   lazy,
   Suspense,
@@ -794,7 +795,7 @@ export function Village() {
                       <div className="held-blessings">
                         {r.blessings.map((id) => (
                           <span key={id} title={BLESSINGS[id].detail}>
-                            ✧ {BLESSINGS[id].name}
+                            <Sigil id={id} /> {BLESSINGS[id].name}
                           </span>
                         ))}
                       </div>

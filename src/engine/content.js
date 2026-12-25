@@ -530,7 +530,7 @@ export const VISITORS = {
         cost: 10,
         detail: "Every building returns to full health.",
       },
-      trade: { name: "Buy her spare timber", detail: "Gain 7 Glow." },
+      trade: { name: "Sell her your spare timber", detail: "Gain 7 Glow." },
     },
   },
   travellers: {

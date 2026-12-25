@@ -1,3 +1,5 @@
+import { Sigil } from "./art/Sigil.jsx";
+import { Visitor } from "./art/Visitor.jsx";
 import {
   currentEncounter,
   farmIncome,
@@ -101,7 +103,12 @@ export function Planning({
             </>
           )}
           {r.offers.map((id) => (
-            <button key={id} onClick={() => act({ type: "blessing", id })}>
+            <button
+              key={id}
+              className="gift"
+              onClick={() => act({ type: "blessing", id })}
+            >
+              <Sigil id={id} />
               <strong>{BLESSINGS[id].name}</strong>
               <span>{BLESSINGS[id].detail}</span>
             </button>
@@ -110,8 +117,11 @@ export function Planning({
       )}
       {r.visitor && (
         <section className="panel blessings visitor">
-          <h2>{VISITORS[r.visitor].name}</h2>
-          <p>{VISITORS[r.visitor].text}</p>
+          <header>
+            <Visitor id={r.visitor} />
+            <h2>{VISITORS[r.visitor].name}</h2>
+            <p>{VISITORS[r.visitor].text}</p>
+          </header>
           {Object.entries(VISITORS[r.visitor].options).map(([id, option]) => (
             <button
               key={id}
@@ -122,7 +132,10 @@ export function Planning({
               <span>{option.detail}</span>
             </button>
           ))}
-          <small>They leave at dusk if you say nothing.</small>
+          <small>
+            {r.visitor === "crow" ? "It leaves" : "They leave"} at dusk if you
+            say nothing.
+          </small>
         </section>
       )}
       {book && r.night === 1 && fresh && newcomer(r.town) && (
