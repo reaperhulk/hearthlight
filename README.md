@@ -21,6 +21,9 @@ beacon before the dark takes the Hearth.
   or select a plot to hold a position. Hearth flares interrupt heavy strikes,
   damage attackers, and push them back. Charges return each night.
   Glow kept back at dusk can mend a road while it is under attack.
+- **See travellers in.** On about half of nights somebody is walking for your
+  light, and the plan says by which road. An enemy close by frightens them
+  off, unless the Warden is told to guard that road and walks beside them.
 - **Fetch what was taken.** A few enemies carry a wisp. It hangs in the air
   where they fall; send the Warden within twelve seconds and it is worth
   5 Glow, if the road can spare a pair of hands.

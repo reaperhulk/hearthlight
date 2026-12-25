@@ -12,6 +12,8 @@ criteria.
 - `src/engine/encounters.js`: the complete campaign encounter arcs.
 - `src/engine/scenarios.js`: tactical workbench examples.
 - `src/engine/road.js`: the long road, five short vigils that carry over.
+- `src/engine/wayfarers.js`: who walks in at night. `EDITION` in `campaign.js` dates
+  each vigil: raise it, and gate on `r.skies`, when a rule change would alter a replay.
 - `src/engine/legacy-v2`, `legacy-v3`, `legacy-v4`: frozen simulations for previous saves;
   never rebalance them when changing current rules.
 - `src/engine/campaign.js`: pure commands, fixed-step combat, rewards,
