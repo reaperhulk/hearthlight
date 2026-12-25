@@ -62,6 +62,9 @@
       where they lost none. Whether it is fun needs people.
 - [x] Saving a town opens the next telling there and in the town beyond, and an
       untouched win offers it straight away.
+- [x] The title keeps pace with the player. After the tutorial it showed six
+      kits, eight keepsakes and the daily at once, 5,050 pixels of it on a phone.
+      Each now waits for the town that makes sense of it: about 3,000.
 - [x] Postcards: any finished vigil can be kept as a picture of the village.
 - [x] High tide: twice a night the marsh covers its outer roads. Enemies wade
       at half pace, and whatever stands on plot 1 loses 8 health.

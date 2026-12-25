@@ -4084,3 +4084,17 @@ kbd {
   margin-top: 6px;
   color: #b9c4b4;
 }
+
+/* Towns still far off need only a line each on a phone. */
+@media (max-width: 760px) {
+  .town-card.locked:not(.coda) {
+    min-height: 0;
+  }
+  .town-card.locked:not(.coda) .town-scene {
+    height: 62px;
+    min-height: 0;
+  }
+  .town-card.locked:not(.coda) > span {
+    display: none;
+  }
+}

@@ -70,6 +70,13 @@ export function Home({
   const sworn = known ? oath : "standard";
   const usual = complete ? limit : usualTier(state, chosen);
   const tier = Math.min(wanted ?? usual, limit);
+  // One thing at a time: what a town teaches is not for sale before it is saved,
+  // and the rest of the shelf waits for the first real village.
+  const settled = saved.length > 1 || state.keepsakes.length > 0;
+  const kits = Object.entries(KITS).filter(
+    ([id, { after }]) =>
+      !after || state.wins[after] || state.unlocked.includes(id),
+  );
   const firstPurchase =
     state.wins.first &&
     state.unlocked.length === 1 &&
@@ -304,7 +311,7 @@ export function Home({
       {roadOpen(state) && !state.road && (
         <Road state={state} onSetOut={onSetOut} />
       )}
-      {state.wins.first && <Daily state={state} begin={begin} />}
+      {settled && <Daily state={state} begin={begin} />}
       {(state.history.length > 0 || state.embers > 0 || state.legacy) && (
         <section className="panel loadouts">
           <div className="section-heading">
@@ -312,7 +319,7 @@ export function Home({
             <span>Choose freely between vigils</span>
           </div>
           <div className="kit-grid">
-            {Object.entries(KITS).map(([id, kit]) => (
+            {kits.map(([id, kit]) => (
               <button
                 key={id}
                 className={`kit ${state.kit === id ? "chosen" : ""}`}
@@ -341,7 +348,7 @@ export function Home({
               </button>
             ))}
           </div>
-          <Mantel state={state} act={act} />
+          {settled && <Mantel state={state} act={act} />}
           {saved.length > 1 && <Salts state={state} act={act} />}
           {saved.length > 1 && <Pegs state={state} act={act} />}
         </section>

@@ -425,7 +425,7 @@ it("offers the morning of the last night once a town falls late", async () => {
 });
 
 it("lends a kit for today’s vigil without touching the player’s own", async () => {
-  await mount({ ...freshGame(), wins: { first: 1 }, embers: 5 });
+  await mount({ ...freshGame(), wins: { first: 1, meadow: 1 }, embers: 5 });
   await click(button("Take today’s watch →"));
   const { round, kit, shelf } = window.__game.getState();
   expect({ kit, shelf }).toEqual({ kit: "keeper", shelf: [] });
@@ -509,4 +509,23 @@ it("takes up a vigil that came by link, with the kit it was played with", async 
     keepsakes: ["quilt"],
   });
   expect(kit).toBe("keeper");
+});
+it("puts things on the title page as the towns make sense of them", async () => {
+  const seen = async (wins) => {
+    await act(async () => root?.unmount());
+    document.body.innerHTML = "";
+    await mount({ ...freshGame(), wins, embers: 20 });
+    return document.body.textContent;
+  };
+  const early = await seen({ first: 1 });
+  expect(early).toContain("Stone & timber");
+  for (const later of ["TODAY’S VIGIL", "The mantel", "Rope and lamp oil"])
+    expect(early).not.toContain(later);
+  const settled = await seen({ first: 1, meadow: 1 });
+  for (const now of ["TODAY’S VIGIL", "The mantel", "Rope and lamp oil"])
+    expect(settled).toContain(now);
+  expect(settled).not.toContain("Bread for the watch");
+  expect(await seen({ first: 1, meadow: 1, marsh: 1 })).toContain(
+    "Bread for the watch",
+  );
 });

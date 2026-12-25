@@ -891,12 +891,14 @@ export const KITS = {
       "Farms produce 5 extra Glow at dawn. Start with 6 less Glow and two flares.",
   },
   ringer: {
+    after: "meadow",
     name: "Rope and lamp oil",
     cost: 16,
     detail:
       "Lanterns and Bell towers cost 6 less. Walls have 10 less health; two flares.",
   },
   captain: {
+    after: "marsh",
     name: "Bread for the watch",
     cost: 18,
     detail:
