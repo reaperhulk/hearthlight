@@ -1,11 +1,18 @@
-import { randomSequence, TIERS, TOWNS } from "../engine/content.js";
+import {
+  KEEPSAKES,
+  KITS,
+  randomSequence,
+  TIERS,
+  TOWNS,
+} from "../engine/content.js";
 import { tierLimit } from "../engine/campaign.js";
 
 export function dailySeed(now = new Date()) {
   return now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
 }
 // Chosen from the date and what this player has already saved, so it is always
-// playable. The seed alone decides the roads, waves and callers.
+// playable. The seed alone decides the roads, waves and callers, and the kit and
+// keepsake lent for the day, whether or not they have been bought.
 export function dailyVigil(state, now = new Date()) {
   const seed = dailySeed(now);
   const rng = randomSequence(seed * 31 + 7);
@@ -16,7 +23,11 @@ export function dailyVigil(state, now = new Date()) {
   const tier = Math.floor(
     rng() * Math.min(TIERS.length, tierLimit(state, town) + 1),
   );
-  return { seed, town, tier };
+  const kits = Object.keys(KITS),
+    keepsakes = Object.keys(KEEPSAKES).filter((id) => KEEPSAKES[id].cost);
+  const kit = kits[Math.floor(rng() * kits.length)];
+  const keepsake = keepsakes[Math.floor(rng() * keepsakes.length)];
+  return { seed, town, tier, loan: { kit, keepsakes: [keepsake] } };
 }
 /** The last seven days, oldest first, read back from the chronicle. */
 export function weekOfVigils(state, now = new Date()) {

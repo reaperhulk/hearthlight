@@ -66,6 +66,8 @@
       village that already has the building they help.
 - [x] Four more dawn callers: a smith, a mapmaker, a goat, and a pedlar with a
       sealed box whose contents the seed decides.
+- [x] Today’s vigil lends a kit and a keepsake, bought or not, drawn from the
+      date, so everyone at the same town plays the same vigil.
 - [x] A seventh building from Cinder Ridge on: the bee skep, whose swarm follows
       the toughest enemy near it past its own reach. A simple script does about as
       well with one tower in three swapped for a skep; skeps alone do a little worse.

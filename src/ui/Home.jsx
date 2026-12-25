@@ -381,7 +381,7 @@ function Daily({ state, begin }) {
           {TOWNS[vigil.town].name} · {TIERS[vigil.tier].name}
         </h3>
         <p>
-          The same roads and the same dawn callers all day. A new vigil comes
+          New roads and callers every day, and two things lent to you until
           tomorrow.
           {won
             ? " You have saved it today."
@@ -389,6 +389,20 @@ function Daily({ state, begin }) {
               ? ` Your best today: ${best} ${best === 1 ? "night" : "nights"}.`
               : ""}
         </p>
+        <ul className="loan" aria-label="Lent to you today">
+          {[
+            [vigil.loan.kit, KITS],
+            ...vigil.loan.keepsakes.map((id) => [id, KEEPSAKES]),
+          ].map(([id, table]) => (
+            <li key={id}>
+              <Keepsake id={id} />
+              <div>
+                <strong>{table[id].name}</strong>
+                <small>{table[id].detail || table[id].description}</small>
+              </div>
+            </li>
+          ))}
+        </ul>
         <ol className="week" aria-label="The last seven days">
           {weekOfVigils(state).map(({ day, nights, tried, saved }) => {
             const result = saved
@@ -421,7 +435,11 @@ function Daily({ state, begin }) {
       </div>
       <button
         onClick={() =>
-          begin(vigil.town, { tier: vigil.tier, seed: vigil.seed })
+          begin(vigil.town, {
+            tier: vigil.tier,
+            seed: vigil.seed,
+            loan: vigil.loan,
+          })
         }
       >
         {won ? "Hold it again" : "Take today’s watch"} →

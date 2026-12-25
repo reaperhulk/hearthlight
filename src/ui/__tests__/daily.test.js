@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { freshGame } from "../../engine/campaign.js";
+import { KEEPSAKES, KITS } from "../../engine/content.js";
 import { dailySeed, dailyVigil, weekOfVigils } from "../daily.js";
 
 describe("today’s vigil", () => {
@@ -44,6 +45,24 @@ describe("today’s vigil", () => {
       true,
     ]);
     expect(week[4].nights).toBe(4);
+  });
+  it("lends the same kit and keepsake to everyone, for a day", () => {
+    const rich = {
+      ...freshGame(),
+      wins: { first: 1, meadow: 1, marsh: 1 },
+      kits: Object.keys(KITS),
+    };
+    const poor = { ...freshGame(), wins: { first: 1 } };
+    const lent = new Set();
+    for (let day = 1; day < 60; day++) {
+      const date = new Date(2026, 0, day);
+      const { loan } = dailyVigil(rich, date);
+      expect(dailyVigil(poor, date).loan).toEqual(loan);
+      expect(KITS).toHaveProperty(loan.kit);
+      expect(KEEPSAKES[loan.keepsakes[0]].cost).toBeGreaterThan(0);
+      lent.add(loan.kit);
+    }
+    expect(lent.size).toBe(Object.keys(KITS).length);
   });
   it("only ever asks for a town already saved", () => {
     const state = { ...freshGame(), wins: { first: 1, marsh: 1 } };

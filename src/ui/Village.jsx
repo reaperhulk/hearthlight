@@ -88,6 +88,17 @@ const Workbench = lazy(() =>
 const SPEEDS = [0.5, 1, 2, 3];
 const finished = (state) => STORY.every((id) => state.wins[id]);
 const freshSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
+// A lent kit and keepsake go into the round, never into the player's own things.
+function startWith(state, loan, ...vigil) {
+  if (!loan) return startGame(state, ...vigil);
+  const { kit, shelf } = state;
+  const next = startGame(
+    { ...state, kit: loan.kit, shelf: loan.keepsakes },
+    ...vigil,
+  );
+  return { ...next, kit, shelf };
+}
+
 export function Village() {
   const { state, setState, current, foreign, elsewhere, setElsewhere, notice } =
     useVillagePersistence();
@@ -163,6 +174,7 @@ export function Village() {
       challenge = "standard",
       tier = 0,
       seed = freshSeed(),
+      loan = null,
     } = {},
   ) => {
     unlockScore();
@@ -171,7 +183,7 @@ export function Village() {
     setMoving(null);
     setRetiring(false);
     setView("build");
-    setState((s) => startGame(s, id, seed, endless, challenge, tier));
+    setState((s) => startWith(s, loan, id, seed, endless, challenge, tier));
   };
   useEffect(() => {
     let frame,
@@ -811,8 +823,9 @@ export function Village() {
                     }}
                     onRetry={() => {
                       setState((s) =>
-                        startGame(
+                        startWith(
                           command(s, { type: "collect" }),
+                          r,
                           r.town,
                           r.seed,
                           r.endless,

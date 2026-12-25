@@ -422,3 +422,16 @@ it("offers the morning of the last night once a town falls late", async () => {
     again: true,
   });
 });
+
+it("lends a kit for today’s vigil without touching the player’s own", async () => {
+  await mount({ ...freshGame(), wins: { first: 1 }, embers: 5 });
+  await click(button("Take today’s watch →"));
+  const { round, kit, shelf } = window.__game.getState();
+  expect({ kit, shelf }).toEqual({ kit: "keeper", shelf: [] });
+  expect(round.keepsakes).toHaveLength(1);
+  const lent = { kit: round.kit, keepsakes: round.keepsakes };
+  await act(async () => window.__game.command({ type: "retire" }));
+  await click(button("Try this same defense again"));
+  expect(window.__game.getState().round).toMatchObject(lent);
+  expect(window.__game.getState().kit).toBe("keeper");
+});
