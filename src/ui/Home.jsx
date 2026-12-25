@@ -1,3 +1,4 @@
+import { WAYFARERS } from "../engine/wayfarers.js";
 import { Fireplace, Keepsake } from "./art/Keepsake.jsx";
 import { useCallback, useState } from "react";
 import { drawWarden } from "./art/creatures.js";
@@ -462,12 +463,15 @@ function Daily({ state, begin }) {
 
 function WatchBook({ state }) {
   const known = Object.keys(ENEMIES).filter((id) => state.book[id]);
+  const signed = WAYFARERS.filter(({ name }) => state.guestbook[name]);
   return (
     <section className="panel watch-book">
       <details>
         <summary>
           The watch book · {state.deeds.length} of {Object.keys(DEEDS).length}{" "}
           deeds · {known.length} of {Object.keys(ENEMIES).length} creatures
+          {signed.length > 0 &&
+            ` · ${signed.length} of ${WAYFARERS.length} guests`}
         </summary>
         <h3>Deeds</h3>
         <ul className="deeds">
@@ -499,6 +503,29 @@ function WatchBook({ state }) {
               </li>
             ))}
         </ul>
+        {(signed.length > 0 || state.wins.meadow) && (
+          <>
+            <h3>The guest book</h3>
+            <ul className="guest-book">
+              {WAYFARERS.map(({ name, who, stayed }) => {
+                const times = state.guestbook[name];
+                return (
+                  <li key={name} className={times ? "" : "unmet"}>
+                    <strong>{times ? name : "An empty bed"}</strong>
+                    {times ? (
+                      <>
+                        <em>{who[0].toUpperCase() + who.slice(1)}.</em> {stayed}
+                        {times > 1 && <small>Brought in {times} times</small>}
+                      </>
+                    ) : (
+                      "Somebody is still on the road."
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
       </details>
     </section>
   );

@@ -67,6 +67,19 @@ describe("somebody on the road", () => {
     expect(home.round.glow).toBe(before + WAYFARER.glow);
     expect(home.round.phase).toBe("night");
   });
+  it("signs the guest book when the vigil ends, whatever its end", () => {
+    let s = until(lone(expected()), "home");
+    const [name] = s.round.guests;
+    s = command(command(s, { type: "retire" }), { type: "collect" });
+    expect(s.round).toBeNull();
+    expect(s.guestbook).toEqual({ [name]: 1 });
+    expect(
+      migrateGame({ ...s, guestbook: { [name]: 2, Nobody: 4 } }),
+    ).toMatchObject({ guestbook: { [name]: 2 } });
+    expect(migrateGame({ ...s, guestbook: { Nobody: 4 } }).guestbook).toEqual(
+      {},
+    );
+  });
   it("is frightened off by an enemy, but not beside the Warden", () => {
     const meet = (escorted) => {
       let s = until(lone(expected()), "walking");

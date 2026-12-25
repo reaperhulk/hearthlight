@@ -214,6 +214,7 @@ export function freshGame() {
     shelfSize: 1,
     deeds: [],
     book: {},
+    guestbook: {},
     records: {},
     mastery: {},
     history: [],
@@ -323,6 +324,9 @@ export function migrateGame(saved) {
   state.deeds = Array.isArray(saved.deeds)
     ? [...new Set(saved.deeds.filter((id) => known(DEEDS, id)))]
     : [];
+  for (const { name } of WAYFARERS)
+    if (finite(saved.guestbook?.[name]) > 0)
+      state.guestbook[name] = clamp(Math.floor(saved.guestbook[name]), 0, 1e6);
   for (const type of Object.keys(ENEMIES))
     if (finite(saved.book?.[type]) > 0)
       state.book[type] = clamp(Math.floor(saved.book[type]), 0, 1e9);
@@ -1270,6 +1274,7 @@ function walkOn(state, r, earned) {
       deeds.reduce((sum, id) => sum + DEEDS[id].embers, 0),
     deeds: [...state.deeds, ...deeds],
     book,
+    guestbook: signedIn(state, r),
     roadBest: Math.max(state.roadBest, legs),
     roadSeasons:
       legs === LEGS
@@ -1452,6 +1457,7 @@ function applyCommand(state, action) {
         deeds.reduce((sum, id) => sum + DEEDS[id].embers, 0),
       deeds: [...state.deeds, ...deeds],
       book,
+      guestbook: signedIn(state, previous),
       mastery:
         previous.phase === "won"
           ? {
@@ -2274,6 +2280,13 @@ function walkIn(r) {
   if (!guest.waiting)
     guest.progress += (beside ? WAYFARER.hurry : WAYFARER.pace) * STEP;
   if (guest.progress >= 0.97) arrive(r, guest);
+}
+/** The guest book, with everyone this vigil brought in. */
+function signedIn(state, r) {
+  const guestbook = { ...state.guestbook };
+  for (const name of r.guests || [])
+    guestbook[name] = (guestbook[name] || 0) + 1;
+  return guestbook;
 }
 // Seconds the Drowned queen stays under, and what each blow does to a crust.
 export const DIVE = 5;

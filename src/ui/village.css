@@ -4195,3 +4195,9 @@ kbd {
   font-style: normal;
   white-space: nowrap;
 }
+.guest-book li.unmet {
+  opacity: 0.55;
+}
+.guest-book em {
+  color: #c9bf9d;
+}

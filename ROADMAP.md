@@ -149,6 +149,7 @@
       frightens them off unless the Warden is beside them; at the fire they share
       8 Glow and take a bed. A script that pays no heed brings in about half, and
       one that sends the Warden to them 60 to 95 in 100, losing no more vigils.
+      Each signs the guest book at the title, with a line on what became of them.
 - [ ] Human play of the new towns and tiers; the numbers above are bots only.
 
 ## Second improvement plan (September 6, 2026)

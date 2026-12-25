@@ -1,18 +1,70 @@
 // Somebody is still out on most nights, walking for the light. Who, when and by
 // which road is settled by the seed, so the plan can say so before dusk.
 export const WAYFARERS = [
-  { name: "Ilse", who: "a tinker with a bad knee" },
-  { name: "Bram", who: "a drover without a herd" },
-  { name: "Old Wen", who: "a midwife, late as usual" },
-  { name: "Tamsin", who: "a fiddler with one string left" },
-  { name: "Corvin", who: "a clockmaker carrying nothing that ticks" },
-  { name: "Marta", who: "a salt trader and her empty sacks" },
-  { name: "Pell", who: "a boy with somebody else’s goose" },
-  { name: "Oda", who: "a mapmaker who will not admit to being lost" },
-  { name: "Joss", who: "a ferryman who never learned to swim" },
-  { name: "Hanne", who: "a weaver with a coat for everyone" },
-  { name: "Rufus", who: "a bell founder, half deaf" },
-  { name: "Sister Ann", who: "a lamplighter from a town with no lamps" },
+  {
+    name: "Ilse",
+    who: "a tinker with a bad knee",
+    stayed:
+      "Mended every kettle in the village, then asked for a chair by the fire.",
+  },
+  {
+    name: "Bram",
+    who: "a drover without a herd",
+    stayed:
+      "Counts the sheep each night. There is always one more than there was.",
+  },
+  {
+    name: "Old Wen",
+    who: "a midwife, late as usual",
+    stayed: "Two births that winter, and both of them on time.",
+  },
+  {
+    name: "Tamsin",
+    who: "a fiddler with one string left",
+    stayed: "Found three more strings in the mill. Nobody has slept since.",
+  },
+  {
+    name: "Corvin",
+    who: "a clockmaker carrying nothing that ticks",
+    stayed:
+      "Set the beacon clock going. It is right twice a day, which is a start.",
+  },
+  {
+    name: "Marta",
+    who: "a salt trader and her empty sacks",
+    stayed: "Traded the sacks for flour and the flour for friends.",
+  },
+  {
+    name: "Pell",
+    who: "a boy with somebody else’s goose",
+    stayed:
+      "The goose was never claimed. It keeps the gate, and it is good at it.",
+  },
+  {
+    name: "Oda",
+    who: "a mapmaker who will not admit to being lost",
+    stayed: "Drew the village at the middle of the map, and stopped drawing.",
+  },
+  {
+    name: "Joss",
+    who: "a ferryman who never learned to swim",
+    stayed: "Learned to swim in the mill race. Badly, and in company.",
+  },
+  {
+    name: "Hanne",
+    who: "a weaver with a coat for everyone",
+    stayed: "Nobody has been cold here since, and everybody matches.",
+  },
+  {
+    name: "Rufus",
+    who: "a bell founder, half deaf",
+    stayed: "Cast the new bell by feel. Swears that it sounds fine.",
+  },
+  {
+    name: "Sister Ann",
+    who: "a lamplighter from a town with no lamps",
+    stayed: "Has lamps to light now. Does them all twice.",
+  },
 ];
 export const WAYFARER = {
   since: 19,
