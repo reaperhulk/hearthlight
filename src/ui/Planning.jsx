@@ -321,7 +321,7 @@ export function Planning({
             )}
           </div>
         )}
-      {plain && r.glow >= 24 && (
+      {plain && r.glow >= 24 && !r.visitor && !strangers.length && (
         <div className="dawn-summary recovery-advice">
           <button
             onClick={() => {
