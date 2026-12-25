@@ -157,16 +157,16 @@ export function Home({
         >
           <h2>A saved village leaves you something.</h2>
           <p>
-            Spend 8 of your earned Embers on the Mason kit. Your next opening
-            will have walls with 90 health instead of 65 and cheaper repairs.
-            The tradeoff: 8 less starting Glow and 2 flares instead of the
-            Keeper’s 3.
+            Spend 8 of your earned Embers on the Stone & timber kit. Your next
+            opening will have walls with 90 health instead of 65 and cheaper
+            repairs. The tradeoff: 8 less starting Glow and 2 flares instead of
+            the usual 3.
           </p>
           <button
             className="primary"
             onClick={() => act({ type: "unlock", id: "mason" })}
           >
-            Carry the Mason kit · 8 Embers
+            Carry this kit · 8 Embers
           </button>
           <small>
             Or choose another kit below. Kits can be reassigned freely between
