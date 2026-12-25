@@ -54,6 +54,26 @@ export const THEMES = {
     flowers: ["#d9a066", "#c9c0a0", "#b46c50"],
     plot: ["#746a50", "#978a69"],
   },
+  frost: {
+    outer: "#5a7185",
+    middle: "#8fa5b3",
+    inner: "#c5cfcd",
+    tuft: ["#a9b9b9", "#e6eeec", "#7c919b"],
+    road: ["#5b6d78", "#9c9a92", "#b9b4a8", "#d6d2c6"],
+    trees: ["#3c5f5f", "#46696a", "#32535a"],
+    flowers: ["#b5414a", "#c95a55", "#e9f1f0"],
+    plot: ["#8f9c99", "#aeb7ae"],
+  },
+  hollow: {
+    outer: "#1e1a26",
+    middle: "#3b3440",
+    inner: "#6d6158",
+    tuft: ["#544b52", "#766a63", "#332d3a"],
+    road: ["#211d27", "#6b6058", "#867a6c", "#a3967f"],
+    trees: ["#3a3540", "#443d47", "#2d2935"],
+    flowers: ["#c7b8e0", "#8f7fb5", "#d9c9a0"],
+    plot: ["#5d544e", "#7c7063"],
+  },
 };
 const themeOf = (town) => THEMES[town] || THEMES.meadow;
 
@@ -95,6 +115,64 @@ function pine(ctx, x, y, s, tone) {
       1.4,
     );
   }
+}
+// Snow lies on the shoulders of each bough.
+function snowPine(ctx, x, y, s, tone) {
+  pine(ctx, x, y, s, tone);
+  for (const [top, bottom, half] of [
+    [-0.45, 0.42, 0.58],
+    [-0.78, 0.08, 0.46],
+    [-1.08, -0.3, 0.32],
+  ])
+    path(
+      ctx,
+      [
+        [x, y + s * top],
+        [x - s * half, y + s * bottom],
+        [x - s * half * 0.5, y + s * (bottom - 0.14)],
+        [x - s * half * 0.12, y + s * (bottom - 0.02)],
+        [x + s * half * 0.32, y + s * (bottom - 0.22)],
+      ],
+      "#eef4f3",
+    );
+}
+// What is left of a colonnade.
+function column(ctx, x, y, s, i) {
+  const h = s * (0.7 + hash(i + 44) * 1.1);
+  ellipse(ctx, x + s * 0.25, y + s * 0.42, s * 0.6, s * 0.17, "#0a081066");
+  ctx.fillStyle = "#6e6773";
+  ctx.fillRect(x - s * 0.34, y + s * 0.2, s * 0.68, s * 0.22);
+  ctx.fillStyle = "#8a828a";
+  path(
+    ctx,
+    [
+      [x - s * 0.24, y + s * 0.22],
+      [x - s * 0.22, y - h],
+      [x + s * 0.02, y - h - s * 0.14],
+      [x + s * 0.22, y - h + s * 0.16],
+      [x + s * 0.24, y + s * 0.22],
+    ],
+    "#8a828a",
+  );
+  path(
+    ctx,
+    [
+      [x + s * 0.06, y + s * 0.22],
+      [x + s * 0.06, y - h - s * 0.08],
+      [x + s * 0.22, y - h + s * 0.16],
+      [x + s * 0.24, y + s * 0.22],
+    ],
+    "#231d2c70",
+  );
+  line(
+    ctx,
+    [
+      [x - s * 0.12, y + s * 0.18],
+      [x - s * 0.11, y - h + s * 0.06],
+    ],
+    "#d6ccc440",
+    1.5,
+  );
 }
 function broadleaf(ctx, x, y, s, tone, fruit = null) {
   ellipse(ctx, x + s * 0.14, y + s * 0.6, s * 0.6, s * 0.17, "#10201a55");
@@ -267,6 +345,65 @@ function water(ctx, points, width) {
       );
     }
 }
+function frozenLake(ctx, ponds) {
+  for (const [x, y, rx, ry, tilt] of [
+    [588, 236, 92, 66, 0.15],
+    [140, 262, 74, 48, -0.2],
+    [905, 470, 170, 100, 0.1],
+    [-170, 560, 160, 86, -0.1],
+  ]) {
+    ponds.push([x, y, rx, ry]);
+    ellipse(ctx, x, y + 3, rx + 9, ry + 8, "#4a647b80", tilt);
+    ellipse(ctx, x, y, rx + 6, ry + 5, "#f2f7f6", tilt);
+    ellipse(ctx, x, y, rx, ry, "#8fb7c9", tilt);
+    ellipse(ctx, x + 6, y + 5, rx * 0.74, ry * 0.68, "#76a3ba", tilt);
+    for (let i = 0; i < 4; i++) {
+      const a = hash(x + i * 3) * TAU,
+        points = [[x + (hash(x + i) - 0.5) * rx, y + (hash(y + i) - 0.5) * ry]];
+      for (let j = 0; j < 3; j++) {
+        const [px, py] = points.at(-1),
+          b = a + (hash(i * 7 + j + x) - 0.5) * 1.6;
+        points.push([px + Math.cos(b) * rx * 0.2, py + Math.sin(b) * ry * 0.2]);
+      }
+      line(ctx, points, "#e8f5f8a0", 1.4);
+    }
+    line(
+      ctx,
+      [
+        [x - rx * 0.6, y - ry * 0.35],
+        [x - rx * 0.1, y - ry * 0.55],
+      ],
+      "#ffffff80",
+      4,
+    );
+  }
+}
+function ribs(ctx, x, y, s, side) {
+  ellipse(ctx, x, y + 3, s * 1.2, s * 0.35, "#0a081050");
+  line(
+    ctx,
+    [
+      [x - s, y + 2],
+      [x + s, y],
+    ],
+    "#c9bfa8",
+    2.6,
+  );
+  for (let i = 0; i < 4; i++) {
+    const px = x - s * 0.7 + i * s * 0.45;
+    ctx.beginPath();
+    ctx.moveTo(px, y + 1);
+    ctx.quadraticCurveTo(
+      px + side * s * 0.4,
+      y - s * 0.5,
+      px + side * s * 0.1,
+      y - s * (0.85 - i * 0.1),
+    );
+    ctx.strokeStyle = "#d8cfb8";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+}
 function planks(ctx, p, angle, length, width) {
   ctx.save();
   ctx.translate(p.x, p.y);
@@ -305,7 +442,7 @@ function laneInfo(town, rules, layout) {
 }
 
 // margin adds scenery to both sides of the playable square, in logical units.
-export function paintGround(ctx, town, rules = 4, layout = null, margin = 0) {
+export function paintGround(ctx, town, rules = 5, layout = null, margin = 0) {
   const theme = themeOf(town);
   const left = -margin,
     width = SIZE + margin * 2;
@@ -417,6 +554,47 @@ export function paintGround(ctx, town, rules = 4, layout = null, margin = 0) {
     ];
     water(ctx, stream, 26);
     bridges.push([p, n]);
+  } else if (town === "frost") {
+    frozenLake(ctx, ponds);
+    for (let i = 0; i < 34; i++) {
+      // Drifts, each with one lit edge.
+      const x = left + hash(i + 2100) * width,
+        y = hash(i + 2200) * SIZE,
+        w = 26 + hash(i + 2300) * 46;
+      if (!clear(x, y, 34, 44) || wet(x, y, 14)) continue;
+      ellipse(ctx, x, y + 4, w, w * 0.24, "#4a647b40");
+      ellipse(ctx, x, y, w, w * 0.22, "#dfe9ea");
+      ellipse(ctx, x - w * 0.12, y - 2, w * 0.7, w * 0.12, "#fafdfb");
+    }
+  } else if (town === "hollow") {
+    for (let i = 0; i < 9; i++) {
+      // Old ring-stones and cold violet seams under the ash.
+      const x = left + hash(i + 1700) * width,
+        y = hash(i + 1800) * SIZE;
+      if (!clear(x, y, 52, 60)) continue;
+      ellipse(ctx, x, y, 40, 24, "#0f0b1766");
+      ellipse(ctx, x, y, 30, 17, "#1a1326");
+      ellipse(ctx, x, y + 1, 20, 10, "#4b3a72");
+      ellipse(ctx, x, y + 2, 10, 5, "#8d74c4");
+      for (let j = 0; j < 9; j++) {
+        const a = (j / 9) * TAU + i;
+        ellipse(
+          ctx,
+          x + Math.cos(a) * 34,
+          y + Math.sin(a) * 20,
+          5.5,
+          4,
+          j % 2 ? "#8a828a" : "#6e6773",
+          a,
+        );
+      }
+    }
+    for (let i = 0; i < 14; i++) {
+      const x = left + hash(i + 2500) * width,
+        y = hash(i + 2600) * SIZE;
+      if (!clear(x, y, 34, 44)) continue;
+      ribs(ctx, x, y, 13 + hash(i + 2700) * 10, i % 2 ? 1 : -1);
+    }
   } else if (town === "ridge") {
     for (let i = 0; i < 13 + Math.round(margin / 40); i++) {
       const x = left + hash(i + 1200) * width,
@@ -453,7 +631,14 @@ export function paintGround(ctx, town, rules = 4, layout = null, margin = 0) {
         );
     } else if (i % 13 === 5) {
       ellipse(ctx, x, y + 1.5, 4.5, 2.2, "#10201a40");
-      ellipse(ctx, x, y, 4, 2.6, town === "ridge" ? "#77705e" : "#8a907c");
+      ellipse(
+        ctx,
+        x,
+        y,
+        4,
+        2.6,
+        ["ridge", "hollow"].includes(town) ? "#77705e" : "#8a907c",
+      );
     } else {
       const h = 3 + hash(i + 77) * 4;
       line(
@@ -576,7 +761,15 @@ export function paintGround(ctx, town, rules = 4, layout = null, margin = 0) {
   trees.sort((a, b) => a[1] - b[1]);
   for (const [x, y, s, i] of trees) {
     const tone = theme.trees[i % 3];
-    if (town === "ridge") {
+    if (town === "frost") {
+      if (i % 7 === 3) boulder(ctx, x, y, s * 0.6, "#8d9aa2");
+      else if (i % 7 === 5) deadTree(ctx, x, y, s * 1.05);
+      else snowPine(ctx, x, y, s * 1.06, tone);
+    } else if (town === "hollow") {
+      if (i % 4 === 0) column(ctx, x, y, s, i);
+      else if (i % 4 === 1) boulder(ctx, x, y, s * 0.6, "#5f5764");
+      else deadTree(ctx, x, y, s * 1.25);
+    } else if (town === "ridge") {
       if (i % 5 < 2) boulder(ctx, x, y, s * 0.72);
       else if (i % 5 === 2) pine(ctx, x, y, s, tone);
       else deadTree(ctx, x, y, s * 1.1);
@@ -674,6 +867,47 @@ function landmark(ctx, town) {
       "#d1b07d",
       2,
     );
+  } else if (town === "frost") {
+    // A woodpile and a sledge, both under snow.
+    ellipse(ctx, 437, 436, 25, 7, "#4a647b70");
+    for (const [x, y] of [
+      [424, 430],
+      [436, 430],
+      [448, 430],
+      [430, 421],
+      [442, 421],
+      [436, 412],
+    ]) {
+      circle(ctx, x, y, 6.2, "#5f4430");
+      circle(ctx, x, y, 4.2, "#c79b67");
+      circle(ctx, x, y, 1.6, "#8a6340");
+    }
+    line(
+      ctx,
+      [
+        [424, 416],
+        [436, 405],
+        [449, 416],
+      ],
+      "#f4f8f6",
+      5,
+    );
+  } else if (town === "hollow") {
+    // The broken crown of the first beacon.
+    ellipse(ctx, 440, 432, 27, 9, "#0a081077");
+    for (const [x, h] of [
+      [420, 30],
+      [431, 44],
+      [444, 38],
+      [456, 22],
+    ]) {
+      ctx.fillStyle = "#6e6773";
+      ctx.fillRect(x - 5, 430 - h, 10, h);
+      ctx.fillStyle = "#978d92";
+      ctx.fillRect(x - 5, 430 - h, 4, h);
+    }
+    ellipse(ctx, 438, 426, 13, 4, "#8d74c4");
+    ellipse(ctx, 438, 425, 7, 2.2, "#d9c9ff");
   } else if (town === "ridge") {
     for (const [x, y, s] of [
       [285, 311, 15],

@@ -1,4 +1,5 @@
 import { maxHp } from "../engine/campaign.js";
+import { ENEMIES } from "../engine/content.js";
 import { BOSS, MAJOR, MINOR, PHRASES, themeFor } from "./art/themes.js";
 
 // An original, scheduled folk motif with day/night arrangements and three mix buses.
@@ -221,6 +222,10 @@ function bossBar(root, scale, inBar, n, at, weight) {
       line ? 0.2 : -0.2,
     );
 }
+function wind(at, pan) {
+  if (chance() < 0.035)
+    percussion(2.4, 420 + chance() * 380, 0.22, "ambience", at, pan);
+}
 // Fire, birds, crickets and frogs answer to the place and the hour.
 function ambience(at) {
   if (chance() < 0.4)
@@ -234,7 +239,8 @@ function ambience(at) {
     );
   const pan = chance() * 1.4 - 0.7;
   if (mood === "day") {
-    if (town !== "ridge" && chance() < 0.05) {
+    if (["frost", "hollow"].includes(town)) wind(at, pan);
+    else if (town !== "ridge" && chance() < 0.05) {
       const base = 86 + Math.floor(chance() * 9);
       const calls = 2 + Math.floor(chance() * 3);
       for (let i = 0; i < calls; i++)
@@ -250,7 +256,12 @@ function ambience(at) {
     }
     return;
   }
-  if (town === "marsh" && chance() < 0.08) {
+  if (["frost", "hollow"].includes(town)) {
+    wind(at, pan);
+    // Somewhere under the hollow, something large settles.
+    if (town === "hollow" && chance() < 0.012)
+      note(29, 2.6, 0.05, "ambience", "cello", at, pan);
+  } else if (town === "marsh" && chance() < 0.08) {
     for (let i = 0; i < 2; i++)
       note(
         46 + Math.floor(chance() * 4),
@@ -394,7 +405,7 @@ export function setMix(settings) {
 export function scoreMood(r) {
   if (r?.phase === "lost") return "lost";
   if (!r || r.phase !== "night") return "day";
-  if (r.enemies.some((e) => e.type === "king" && e.progress > 0.02))
+  if (r.enemies.some((e) => ENEMIES[e.type].boss && e.progress > 0.02))
     return "boss";
   const threatened = r.enemies.some(
     (e) =>
@@ -406,7 +417,7 @@ export function scoreMood(r) {
           s.building &&
           s.lane === e.lane &&
           Math.abs(s.progress - e.progress) < 0.015 &&
-          s.building.hp < maxHp(s.building, r.kit) * 0.3,
+          s.building.hp < maxHp(s.building, r) * 0.3,
       ),
   );
   return threatened ? "danger" : "night";
@@ -512,7 +523,11 @@ export function soundEvent(event) {
     ? (location - 0.5) * 1.5
     : [0, 0.65, 0, -0.65][event.lane] || 0;
   const detune = ((variation++ % 5) - 2) * 0.14;
-  if (["fall", "heart", "windup", "raid", "assault"].includes(event.type))
+  if (
+    ["fall", "heart", "windup", "raid", "assault", "lastlight"].includes(
+      event.type,
+    )
+  )
     duck();
   switch (event.type) {
     case "build":
@@ -567,6 +582,34 @@ export function soundEvent(event) {
       note(36, 1.2, 0.085, "effects", "cello");
       note(43, 1.0, 0.05, "effects", "cello", ctx.currentTime + 0.2);
       break;
+    case "toll":
+      percussion(0.05, 1900, 0.25);
+      note(57, 1.6, 0.11, "effects", "bell");
+      note(64, 1.2, 0.05, "effects", "bell");
+      break;
+    case "call":
+      note(70, 0.7, 0.06, "effects", "flute");
+      note(75, 0.7, 0.05, "effects", "flute", ctx.currentTime + 0.22);
+      break;
+    case "split":
+      percussion(0.18, 900, 0.6);
+      percussion(0.12, 2100, 0.35, "effects", ctx.currentTime + 0.05);
+      break;
+    case "rank":
+      [67, 72, 76, 79].forEach((n, i) =>
+        note(n, 0.7, 0.07, "effects", "bell", ctx.currentTime + i * 0.09),
+      );
+      break;
+    case "visitor":
+      note(64, 0.4, 0.07, "effects", "triangle");
+      note(69, 0.5, 0.07, "effects", "triangle", ctx.currentTime + 0.12);
+      break;
+    case "lastlight":
+      percussion(0.9, 1600, 0.6);
+      [48, 55, 60, 67, 72, 79].forEach((n, i) =>
+        note(n, 1.4, 0.075, "effects", "triangle", ctx.currentTime + i * 0.05),
+      );
+      break;
     case "shot":
       percussion(0.09, 3800, 0.15);
       break;
@@ -601,18 +644,18 @@ export function soundEvent(event) {
       break;
     case "approach":
       note(
-        event.enemyType === "king"
-          ? 36
-          : event.enemyType === "brute"
-            ? 43
-            : event.enemyType === "runner"
-              ? 76
-              : 55,
+        { king: 36, mother: 73, brute: 43, brood: 47, runner: 76, moth: 82 }[
+          event.enemyType
+        ] || 55,
         0.45,
         0.04,
         "effects",
-        event.enemyType === "runner" ? "bell" : "flute",
+        ["runner", "moth"].includes(event.enemyType) ? "bell" : "flute",
       );
+      // A herald is heard before it is seen.
+      if (event.enemyType === "herald")
+        for (let i = 0; i < 3; i++)
+          percussion(0.16, 190, 0.7, "effects", ctx.currentTime + i * 0.2);
       break;
     case "heart":
       note(40, 0.35, 0.1, "effects", "sine", ctx.currentTime + 0.15);

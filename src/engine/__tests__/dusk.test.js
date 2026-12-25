@@ -1,0 +1,267 @@
+import { describe, expect, it } from "vitest";
+import {
+  advance,
+  blessingOffers,
+  buildingRange,
+  CALL,
+  command,
+  freshGame,
+  maxHp,
+  migrateGame,
+  repairCost,
+  replayRound,
+  reward,
+  startGame,
+  startScenario,
+  tierLimit,
+  visitorAt,
+  wardenDamage,
+} from "../campaign.js";
+import {
+  BLESSINGS,
+  ENEMIES,
+  KEEPSAKES,
+  SHELF_COST,
+  TIERS,
+  TOWNS,
+  VISITORS,
+  makeWave,
+} from "../content.js";
+import { finishCampaign } from "../../../scripts/campaign-balance.js";
+import { playTier } from "../../../scripts/tier-reach.js";
+
+const veteran = () => ({
+  ...freshGame(),
+  wins: Object.fromEntries(Object.keys(TOWNS).map((id) => [id, 1])),
+  tiers: Object.fromEntries(Object.keys(TOWNS).map((id) => [id, TIERS.length])),
+});
+const run = (s, seconds) => {
+  for (let t = 0; t < seconds - 1e-9; t += 0.5) s = advance(s, 0.5);
+  return s;
+};
+// One enemy of a kind on the first road, with the given buildings standing.
+function encounter(type, buildings = [], town = "meadow") {
+  let s = startScenario({
+    town,
+    kit: "keeper",
+    seed: 1,
+    night: 1,
+    budget: 500,
+    layout: null,
+    groups: [[2, 0, type, 1, 1]],
+  });
+  for (const [slot, building, branch] of buildings) {
+    s = command(s, { type: "build", slot, building });
+    if (branch) s = command(s, { type: "upgrade", slot, branch });
+  }
+  return command(s, { type: "start" });
+}
+const types = (s) => s.round.events.map((e) => e.type);
+
+describe("new enemies", () => {
+  it("a moth passes the wall and ruins the lantern, then goes for the Hearth", () => {
+    let s = encounter("moth", [
+      ["0-0", "wall"],
+      ["0-3", "lantern"],
+    ]);
+    s = run(s, 60);
+    expect(s.round.slots.find((x) => x.id === "0-0").building.hp).toBe(65);
+    expect(s.round.slots.find((x) => x.id === "0-3").building).toBeNull();
+    expect(s.round.stats.damage).toBeGreaterThan(0);
+  });
+  it("a husk splits once into three pieces on the same road", () => {
+    let s = encounter("brood");
+    s = run(s, 4);
+    s.round.enemies[0].hp = 0.01;
+    s.round.enemies[0].burn = 1;
+    s.round.enemies[0].burnRate = 4;
+    s = advance(s, 0.05);
+    expect(s.round.enemies.map((e) => [e.type, e.lane])).toEqual(
+      Array(3).fill(["husk", 0]),
+    );
+    expect(new Set(s.round.enemies.map((e) => e.id)).size).toBe(3);
+    expect(s.round.phase).toBe("night");
+  });
+  it("a herald hurries its neighbours until it is stunned", () => {
+    const pace = (stun) => {
+      let s = run(encounter("herald"), 3);
+      const [herald] = s.round.enemies;
+      s.round.enemies.push({ ...herald, id: "x", type: "shade", hp: 99 });
+      herald.stun = stun;
+      const from = s.round.enemies[1].progress;
+      s = advance(s, 1);
+      return s.round.enemies.find((e) => e.id === "x").progress - from;
+    };
+    expect(pace(0) / pace(5)).toBeCloseTo(1.45, 1);
+  });
+  it("the pale mother calls moths, and a flare delays the call", () => {
+    let s = run(encounter("mother"), 2 + CALL + 0.5);
+    expect(s.round.enemies.map((e) => e.type).sort()).toEqual([
+      "moth",
+      "moth",
+      "mother",
+    ]);
+    let quiet = run(encounter("mother"), 2 + CALL - 1);
+    quiet = command(quiet, { type: "burst", lane: 0 });
+    quiet = run(quiet, 4);
+    expect(quiet.round.enemies).toHaveLength(1);
+  });
+});
+
+describe("the bell tower", () => {
+  it("stops enemies, breaks a windup and then leaves them deaf for a while", () => {
+    let s = run(encounter("brute", [["0-0", "wall"]]), 3);
+    while (!s.round.enemies[0].warned) s = advance(s, 0.05);
+    s.round.slots.find((x) => x.id === "0-1").building = {
+      type: "bell",
+      branch: null,
+      hp: 30,
+      cooldown: 0,
+    };
+    s = advance(s, 0.05);
+    expect(types(s)).toContain("toll");
+    expect(s.round.stats.interrupts).toBe(1);
+    expect(s.round.enemies[0].stun).toBeGreaterThan(1);
+    const tolls = types(s).filter((x) => x === "toll").length;
+    s = run(s, 5);
+    expect(types(s).filter((x) => x === "toll").length).toBe(tolls);
+  });
+  it("mends its neighbours when it is a refuge", () => {
+    let s = encounter("shade", [
+      ["0-0", "wall"],
+      ["0-1", "bell", "refuge"],
+    ]);
+    s.round.slots[0].building.hp = 20;
+    s = run(s, 14);
+    expect(s.round.slots[0].building.hp).toBeGreaterThan(20);
+  });
+});
+
+describe("tiers, keepsakes and callers", () => {
+  it("opens one harder tier at a time and pays more for it", () => {
+    let s = { ...freshGame(), wins: { first: 1 } };
+    expect(tierLimit(s, "first")).toBe(1);
+    expect(tierLimit(s, "meadow")).toBe(0);
+    expect(startGame(s, "first", 1, false, "standard", 2)).toBe(s);
+    s = finishCampaign(startGame(s, "first", 1, false, "standard", 1));
+    expect(s.round.phase).toBe("won");
+    expect(reward(s.round)).toBe(
+      Math.round((9 + TOWNS.first.reward) * TIERS[1].bonus),
+    );
+    s = command(s, { type: "collect" });
+    expect(tierLimit(s, "first")).toBe(2);
+    expect(migrateGame(JSON.parse(JSON.stringify(s))).tiers).toEqual(s.tiers);
+  });
+  it("sells keepsakes, limits the shelf, and only carries what is on it", () => {
+    let s = { ...veteran(), embers: 200 };
+    s = command(s, { type: "keepsake", id: "nails" });
+    s = command(s, { type: "keepsake", id: "wick" });
+    expect(s.embers).toBe(200 - KEEPSAKES.nails.cost - KEEPSAKES.wick.cost);
+    expect(s.shelf).toEqual(["nails"]);
+    s = command(s, { type: "display", id: "wick" });
+    expect(s.shelf).toEqual(["wick"]);
+    s = command(s, { type: "shelf" });
+    expect(s.embers).toBe(
+      200 - KEEPSAKES.nails.cost - KEEPSAKES.wick.cost - SHELF_COST,
+    );
+    s = command(s, { type: "display", id: "nails" });
+    s = startGame(s, "meadow", 3);
+    expect(s.round.keepsakes).toEqual(["wick", "nails"]);
+    expect(s.round.bursts).toBe(4);
+    expect(maxHp({ type: "wall" }, s.round)).toBe(77);
+    // Nothing can be bought or swapped once a vigil has begun.
+    expect(command(s, { type: "display", id: "nails" })).toBe(s);
+    expect(migrateGame(JSON.parse(JSON.stringify(s))).round.keepsakes).toEqual([
+      "wick",
+      "nails",
+    ]);
+  });
+  it("offers a caller on alternate dawns and applies one answer", () => {
+    let s = startGame(veteran(), "meadow", 9);
+    s.round.completed = 1;
+    s.round.night = 2;
+    for (const [id, { options }] of Object.entries(VISITORS))
+      for (const choice of Object.keys(options)) {
+        const visit = structuredClone(s);
+        visit.round.visitor = id;
+        visit.round.glow = 0;
+        const cost = options[choice].cost || 0;
+        if (cost)
+          expect(command(visit, { type: "visitor", id: choice })).toBe(visit);
+        visit.round.glow = 50;
+        const after = command(visit, { type: "visitor", id: choice });
+        expect(after.round.visitor).toBeNull();
+        expect(command(after, { type: "visitor", id: choice })).toBe(after);
+      }
+    s.round.visitor = "travellers";
+    const sheltered = command(s, { type: "visitor", id: "shelter" });
+    expect(sheltered.round.wave.length).toBe(s.round.wave.length + 3);
+    expect(visitorAt({ ...s.round, town: "first" })).toBeNull();
+    expect(visitorAt({ ...s.round, completed: 2 })).toBeNull();
+  });
+  it("replays a hard vigil with callers, keepsakes and new blessings exactly", () => {
+    const s = playTier("hollow", 3, 42);
+    const used = new Set(s.round.commands.map((c) => c.building || c.type));
+    for (const kind of ["bell", "visitor", "blessing"])
+      expect(used.has(kind)).toBe(true);
+    expect(replayRound(s.round).round).toEqual(s.round);
+  });
+  it("refuses damaged tier, keepsake and caller data", () => {
+    const s = startGame(veteran(), "meadow", 9);
+    for (const bad of [
+      { tier: "length" },
+      { tier: 9 },
+      { keepsakes: ["toString"] },
+      { visitor: "constructor" },
+      { tonight: [] },
+    ])
+      expect(
+        migrateGame({ ...s, round: { ...s.round, ...bad } }).round,
+      ).toBeNull();
+  });
+});
+
+describe("blessings, ranks and town rules", () => {
+  it("never offers what the vigil cannot use", () => {
+    const r = startGame(veteran(), "meadow", 1).round;
+    for (let seed = 0; seed < 60; seed++) {
+      const offers = blessingOffers({ ...r, seed, challenge: "no-bursts" });
+      expect(offers.some((id) => BLESSINGS[id].flare)).toBe(false);
+    }
+    expect(repairCost({ ...r, blessings: ["thrift"] })).toBe(3);
+  });
+  it("the last light answers once, below forty Hearth", () => {
+    let s = encounter("shade");
+    s.round.blessings = ["last"];
+    s.round.heart = 44;
+    while (!s.round.lastLight) s = advance(s, 0.1);
+    expect(s.round.enemies[0].stun).toBeGreaterThan(3);
+    expect(s.round.enemies[0].progress).toBeLessThan(0.85);
+    expect(types(s).filter((x) => x === "lastlight")).toHaveLength(1);
+  });
+  it("the Warden grows stronger with banished enemies", () => {
+    const r = startGame(veteran(), "meadow", 1).round;
+    const before = wardenDamage(r);
+    r.stats.wardenKills = 22;
+    expect(wardenDamage(r)).toBe(before + 3);
+  });
+  it("thick dark shortens towers until a lantern reaches them", () => {
+    const r = startGame(veteran(), "hollow", 1).round;
+    const site = r.slots.find((x) => x.id === "0-1");
+    const tower = { type: "tower" };
+    const dim = buildingRange(tower, r, site);
+    r.slots.find((x) => x.id === "0-0").building = { type: "lantern" };
+    expect(buildingRange(tower, r, site)).toBeGreaterThan(dim);
+  });
+  it("every town's waves use real roads and enemies that can be sent", () => {
+    for (const town of Object.keys(TOWNS)) {
+      const lanes = new Set();
+      for (let night = 1; night <= TOWNS[town].nights + 2; night++)
+        for (const e of makeWave(town, night, 5)) {
+          expect(ENEMIES[e.type].spawnOnly).toBeFalsy();
+          lanes.add(e.lane);
+        }
+      expect(lanes.size).toBeGreaterThanOrEqual(3);
+    }
+  });
+});

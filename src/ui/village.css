@@ -1891,7 +1891,7 @@ kbd {
   width: 11px;
   height: 11px;
 }
-.wave-line b.king {
+.wave-line b.crowned {
   width: 14px;
   height: 14px;
   box-shadow: 0 0 0 2px #f1c78c;
@@ -2063,5 +2063,160 @@ kbd {
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
+  }
+}
+
+/* Town details, tiers, today's vigil and the mantel */
+.town-detail {
+  margin-top: 14px;
+  display: grid;
+  gap: 14px;
+}
+.town-detail h3,
+.daily h3,
+.mantel h3 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.town-detail p,
+.daily p,
+.mantel > p {
+  margin: 4px 0 0;
+}
+.town-detail .town-actions {
+  margin: 0;
+}
+.tier-choice {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.tier-choice legend {
+  padding: 0 0 8px;
+  font-size: 0.85rem;
+  color: #b9c4b4;
+}
+.tier-choice label {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 12px;
+  border: 1px solid #ffffff24;
+  border-radius: 10px;
+  background: #ffffff08;
+  cursor: pointer;
+}
+.tier-choice label:hover:not(.locked) {
+  border-color: #e9c987;
+}
+.tier-choice label:focus-within {
+  outline: 2px solid #ffe1a0;
+  outline-offset: 2px;
+}
+.tier-choice label.locked {
+  cursor: default;
+  opacity: 0.55;
+}
+.tier-choice input {
+  position: absolute;
+  opacity: 0;
+}
+.tier-choice span {
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: #bdc8ba;
+}
+.tier-choice small {
+  color: #f0cd86;
+}
+.daily {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+}
+.daily button {
+  flex: none;
+}
+.mantel {
+  margin-top: 26px;
+}
+.mantel .section-heading {
+  margin-bottom: 0;
+}
+.mantel .kit-grid {
+  margin-top: 12px;
+}
+.visitor {
+  border-color: #d9b36a88;
+}
+.visitor > p {
+  font-style: italic;
+}
+.town-twist {
+  color: #f0cd86;
+  font-size: 0.85rem;
+}
+.warden-rank {
+  position: relative;
+  padding-bottom: 8px;
+}
+.warden-rank span {
+  display: block;
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+.warden-rank i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #62b8a5, #c6fff0);
+}
+.boss-bar.mother i {
+  background: linear-gradient(90deg, #8fa7c9, #eaf2ff);
+}
+@media (max-width: 760px) {
+  .tier-choice {
+    grid-template-columns: 1fr 1fr;
+  }
+  .daily {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+.town-grid {
+  grid-template-columns: repeat(3, 1fr);
+}
+.town-actions button.primary {
+  background: #e5c583;
+  color: #17241f;
+}
+.daily {
+  margin-bottom: 14px;
+}
+.map-caption {
+  text-shadow:
+    0 0 6px #0d1a18,
+    0 1px 3px #0d1a18;
+}
+@media (max-width: 760px) {
+  .town-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 420px) {
+  .town-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 760px), (max-height: 780px) {
+  .warden-rank {
+    display: none;
   }
 }

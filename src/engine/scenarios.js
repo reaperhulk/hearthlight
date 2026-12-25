@@ -26,9 +26,8 @@ export const SCENARIOS = {
     groups: [[2, 0, "shade", 9, 0.7]],
   },
   veil: {
-    name: "A crown in the mist",
-    lesson:
-      "Compare the same tower branches against a protected heavy attacker.",
+    name: "Giants in the mist",
+    lesson: "Compare the same tower branches against a protected heavy pair.",
     town: "meadow",
     night: 4,
     kit: "keeper",
@@ -36,7 +35,7 @@ export const SCENARIOS = {
     budget: 80,
     layout: null,
     groups: [
-      [2, 0, "king", 1, 1],
+      [2, 0, "brute", 2, 4],
       [3, 0, "mist", 1, 1],
     ],
   },

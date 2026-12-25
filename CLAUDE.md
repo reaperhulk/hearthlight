@@ -11,11 +11,12 @@ criteria.
   and authored, seed-derived waves. No browser dependencies or ambient randomness.
 - `src/engine/encounters.js`: the complete campaign encounter arcs.
 - `src/engine/scenarios.js`: tactical workbench examples.
-- `src/engine/legacy-v2`, `legacy-v3`: frozen simulations for previous saves;
+- `src/engine/legacy-v2`, `legacy-v3`, `legacy-v4`: frozen simulations for previous saves;
   never rebalance them when changing current rules.
 - `src/engine/campaign.js`: pure commands, fixed-step combat, rewards,
   save migration, and replay.
 - `src/ui/Village.jsx`: campaign shell and state loop.
+- `src/ui/Home.jsx`, `daily.js`: title, towns, tiers, today’s vigil, kits, mantel.
 - `src/ui/Planning.jsx`, `BattleControls.jsx`, `Results.jsx`, `Settings.jsx`: accessible phase controls.
 - `src/ui/useVillagePersistence.js`: autosave, recovery and tab arbitration.
 - `src/ui/Workbench.jsx`, `src/engine/replay-view.js`: separate local editor and indexed replay.
@@ -46,7 +47,9 @@ Use Node 24.15+ (CI uses Node 24).
 - `npm run test:smoke`: Chromium interaction and full-loop regression.
   Includes offline reload and viewport/plot hit checks, including short desktops.
   Uses CHROME_PATH and isolated local preview port 4174.
-- `npm run test:strategies`: 60 distinct build examples on matched seeds.
+- `npm run test:strategies`: 90 distinct build examples on matched seeds.
+- `npm run test:tiers`: a scripted veteran must be able to finish every town on
+  the hardest tier. Enemy health is `TOWNS[id].might` × `TIERS[n].might`.
 - `npm run test:tactics`: 30 counterexamples for guard commitment and tower specialization; every result replays exactly.
 - `node scripts/replay.mjs file.json`: verify an exported local playtest record.
 - `npm run balance:compare`: exact deterministic baseline comparison.

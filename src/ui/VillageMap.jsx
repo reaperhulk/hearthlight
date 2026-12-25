@@ -150,7 +150,7 @@ export function VillageMap({
           current.round.slots
             .map((s) =>
               s.building
-                ? `${s.building.type}:${s.building.branch}:${Math.ceil((s.building.hp / maxHp(s.building, current.round.kit)) * 24)}`
+                ? `${s.building.type}:${s.building.branch}:${Math.ceil((s.building.hp / maxHp(s.building, current.round)) * 24)}`
                 : "",
             )
             .join("|") +
@@ -351,6 +351,10 @@ export function VillageMap({
             brute: "⬟",
             mist: "◌",
             king: "♛",
+            moth: "✣",
+            brood: "⬢",
+            herald: "⚑",
+            mother: "♕",
           };
           return (
             <button

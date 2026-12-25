@@ -1,0 +1,356 @@
+import { useState } from "react";
+import { tierLimit, townUnlocked } from "../engine/campaign.js";
+import {
+  KEEPSAKES,
+  KITS,
+  SHELF_COST,
+  TIERS,
+  TOWNS,
+} from "../engine/content.js";
+import { HeroScene, TownScene } from "./Scenes.jsx";
+import { dailyVigil } from "./daily.js";
+
+const MARKS = {
+  saved: "Beacon lit",
+  steadfast: "Hearth unbroken",
+  restorer: "Every roof saved",
+  "no-bursts": "Without flares",
+};
+const COUNT = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven"];
+const nightsText = (n) => `${COUNT[n] || n} nights`;
+
+export function Home({ state, act, begin, motion }) {
+  const [town, setTown] = useState(null);
+  const [wanted, setTier] = useState(0);
+  const saved = Object.keys(TOWNS).filter((id) => state.wins[id]);
+  const nextTown =
+    Object.keys(TOWNS).find(
+      (id) => !state.wins[id] && townUnlocked(state, id),
+    ) || "hollow";
+  const chosen = town ?? nextTown;
+  const limit = tierLimit(state, chosen);
+  const tier = Math.min(wanted, limit);
+  const firstPurchase =
+    state.wins.first &&
+    state.unlocked.length === 1 &&
+    state.embers >= KITS.mason.cost;
+  return (
+    <>
+      <section className="welcome">
+        <HeroScene saved={saved.length} motion={motion} />
+        <div className="eyebrow">BUILD BY DAY · DEFEND BY NIGHT</div>
+        <h1>
+          Give the dark
+          <br />
+          <em>something to lose.</em>
+        </h1>
+        <p>
+          A village, a keeper, and a fire that must last.
+          <br />
+          Raise a defense. Hold the roads. Bring back the dawn.
+        </p>
+        <button className="primary begin" onClick={() => begin(nextTown)}>
+          {state.wins.first
+            ? `Continue to ${TOWNS[nextTown].name}`
+            : "Light the first fire"}{" "}
+          <span>→</span>
+        </button>
+        <small>
+          {state.wins.first
+            ? `${nightsText(TOWNS[nextTown].nights)} to restore the beacon.`
+            : "A guided three-night story. Plan at your own pace."}
+        </small>
+      </section>
+      {firstPurchase && (
+        <section
+          className="panel progression-guide"
+          aria-label="Your first starting kit"
+        >
+          <h2>A saved village leaves you something.</h2>
+          <p>
+            Spend 8 of your earned Embers on the Mason kit. Your next opening
+            will have walls with 90 health instead of 65 and cheaper repairs.
+            The tradeoff: 8 less starting Glow and 2 flares instead of the
+            Keeper’s 3.
+          </p>
+          <button
+            className="primary"
+            onClick={() => act({ type: "unlock", id: "mason" })}
+          >
+            Carry the Mason kit · 8 Embers
+          </button>
+          <small>
+            Or choose another kit below. Kits can be reassigned freely between
+            games.
+          </small>
+        </section>
+      )}
+      {saved.length === Object.keys(TOWNS).length && (
+        <section className="panel completion" aria-label="Campaign complete">
+          <h2>Every beacon is burning.</h2>
+          <p>
+            You have saved all six towns. The story is complete. Return to any
+            of them with a different kit, tell the story again under longer
+            shadows, or see how long your village lasts in Endless watch.
+          </p>
+        </section>
+      )}
+      <section className="town-selection">
+        <div className="section-heading">
+          <h2>Places worth saving</h2>
+          <span className="ember-count">✧ {state.embers} Embers</span>
+        </div>
+        <div className="town-grid">
+          {Object.entries(TOWNS).map(([id, def]) => (
+            <button
+              key={id}
+              className={`town-card ${chosen === id ? "chosen" : ""} ${!townUnlocked(state, id) ? "locked" : ""}`}
+              disabled={!townUnlocked(state, id)}
+              aria-pressed={chosen === id}
+              onClick={() => setTown(id)}
+            >
+              <TownScene
+                town={id}
+                saved={Boolean(state.wins[id])}
+                locked={!townUnlocked(state, id)}
+              />
+              <strong>{def.name}</strong>
+              <span>{def.subtitle}</span>
+              <small>
+                {state.wins[id]
+                  ? "✓ Beacon restored"
+                  : townUnlocked(state, id)
+                    ? `${def.nights} nights`
+                    : `Save ${TOWNS[def.requires].name} to unlock`}
+                {state.tiers[id] > 1 && ` · ${TIERS[state.tiers[id] - 1].name}`}
+              </small>
+              {state.mastery?.[id]?.length > 0 && (
+                <span className="mastery-badges">
+                  {state.mastery[id].map((mark) => MARKS[mark]).join(" · ")}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+        <div className="panel town-detail">
+          <div>
+            <h3>{TOWNS[chosen].name}</h3>
+            <p>
+              {TOWNS[chosen].nights} nights · {TOWNS[chosen].reward} Embers for
+              the beacon.
+              {TOWNS[chosen].twist && ` ${TOWNS[chosen].twist}`}
+            </p>
+          </div>
+          {limit > 0 && (
+            <fieldset className="tier-choice">
+              <legend>How the story is told</legend>
+              {TIERS.map((def, i) => (
+                <label
+                  key={def.name}
+                  className={`${tier === i ? "chosen" : ""} ${i > limit ? "locked" : ""}`}
+                >
+                  <input
+                    type="radio"
+                    name="tier"
+                    checked={tier === i}
+                    disabled={i > limit}
+                    onChange={() => setTier(i)}
+                  />
+                  <strong>
+                    {def.name}
+                    {state.tiers[chosen] > i ? " ✓" : ""}
+                  </strong>
+                  <span>
+                    {i > limit
+                      ? `Save this town on “${TIERS[i - 1].name}” first.`
+                      : def.detail}
+                  </span>
+                  {def.bonus > 1 && <small>{def.bonus}× Embers</small>}
+                </label>
+              ))}
+            </fieldset>
+          )}
+          <div className="town-actions">
+            <button className="primary" onClick={() => begin(chosen, { tier })}>
+              Visit {TOWNS[chosen].name} →
+            </button>
+            {limit > 0 && (
+              <>
+                <button onClick={() => begin(chosen, { tier, endless: true })}>
+                  Endless watch
+                </button>
+                <button
+                  onClick={() =>
+                    begin(chosen, { tier, challenge: "no-bursts" })
+                  }
+                >
+                  Challenge · No flares
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </section>
+      {state.wins.first && <Daily state={state} begin={begin} />}
+      {(state.history.length > 0 || state.embers > 0 || state.legacy) && (
+        <section className="panel loadouts">
+          <div className="section-heading">
+            <h2>What you carry forward</h2>
+            <span>Choose freely between vigils</span>
+          </div>
+          <div className="kit-grid">
+            {Object.entries(KITS).map(([id, kit]) => (
+              <button
+                key={id}
+                className={`kit ${state.kit === id ? "chosen" : ""}`}
+                aria-pressed={state.kit === id}
+                disabled={
+                  !state.unlocked.includes(id) && state.embers < kit.cost
+                }
+                onClick={() =>
+                  act({
+                    type: state.unlocked.includes(id) ? "kit" : "unlock",
+                    id,
+                  })
+                }
+              >
+                <strong>
+                  {kit.name}
+                  {state.kit === id ? " ✓" : ""}
+                </strong>
+                <span>{kit.detail}</span>
+                <small>
+                  {state.unlocked.includes(id)
+                    ? "Ready to carry"
+                    : `${kit.cost} Embers · unlock permanently`}
+                </small>
+              </button>
+            ))}
+          </div>
+          <Mantel state={state} act={act} />
+        </section>
+      )}
+      {state.legacy && (
+        <p className="legacy-note">
+          Your earlier vigils are remembered: best {state.legacy.bestNights}{" "}
+          nights. Your Embers remain, and previous foundation, Warden and choir
+          upgrades unlock their matching starting kits.
+        </p>
+      )}
+      {state.history.length > 0 && (
+        <details className="history panel">
+          <summary>
+            The village chronicle · {state.history.length} recent vigils
+          </summary>
+          {[...state.history]
+            .reverse()
+            .slice(0, 8)
+            .map((h, i) => (
+              <div key={i}>
+                <span>
+                  {TOWNS[h.town].name}
+                  {h.tier > 0 &&
+                    TIERS[h.tier] &&
+                    ` · ${TIERS[h.tier].name}`} ·{" "}
+                  {h.outcome === "won" ? "saved" : `${h.nights} nights held`}
+                </span>
+                <strong>+{h.embers} Embers</strong>
+              </div>
+            ))}
+        </details>
+      )}
+    </>
+  );
+}
+
+function Daily({ state, begin }) {
+  const vigil = dailyVigil(state);
+  const tries = state.history.filter(
+    (h) => h.seed === vigil.seed && h.town === vigil.town,
+  );
+  const won = tries.some((h) => h.outcome === "won");
+  const best = Math.max(0, ...tries.map((h) => h.nights));
+  return (
+    <section className="panel daily" aria-label="Today’s vigil">
+      <div>
+        <span className="eyebrow">TODAY’S VIGIL</span>
+        <h3>
+          {TOWNS[vigil.town].name} · {TIERS[vigil.tier].name}
+        </h3>
+        <p>
+          The same roads and the same dawn callers all day. A new vigil comes
+          tomorrow.
+          {won
+            ? " You have saved it today."
+            : best
+              ? ` Your best today: ${best} ${best === 1 ? "night" : "nights"}.`
+              : ""}
+        </p>
+      </div>
+      <button
+        onClick={() =>
+          begin(vigil.town, { tier: vigil.tier, seed: vigil.seed })
+        }
+      >
+        {won ? "Hold it again" : "Take today’s watch"} →
+      </button>
+    </section>
+  );
+}
+
+function Mantel({ state, act }) {
+  return (
+    <div className="mantel">
+      <div className="section-heading">
+        <h3>The mantel</h3>
+        <span>
+          {state.shelf.length} of {state.shelfSize}{" "}
+          {state.shelfSize === 1 ? "place" : "places"} filled
+        </span>
+      </div>
+      <p>
+        Keepsakes are yours for good. What stands on the mantel comes with you
+        on the next vigil.
+      </p>
+      <div className="kit-grid">
+        {Object.entries(KEEPSAKES).map(([id, item]) => {
+          const owned = state.keepsakes.includes(id),
+            shown = state.shelf.includes(id);
+          return (
+            <button
+              key={id}
+              className={`kit ${shown ? "chosen" : ""}`}
+              aria-pressed={shown}
+              disabled={!owned && state.embers < item.cost}
+              onClick={() => act({ type: owned ? "display" : "keepsake", id })}
+            >
+              <strong>
+                {item.name}
+                {shown ? " ✓" : ""}
+              </strong>
+              <span>{item.detail}</span>
+              <small>
+                {shown
+                  ? "On the mantel"
+                  : owned
+                    ? "Yours · set on the mantel"
+                    : `${item.cost} Embers`}
+              </small>
+            </button>
+          );
+        })}
+        {state.shelfSize < 2 && (
+          <button
+            className="kit"
+            disabled={state.embers < SHELF_COST}
+            onClick={() => act({ type: "shelf" })}
+          >
+            <strong>A longer mantel</strong>
+            <span>Room for a second keepsake on every vigil.</span>
+            <small>{SHELF_COST} Embers</small>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

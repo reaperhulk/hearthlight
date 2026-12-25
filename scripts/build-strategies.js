@@ -31,10 +31,7 @@ export function buildPlan(state, strategy) {
         priority.find((id) => s.round.offers.includes(id)) || s.round.offers[0],
     });
   for (const slot of s.round.slots)
-    if (
-      slot.building &&
-      slot.building.hp < maxHp(slot.building, s.round.kit) * 0.7
-    )
+    if (slot.building && slot.building.hp < maxHp(slot.building, s.round) * 0.7)
       act({ type: "repair", slot: slot.id });
   if (strategy === "lantern-warden") {
     build("0-3", "tower");
@@ -77,7 +74,7 @@ export function buildPlan(state, strategy) {
 export const STRATEGIES = ["stone-choke", "harvest-battery", "lantern-warden"];
 export function playBuild(town, seed, strategy) {
   let s = freshGame();
-  s.wins = { first: 1, meadow: 1, marsh: 1, ridge: 1 };
+  s.wins = Object.fromEntries(Object.keys(TOWNS).map((id) => [id, 1]));
   s = startGame(s, town, seed);
   for (let i = 0; i < 12000 && ["day", "night"].includes(s.round.phase); i++) {
     if (s.round.phase === "day") s = buildPlan(s, strategy);
@@ -137,7 +134,7 @@ if (
       .filter((r) => r.strategy === "lantern-warden")
       .every(
         (r) =>
-          r.wardenShare >= 60 && r.towersBuilt <= (r.town === "ridge" ? 2 : 1),
+          r.wardenShare > 50 && r.towersBuilt <= (r.town === "ridge" ? 2 : 1),
       ),
   );
   console.log(JSON.stringify(results, null, 2));

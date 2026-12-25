@@ -1,5 +1,5 @@
 import { reward } from "../engine/campaign.js";
-import { TOWNS } from "../engine/content.js";
+import { TIERS, TOWNS } from "../engine/content.js";
 export function Results({ r, defeat, onCollect, onRetry }) {
   return (
     <section className={`panel outcome ${r.phase}`}>
@@ -39,7 +39,7 @@ export function Results({ r, defeat, onCollect, onRetry }) {
       </p>
       {r.phase === "won" && (
         <p className="mastery-badges">
-          Beacon lit{r.heart === 100 ? " · Hearth unbroken" : ""}
+          Beacon lit{r.stats.damage === 0 ? " · Hearth unbroken" : ""}
           {r.stats.lost === 0 ? " · Every roof saved" : ""}
           {r.challenge === "no-bursts" ? " · Without flares" : ""}
         </p>
@@ -51,6 +51,12 @@ export function Results({ r, defeat, onCollect, onRetry }) {
           <>
             <span>Beacon restored</span>
             <strong>+{TOWNS[r.town].reward}</strong>
+          </>
+        )}
+        {r.tier > 0 && (
+          <>
+            <span>{TIERS[r.tier].name}</span>
+            <strong>× {TIERS[r.tier].bonus}</strong>
           </>
         )}
         <span>Total carried home</span>

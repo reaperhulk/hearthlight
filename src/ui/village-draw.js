@@ -1,5 +1,15 @@
-import { ENEMIES, TOWNS, mapLanes, routePoint } from "../engine/content.js";
-import { buildingRange, enemyPosition } from "../engine/campaign.js";
+import {
+  AURA,
+  ENEMIES,
+  TOWNS,
+  mapLanes,
+  routePoint,
+} from "../engine/content.js";
+import {
+  buildingRange,
+  enemyPosition,
+  wardenReach,
+} from "../engine/campaign.js";
 import {
   SIZE,
   TAU,
@@ -208,7 +218,9 @@ function arrange(r, lanes, placed, effects, dt) {
     const n = Number(String(enemy.id).split("-").at(-1)) || 0;
     const blocked = walls.some(
       (s) =>
-        s.lane === enemy.lane && Math.abs(s.progress - enemy.progress) < 0.006,
+        enemy.type !== "moth" &&
+        s.lane === enemy.lane &&
+        Math.abs(s.progress - enemy.progress) < 0.006,
     );
     const ahead = queues[enemy.lane].filter(
       (q) => Math.abs(q - enemy.progress) < 0.012,
@@ -233,7 +245,7 @@ function arrange(r, lanes, placed, effects, dt) {
     if (d < 0.5) continue;
     const ux = (behind.x - at.x) / d,
       uy = (behind.y - at.y) / d,
-      side = enemy.type === "king" ? 0 : ((n * 2) % 5) - 2;
+      side = ENEMIES[enemy.type].boss ? 0 : ((n * 2) % 5) - 2;
     p.x += ux * back - uy * side * 3.6;
     p.y += uy * back + ux * side * 3.6;
     p.left = Math.abs(ux) > 0.15 ? ux > 0 : p.x > 380;
@@ -279,7 +291,7 @@ export function paintLiving(
   const chosen = selected && r.slots.find((s) => s.id === selected);
   if (chosen) {
     const p = pt(chosen);
-    const range = chosen.building && buildingRange(chosen.building);
+    const range = chosen.building && buildingRange(chosen.building, r, chosen);
     if (range) {
       circle(ctx, p.x, p.y, range * SIZE, "#ffe9a21a");
       ring(ctx, p.x, p.y, range * SIZE, "#ffe9a2a8", 1.8);
@@ -295,7 +307,7 @@ export function paintLiving(
         (s) =>
           s.building?.type === "tower" &&
           Math.hypot(s.x - lamp.x, s.y - lamp.y) <=
-            buildingRange(lamp.building),
+            buildingRange(lamp.building, r),
       )) {
         ctx.setLineDash([3, 7]);
         line(
@@ -375,7 +387,14 @@ export function paintLiving(
     const { enemy } = p;
     if (enemy.type === "mist" && enemy.stun <= 0) {
       ctx.drawImage(veil(), p.x - 104, p.y - 104, 208, 208);
-      if (contrast) ring(ctx, p.x, p.y, 0.14 * SIZE, "#e2ffff", 1.5);
+      if (contrast) ring(ctx, p.x, p.y, AURA * SIZE, "#e2ffff", 1.5);
+    }
+    if (enemy.type === "herald" && enemy.stun <= 0) {
+      const f = lively ? (clock * 1.2) % 1 : 0.8;
+      ctx.globalAlpha = lively ? (1 - f) * 0.7 : 0.5;
+      ring(ctx, p.x, p.y, 20 + f * (AURA * SIZE - 20), "#ff9b7c", 2.6);
+      ctx.globalAlpha = 1;
+      if (contrast) ring(ctx, p.x, p.y, AURA * SIZE, "#ffd2c2", 1.5);
     }
   }
   for (const p of placed) {
@@ -428,7 +447,7 @@ export function paintLiving(
           5,
           "#ffad5c",
         );
-    if (enemy.hp < enemy.maxHp && enemy.type !== "king") {
+    if (enemy.hp < enemy.maxHp && !ENEMIES[enemy.type].boss) {
       const w = enemy.type === "brute" ? 36 : 24;
       ctx.fillStyle = "#12100f";
       ctx.fillRect(p.x - w / 2 - 1, top - 4, w + 2, 5);
@@ -487,7 +506,7 @@ export function paintLiving(
   // Standing beside a foe, not on top of it, keeps both silhouettes readable.
   const foe = placed.find((p) => p.enemy.id === r.warden.targetEnemy);
   const gap = foe ? Math.hypot(foe.x - w.x, foe.y - w.y) : 99;
-  const reach = foe?.enemy.type === "king" ? 46 : 32;
+  const reach = foe && ENEMIES[foe.enemy.type].boss ? 46 : 32;
   if (foe && gap < reach) {
     const toHearth = Math.atan2(362 - foe.y, 360 - foe.x) - 0.55;
     const push = reach - gap;
@@ -532,7 +551,14 @@ export function paintLiving(
         "#7fd8c3",
       );
     }
-    ring(ctx, w.x, w.y, 0.14 * SIZE, contrast ? "#b6ffec" : "#a7ddd066", 1.2);
+    ring(
+      ctx,
+      w.x,
+      w.y,
+      wardenReach(r) * SIZE,
+      contrast ? "#b6ffec" : "#a7ddd066",
+      1.2,
+    );
     glow(ctx, w.x, w.y - 8, 52, "#ffe2a0", 0.24);
     ring(
       ctx,
@@ -542,7 +568,13 @@ export function paintLiving(
       "#9ff5e0",
       2.4,
       -Math.PI / 2,
-      -Math.PI / 2 + TAU * Math.max(0, 1 - r.warden.cooldown / 1.1),
+      -Math.PI / 2 +
+        TAU *
+          Math.max(
+            0,
+            1 -
+              r.warden.cooldown / (r.blessings.includes("steady") ? 0.85 : 1.1),
+          ),
     );
   }
   paintWarden(ctx, w.x, w.y, clock, {
@@ -625,6 +657,23 @@ export function paintLiving(
         20 + (lively ? age * 26 : 0),
         "#f3de9e",
         2.4,
+      );
+    else if (e.type === "toll" && Number.isFinite(e.x)) {
+      const f = lively ? Math.min(1, age / 0.6) : 0.7;
+      ring(ctx, e.x * SIZE, e.y * SIZE - 8, f * 0.2 * SIZE, "#ffe2a0", 4);
+      ring(ctx, e.x * SIZE, e.y * SIZE - 8, f * 0.14 * SIZE, "#fff4cf", 2);
+    } else if (e.type === "lastlight") {
+      const f = lively ? age / 0.75 : 0.6;
+      ring(ctx, 360, 355, 40 + f * 330, "#fff0bd", 14 * (1 - f) + 2);
+      ring(ctx, 360, 355, 30 + f * 250, "#ffb95c", 9 * (1 - f) + 2);
+    } else if (["call", "split"].includes(e.type) && Number.isFinite(e.x))
+      ring(
+        ctx,
+        e.x * SIZE,
+        e.y * SIZE - 6,
+        16 + (lively ? age * 60 : 20),
+        e.type === "call" ? "#d5e6ff" : "#ffe0a0",
+        2.6,
       );
     else if (e.type === "heart")
       ring(ctx, 360, 360, 58 + (lively ? age * 30 : 0), "#ff9d80", 5);

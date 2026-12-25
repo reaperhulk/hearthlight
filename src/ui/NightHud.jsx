@@ -3,34 +3,37 @@ import { ENEMIES, mapLanes } from "../engine/content.js";
 const waveEnd = (r) => Math.max(1, ...r.wave.map((e) => e.at)) + 2;
 export function NightHud({ r }) {
   const end = waveEnd(r);
-  const king = r.enemies.find((e) => e.type === "king");
+  const bosses = r.enemies.filter((e) => ENEMIES[e.type].boss);
   const now = Math.min(1, r.waveTime / end);
   const next = r.wave.find((e) => !e.spawned);
   const lanes = mapLanes(r.town);
   return (
     <div className="night-hud">
-      {king && (
-        <div className={`boss-bar ${king.enraged ? "enraged" : ""}`}>
+      {bosses.map((boss) => (
+        <div
+          key={boss.id}
+          className={`boss-bar ${boss.type} ${boss.enraged ? "enraged" : ""}`}
+        >
           <span>
-            {king.enraged ? "The crown is broken" : ENEMIES.king.name}
+            {boss.enraged ? "The crown is broken" : ENEMIES[boss.type].name}
           </span>
           <div
             role="meter"
-            aria-label={`${ENEMIES.king.name} health`}
+            aria-label={`${ENEMIES[boss.type].name} health`}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-valuenow={Math.ceil((king.hp / king.maxHp) * 100)}
+            aria-valuenow={Math.ceil((boss.hp / boss.maxHp) * 100)}
           >
-            <i style={{ width: `${(king.hp / king.maxHp) * 100}%` }} />
+            <i style={{ width: `${(boss.hp / boss.maxHp) * 100}%` }} />
           </div>
         </div>
-      )}
+      ))}
       <div className="wave-line" aria-hidden="true">
         <i style={{ width: `${now * 100}%` }} />
         {r.wave.map((e) => (
           <b
             key={e.id}
-            className={`${e.type} ${e.spawned ? "past" : ""}`}
+            className={`${ENEMIES[e.type].boss ? "crowned" : e.type} ${e.spawned ? "past" : ""}`}
             style={{
               left: `${(e.at / end) * 100}%`,
               background: ENEMIES[e.type].color,

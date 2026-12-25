@@ -42,7 +42,7 @@ export function planDay(state, style = "fortress", startNight = true) {
   for (const slot of s.round.slots)
     if (
       slot.building &&
-      slot.building.hp < maxHp(slot.building, s.round.kit) * 0.7 &&
+      slot.building.hp < maxHp(slot.building, s.round) * 0.7 &&
       s.round.glow >= repairCost(s.round)
     )
       act({ type: "repair", slot: slot.id });
@@ -131,7 +131,7 @@ export function playCampaign(
   limit = 1200,
 ) {
   let state = freshGame();
-  state.wins = { first: 1, meadow: 1, marsh: 1, ridge: 1 };
+  state.wins = Object.fromEntries(Object.keys(TOWNS).map((id) => [id, 1]));
   state.kit = kit;
   state = finishCampaign(startGame(state, town, seed, endless), style, limit);
   return {

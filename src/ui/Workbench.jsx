@@ -526,7 +526,7 @@ export function Workbench({ onClose, record, settings }) {
                     {b && (
                       <p>
                         {BUILDINGS[b.type].name} · {Math.ceil(b.hp)} /{" "}
-                        {maxHp(b, r.kit)} health
+                        {maxHp(b, r)} health
                       </p>
                     )}
                   </fieldset>

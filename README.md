@@ -8,7 +8,7 @@ beacon before the dark takes the Hearth.
 ## The new loop
 
 - **Plan without a clock.** Spend a dawn budget on farms, walls, watchtowers,
-  and lanterns. Inspect ranges and health, repair, move, salvage, or undo
+  lanterns and bell towers. Inspect ranges and health, repair, move, salvage, or undo
   the last change. The forecast shows the actual approaching wave.
 - **Hold physical roads.** Walls block the road; ordinary attackers pass towers
   and lanterns. Skitters leave the road to raid farms. Only visible attackers
@@ -18,15 +18,24 @@ beacon before the dark takes the Hearth.
 - **Make a build.** Each building has two exclusive specializations.
   Every second dawn offers a choice of blessings. Different enemy roles
   favor different defenses; a veil bearer protects nearby enemies until
-  interrupted, while Sunlance shots pierce its protection.
+  interrupted, while Sunlance shots pierce its protection. Dusk moths fly over
+  walls toward lanterns, Husks split when they break, and a Drum herald hurries
+  everything near it until a flare or a bell silences it.
+- **Answer the door.** On the dawns between blessings, someone calls: a mason,
+  travellers who were followed, a crow with a wager. Each brings one choice.
 - **Win something.** The First Fire teaches the game over three nights.
-  Save Briar Hollow, the Sunken Crossing, and Cinder Ridge over six nights
-  each. Each town has its own geography and authored encounter arc, ending
-  with the Antlered King and a second assault. Earn mastery for preserving
+  Save Briar Hollow, the Sunken Crossing and Cinder Ridge over six nights each,
+  Winterhold over seven and the Last Beacon over eight. Each town has its own
+  geography, music and authored encounter arc, ending with a crowned enemy and
+  a second assault. Earn mastery for preserving
   every roof, keeping the Hearth unbroken, or winning without flares. Saving
-  all four towns completes the campaign; endless watches are optional.
+  all six towns completes the campaign; endless watches are optional.
+- **Tell it again, darker.** A saved town opens three harder tiers in turn,
+  worth up to three times the Embers. Today’s vigil picks a town, tier and seed
+  from the date.
 - **Carry earned Embers home.** Completed nights and victories pay for
-  alternative starting kits. Standard campaigns are winnable with the free
+  alternative starting kits and for keepsakes, one of which (later two) comes
+  along from the mantel. Standard campaigns are winnable with the free
   Hearthkeeper kit, which keeps three flares. Mason, Ranger and Gardener
   trade a flare and budget or tower cost for their specialties. Starting and
   immediately retiring earns nothing.
@@ -36,7 +45,7 @@ silhouettes, building upgrades, attack cues, and a growing beacon. An
 original procedural score changes between day, night, and danger, with
 separate music, effects, and ambience controls.
 
-Keyboard: **1–4** select a building, **Tab / Enter** choose a plot,
+Keyboard: **1–5** select a building, **Tab / Enter** choose a plot,
 **D** starts night. During combat, **1–4** guard roads and **Shift+1–4** flare
 those roads. **Space** pauses outside focused controls; focused buttons retain
 their normal keyboard behavior. **Escape** clears selection or
@@ -49,7 +58,7 @@ Version 1 saves retain Embers and a legacy record. Previous foundation,
 Warden, and choir upgrades unlock their corresponding starting kits. The
 old active vigil is archived rather than converted into incompatible new
 combat rules. Earlier version-2 runs retain their original simulation; new
-runs use rules 4. All active saves resume paused. The previous automatic save is
+runs use rules 5, which added the bell, callers, tiers and keepsakes. All active saves resume paused. The previous automatic save is
 kept for recovery, and simultaneous tabs use a takeover prompt.
 
 The production PWA precaches each build's complete shell before replacing
@@ -69,7 +78,8 @@ npm run dev
 npm run test:quality    # lint, engine/DOM/offline tests, balance/build guards, build
 npm run test:smoke      # Chromium: UI, full loop, offline reload, viewport/target checks
 npm run test:tactics    # 30 matched counterexamples; exact replay checks
-npm run test:strategies # three distinct builds on 60 matched town/seed cases
+npm run test:strategies # three distinct builds on 90 matched town/seed cases
+npm run test:tiers      # a scripted veteran finishes every town on its hardest tier
 npm run balance:story   # one scenario, night by night; accepts -- --seed N
 npm run balance:compare # exact comparison with the committed seed baseline
 npm run balance:baseline
@@ -104,7 +114,7 @@ imports are limited to one hour and 4,000 commands. Nothing is uploaded.
 
 ## What the checks establish
 
-The balance gate covers 120 fixed-seed town/profile combinations, then
+The balance gate covers 180 fixed-seed town/profile combinations, then
 checks fresh-save progression and eventual defeat in endless mode. The
 profiles are explicit scripts: fortress, scattershot, Warden support,
 four-second reactions, building without night input, and doing nothing.

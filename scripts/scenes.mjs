@@ -4,14 +4,28 @@ import {
   freshGame,
   startGame,
 } from "../src/engine/campaign.js";
-import { BUILDINGS } from "../src/engine/content.js";
+import { BUILDINGS, TOWNS } from "../src/engine/content.js";
 import { planDay, nightAction } from "./campaign-balance.js";
 
+const allTowns = () =>
+  Object.fromEntries(Object.keys(TOWNS).map((id) => [id, 1]));
 // Fixtures are reached through the same commands and maps as a real save.
 export function scene(name) {
   let state = freshGame();
   if (name.startsWith("full-")) return fullTown(name.endsWith("battle"));
   if (name === "home") return state;
+  if (name === "home-late")
+    return {
+      ...state,
+      wins: allTowns(),
+      tiers: { ...allTowns(), first: 2 },
+      embers: 60,
+      keepsakes: ["pouch"],
+      shelf: ["pouch"],
+      history: [
+        { town: "marsh", nights: 6, embers: 44, outcome: "won", seed: 1 },
+      ],
+    };
   if (name === "opening") return startGame(state, "first", 42);
   if (name === "first-day") {
     state = startGame(state, "first", 42);
@@ -23,24 +37,26 @@ export function scene(name) {
       state = command(state, { type: "build", slot, building });
     return state;
   }
-  const town = name.startsWith("marsh")
-    ? "marsh"
-    : name.startsWith("ridge")
-      ? "ridge"
-      : "first";
-  state.wins = { first: 1, meadow: 1, marsh: 1 };
+  const place = name.split("-")[0];
+  const town = TOWNS[place] ? place : "first";
+  const last = TOWNS[town].nights;
+  state.wins = allTowns();
   state = startGame(state, town, 42);
   for (let i = 0; i < 9000; i++) {
     const r = state.round;
     if (name === "victory" && r.phase === "won") return state;
     if (
       name.endsWith("battle") &&
-      r.night === 6 &&
+      r.night === last &&
       r.phase === "night" &&
-      r.enemies.length >= 5
+      // The later finales are drawn once the Pale mother is on the road.
+      (["frost", "hollow"].includes(town)
+        ? r.enemies.length >= 3 &&
+          r.enemies.some((e) => e.type === "mother" && e.progress > 0.2)
+        : r.enemies.length >= 5)
     )
       return state;
-    if (name === "ridge-day" && r.night === 6 && r.phase === "day")
+    if (name.endsWith("-day") && r.night === last && r.phase === "day")
       return state;
     if (!["day", "night"].includes(r.phase)) break;
     if (r.phase === "day") state = planDay(state);
@@ -71,7 +87,7 @@ export function describeScene(state) {
 
 function fullTown(battle) {
   let s = freshGame();
-  s.wins = { first: 1, meadow: 1, marsh: 1, ridge: 1 };
+  s.wins = allTowns();
   s = startGame(s, "ridge", 42, true);
   for (let i = 0; i < 30000 && ["day", "night"].includes(s.round.phase); i++) {
     if (s.round.phase === "day") {

@@ -92,12 +92,35 @@ export const BUILDINGS = {
       },
     },
   },
+  bell: {
+    name: "Bell tower",
+    cost: 24,
+    hp: 30,
+    range: 0.2,
+    interval: 7,
+    color: "#d9b36a",
+    icon: "♪",
+    description:
+      "Tolls every 7 seconds while enemies are near, stopping them for 1.2 seconds and breaking heavy windups. Each enemy then ignores bells for 5 seconds.",
+    branches: {
+      toll: {
+        name: "Great bronze",
+        cost: 22,
+        detail: "Each toll also strikes every enemy in range for 5 damage.",
+      },
+      refuge: {
+        name: "Refuge bell",
+        cost: 20,
+        detail: "Each toll also mends buildings in range for 6 health.",
+      },
+    },
+  },
 };
 
 export const ENEMIES = {
   king: {
     name: "Antlered king",
-    hp: 150,
+    hp: 270,
     speed: 0.023,
     damage: 22,
     interval: 3.6,
@@ -143,12 +166,67 @@ export const ENEMIES = {
     description:
       "Nearby enemies take 35% less tower damage. A Hearth flare interrupts its veil.",
   },
+  moth: {
+    name: "Dusk moth",
+    hp: 13,
+    speed: 0.056,
+    damage: 5,
+    interval: 1.5,
+    color: "#b9a7d9",
+    description:
+      "Flies over walls. Drawn to the first lantern on its road; without one it goes straight for the Hearth.",
+  },
+  brood: {
+    name: "Husk",
+    hp: 30,
+    speed: 0.036,
+    damage: 8,
+    interval: 2,
+    color: "#b9a37a",
+    description:
+      "Splits into three quick husklings when it breaks. Scattershot, thorns and bells answer the pieces.",
+  },
+  husk: {
+    name: "Huskling",
+    hp: 6,
+    speed: 0.062,
+    damage: 3,
+    interval: 1.3,
+    color: "#d0bb8d",
+    spawnOnly: true,
+    description: "A quick fragment of a broken Husk.",
+  },
+  herald: {
+    name: "Drum herald",
+    hp: 34,
+    speed: 0.034,
+    damage: 5,
+    interval: 2.2,
+    color: "#c9785f",
+    description:
+      "Its drum drives nearby enemies 45% faster. Banish it first, or silence it with a flare or a bell.",
+  },
+  mother: {
+    name: "Pale mother",
+    hp: 340,
+    speed: 0.02,
+    damage: 16,
+    interval: 3.4,
+    color: "#d5dbe6",
+    boss: true,
+    description:
+      "Every 9 seconds she calls two moths from her sleeves. A flare or a bell delays the call.",
+  },
 };
+ENEMIES.king.boss = true;
+export const AURA = 0.14;
 
+// `might` scales enemy health to suit what a town lets you build.
 export const TOWNS = {
   first: {
     name: "The First Fire",
     subtitle: "Learn to keep a little light alive.",
+    might: 1,
     nights: 3,
     income: 28,
     start: 62,
@@ -159,6 +237,7 @@ export const TOWNS = {
   meadow: {
     name: "Briar Hollow",
     subtitle: "Three roads. Six nights. One village to save.",
+    might: 1.3,
     nights: 6,
     income: 27,
     start: 62,
@@ -169,6 +248,7 @@ export const TOWNS = {
   marsh: {
     name: "The Sunken Crossing",
     subtitle: "Winding roads, swift feet, and lights in the mist.",
+    might: 1.4,
     nights: 6,
     income: 29,
     start: 66,
@@ -179,6 +259,7 @@ export const TOWNS = {
   ridge: {
     name: "Cinder Ridge",
     subtitle: "Hold four approaches against the hollow giants.",
+    might: 1.05,
     nights: 6,
     income: 32,
     start: 78,
@@ -186,7 +267,193 @@ export const TOWNS = {
     theme: "ridge",
     requires: "marsh",
   },
+  frost: {
+    name: "Winterhold",
+    subtitle: "Deep snow, long nights, and something pale on the lake road.",
+    might: 1.3,
+    nights: 7,
+    income: 32,
+    start: 78,
+    reward: 32,
+    theme: "frost",
+    requires: "ridge",
+    twist:
+      "Bitter cold: the Warden walks 25% slower away from the Hearth and lantern light.",
+  },
+  hollow: {
+    name: "The Last Beacon",
+    subtitle: "Where the dark began. Every crown it wears is coming.",
+    might: 1.05,
+    nights: 8,
+    income: 34,
+    start: 84,
+    reward: 45,
+    theme: "hollow",
+    requires: "frost",
+    twist:
+      "Thick dark: watchtowers see 15% less far unless a lantern’s light touches them.",
+  },
 };
+// Harder retellings of a saved town.
+export const TIERS = [
+  {
+    name: "Village tale",
+    detail: "The story as it was first told.",
+    might: 1,
+    bonus: 1,
+  },
+  {
+    name: "Long shadows",
+    detail: "Enemies have 30% more health.",
+    might: 1.3,
+    bonus: 1.5,
+  },
+  {
+    name: "Cold ashes",
+    detail:
+      "Enemies have 65% more health. 12 less starting Glow and 5 less at each dawn.",
+    might: 1.65,
+    bonus: 2,
+  },
+  {
+    name: "No second dawn",
+    detail:
+      "Enemies have twice the health and strike 25% harder. Less Glow, and the Hearth begins at 60.",
+    might: 2,
+    bonus: 3,
+  },
+];
+// One small thing on the mantel, chosen between vigils.
+export const KEEPSAKES = {
+  quilt: {
+    name: "Grandmother’s quilt",
+    cost: 10,
+    detail: "The Hearth takes 2 less damage from every strike.",
+  },
+  pouch: {
+    name: "Seed pouch",
+    cost: 14,
+    detail: "Begin each vigil with 10 extra Glow.",
+  },
+  whistle: {
+    name: "Brass whistle",
+    cost: 16,
+    detail: "The Warden walks 20% faster.",
+  },
+  nails: {
+    name: "Box of iron nails",
+    cost: 20,
+    detail: "Walls have 12 extra health.",
+  },
+  spyglass: {
+    name: "Brass spyglass",
+    cost: 24,
+    detail: "Towers see 8% farther.",
+  },
+  wick: {
+    name: "A second wick",
+    cost: 32,
+    detail: "One extra Hearth flare each night.",
+  },
+  antler: {
+    name: "Carved antler",
+    cost: 36,
+    detail: "Crowned enemies take 20% more damage from every source.",
+  },
+};
+export const SHELF_COST = 60;
+// Callers at dawn. Each offers one choice, or can be sent on their way.
+export const VISITORS = {
+  mason: {
+    name: "A mason with a full cart",
+    text: "“Your walls look tired. I have stone, and the road is long.”",
+    options: {
+      hire: {
+        name: "Mend everything · 10 Glow",
+        cost: 10,
+        detail: "Every building returns to full health.",
+      },
+      trade: { name: "Buy her spare timber", detail: "Gain 7 Glow." },
+    },
+  },
+  travellers: {
+    name: "Travellers at the gate",
+    text: "“We were followed. If you take us in, they will come here.”",
+    options: {
+      shelter: {
+        name: "Take them in",
+        detail: "Gain 24 Glow. Three more shades walk tonight.",
+      },
+      supper: {
+        name: "Share the fire and send them on",
+        detail: "The Hearth recovers 12.",
+      },
+    },
+  },
+  chandler: {
+    name: "The candle maker",
+    text: "“I poured these from the last good wax in the valley.”",
+    options: {
+      wick: {
+        name: "Take a flare candle",
+        detail: "One extra Hearth flare tonight.",
+      },
+      sell: { name: "Take the wax to trade", detail: "Gain 9 Glow." },
+    },
+  },
+  fletcher: {
+    name: "A fletcher’s apprentice",
+    text: "“Dry feathers, straight shafts. They fly better than they look.”",
+    options: {
+      arrows: {
+        name: "Buy the arrows · 12 Glow",
+        cost: 12,
+        detail: "Towers shoot 30% faster tonight.",
+      },
+      lesson: { name: "Let her practise on the ridge", detail: "Gain 6 Glow." },
+    },
+  },
+  crow: {
+    name: "A crow with a coin",
+    text: "It sets the coin on the sill, and looks at yours.",
+    options: {
+      wager: {
+        name: "Match its coin · 10 Glow",
+        cost: 10,
+        detail: "If the Hearth is untouched tonight, gain 28 Glow at dawn.",
+      },
+      feed: {
+        name: "Give it bread",
+        detail: "It leaves the coin. Gain 5 Glow.",
+      },
+    },
+  },
+  drummer: {
+    name: "An old campaign drummer",
+    text: "“I know their marches. I can teach your Warden to break the step.”",
+    options: {
+      drill: {
+        name: "Drill until dusk · 8 Glow",
+        cost: 8,
+        detail: "The Warden deals 4 extra damage tonight.",
+      },
+      story: {
+        name: "Ask for a story instead",
+        detail: "The Hearth recovers 8.",
+      },
+    },
+  },
+};
+// Orders of merit within one vigil, earned by the Warden's own hand.
+export const RANKS = [
+  { name: "Warden", kills: 0 },
+  { name: "Kindled Warden", kills: 8 },
+  { name: "Steadfast Warden", kills: 22 },
+  { name: "Radiant Warden", kills: 42 },
+];
+export function wardenRank(kills) {
+  return RANKS.findLastIndex((rank) => kills >= rank.kills);
+}
 
 export const KITS = {
   keeper: {
@@ -241,19 +508,60 @@ export const BLESSINGS = {
     name: "The patient watch",
     detail: "Tower shot cooldowns are 20% shorter.",
   },
+  steady: {
+    name: "Steady hands",
+    detail: "The Warden strikes 30% more often.",
+  },
+  mortar: {
+    name: "Mortar and song",
+    detail: "Walls recover 1.2 health every second of the night.",
+  },
+  sear: {
+    name: "Searing light",
+    detail: "Enemies standing in lantern light burn for 1.5 damage a second.",
+    lantern: true,
+  },
+  reach: {
+    name: "The long staff",
+    detail: "The Warden reaches 35% farther.",
+  },
+  gleaning: {
+    name: "Gleaning rights",
+    detail: "Every dawn pays 9 extra Glow.",
+    economy: true,
+  },
+  thrift: {
+    name: "Nothing wasted",
+    detail: "Repairs cost 5 less, and moving a building is free.",
+    economy: true,
+  },
+  mend: {
+    name: "Kindly flame",
+    detail: "A Hearth flare also mends every building on its road by 18.",
+    flare: true,
+  },
+  last: {
+    name: "The last light",
+    detail:
+      "Once each vigil, when the Hearth falls below 40, every enemy is thrown back and stunned for 4 seconds.",
+  },
 };
+BLESSINGS.chain.lantern = true;
+BLESSINGS.kindle.flare = BLESSINGS.reserves.flare = true;
+BLESSINGS.shelter.economy = BLESSINGS.salvage.economy = true;
 
+const FOUR_ROADS = new Set(["ridge", "hollow"]);
 const laneCache = new Map();
 export function mapLanes(town = "first") {
   if (laneCache.has(town)) return laneCache.get(town);
-  const angles =
-    town === "ridge"
-      ? [-Math.PI / 2, 0, Math.PI / 2, Math.PI]
-      : [-Math.PI / 2, Math.PI / 6, (Math.PI * 5) / 6];
-  const names =
-    town === "ridge"
-      ? ["North gate", "East ridge", "South pass", "West road"]
-      : ["North road", "River road", "Orchard road"];
+  const angles = FOUR_ROADS.has(town)
+    ? [-Math.PI / 2, 0, Math.PI / 2, Math.PI]
+    : [-Math.PI / 2, Math.PI / 6, (Math.PI * 5) / 6];
+  const names = {
+    ridge: ["North gate", "East ridge", "South pass", "West road"],
+    hollow: ["Crown stair", "Bone road", "Ash gate", "Old bridge"],
+    frost: ["Mill road", "Lake road", "Pine road"],
+  }[town] || ["North road", "River road", "Orchard road"];
   const lanes = Object.freeze(
     angles.map((angle, id) => Object.freeze({ id, name: names[id], angle })),
   );
@@ -330,6 +638,59 @@ export const ROUTES = {
       [0.43, 0.51],
     ],
   ],
+  frost: [
+    [
+      [0.62, 0.025],
+      [0.6, 0.17],
+      [0.41, 0.23],
+      [0.42, 0.36],
+      [0.49, 0.43],
+    ],
+    [
+      [0.975, 0.55],
+      [0.84, 0.66],
+      [0.72, 0.6],
+      [0.66, 0.47],
+      [0.57, 0.49],
+    ],
+    [
+      [0.03, 0.62],
+      [0.17, 0.56],
+      [0.27, 0.69],
+      [0.42, 0.68],
+      [0.48, 0.57],
+    ],
+  ],
+  hollow: [
+    [
+      [0.4, 0.025],
+      [0.42, 0.16],
+      [0.56, 0.23],
+      [0.53, 0.35],
+      [0.5, 0.43],
+    ],
+    [
+      [0.975, 0.33],
+      [0.83, 0.36],
+      [0.76, 0.5],
+      [0.65, 0.53],
+      [0.57, 0.5],
+    ],
+    [
+      [0.66, 0.975],
+      [0.62, 0.82],
+      [0.44, 0.75],
+      [0.46, 0.64],
+      [0.5, 0.57],
+    ],
+    [
+      [0.025, 0.46],
+      [0.16, 0.42],
+      [0.25, 0.54],
+      [0.36, 0.54],
+      [0.43, 0.51],
+    ],
+  ],
 };
 const roads = new Map();
 const customRoads = new WeakMap();
@@ -368,7 +729,7 @@ function routeData(town, lane, layout = null) {
 export function routeLength(town, lane, layout = null) {
   return routeData(town, lane, layout)?.length || 0.405;
 }
-export function routePoint(lane, progress, town, rules = 4, layout = null) {
+export function routePoint(lane, progress, town, rules = 5, layout = null) {
   if (rules < 4 || (!ROUTES[town] && !layout))
     return legacyRoute(lane, progress, town);
   const { points, segments, length } = routeData(town, lane.id, layout);
@@ -385,7 +746,7 @@ export function routePoint(lane, progress, town, rules = 4, layout = null) {
   }
 }
 const sites = ["Gate", "Watch rise", "Mill garden", "Hearth overlook"];
-export function createMap(town = "first", rules = 4, layout = null) {
+export function createMap(town = "first", rules = 5, layout = null) {
   if (layout)
     return {
       lanes: mapLanes(town),
@@ -393,14 +754,15 @@ export function createMap(town = "first", rules = 4, layout = null) {
     };
   if (rules < 4 || town === "first") return legacyMap(town);
   const lanes = mapLanes(town);
-  const offsets =
-    town === "ridge" ? [0, 0.065, -0.07, 0.065] : [0, 0.065, -0.075, 0.065];
+  const offsets = FOUR_ROADS.has(town)
+    ? [0, 0.065, -0.07, 0.065]
+    : [0, 0.065, -0.075, 0.065];
   const slots = lanes.flatMap((lane) =>
     [0.3, 0.47, 0.64, 0.81].map((progress, index) => {
       if (
         index === 2 &&
         (lane.id === 1 ||
-          (town !== "meadow" && lane.id === (town === "ridge" ? 3 : 2)))
+          (town !== "meadow" && lane.id === (FOUR_ROADS.has(town) ? 3 : 2)))
       )
         progress = 0.23;
       const p = routePoint(lane, progress, town),
@@ -420,21 +782,29 @@ export function createMap(town = "first", rules = 4, layout = null) {
   );
   return { lanes, slots };
 }
-export function buildCost(type, kit, rules = 4) {
+// The first town teaches four buildings; vigils from older rules had only those.
+export function buildable(r) {
+  return Object.keys(BUILDINGS).filter(
+    (id) => id !== "bell" || (r.rules >= 5 && r.town !== "first"),
+  );
+}
+export function buildCost(type, kit, rules = 5) {
   return (
     BUILDINGS[type].cost +
     (rules >= 4 && type === "tower" && kit === "ranger" ? 4 : 0)
   );
 }
-export function startingGlow(town, kit) {
+export function startingGlow(town, kit, tier = 0, keepsakes = []) {
   return (
     TOWNS[town].start -
+    (tier >= 2 ? 12 : 0) +
+    (keepsakes.includes("pouch") ? 10 : 0) -
     (kit === "mason" ? 8 : kit === "gardener" ? 6 : 0) -
     (town === "first" ? 14 : 0)
   );
 }
-export function flareCharges(kit) {
-  return kit === "keeper" ? 3 : 2;
+export function flareCharges(kit, keepsakes = []) {
+  return (kit === "keeper" ? 3 : 2) + (keepsakes.includes("wick") ? 1 : 0);
 }
 
 // Wave RNG is a pure function of seed, scenario and night, independent of commands.
@@ -451,20 +821,27 @@ export function makeWave(town, night, seed) {
   const rng = randomSequence(
     seed + night * 7919 + Object.keys(TOWNS).indexOf(town) * 433,
   );
-  const cycle = Math.floor((night - 1) / (town === "first" ? 3 : 6));
+  const cycle = Math.floor((night - 1) / TOWNS[town].nights);
   let serial = 0;
   return definition.groups
     .flatMap(([at, lane, type, count, spacing]) =>
-      Array.from({ length: count + Math.min(5, cycle) }, (_, j) => ({
-        id: `${night}-${serial++}`,
-        type,
-        lane,
-        at: Math.max(
-          2,
-          Math.round((at + j * spacing + (rng() - 0.5) * 0.35) * 20) / 20,
-        ),
-        assault: definition.finale && at >= 30 ? 2 : 1,
-      })),
+      Array.from(
+        {
+          length:
+            count +
+            (ENEMIES[type].boss ? Math.min(1, cycle >> 1) : Math.min(5, cycle)),
+        },
+        (_, j) => ({
+          id: `${night}-${serial++}`,
+          type,
+          lane,
+          at: Math.max(
+            2,
+            Math.round((at + j * spacing + (rng() - 0.5) * 0.35) * 20) / 20,
+          ),
+          assault: definition.finale && at >= 30 ? 2 : 1,
+        }),
+      ),
     )
     .sort((a, b) => a.at - b.at)
     .slice(0, 120);
@@ -537,6 +914,7 @@ export function validGroups(groups, town) {
         g[1] >= 0 &&
         g[1] < mapLanes(town).length &&
         Object.hasOwn(ENEMIES, g[2]) &&
+        !ENEMIES[g[2]].spawnOnly &&
         Number.isInteger(g[3]) &&
         g[3] > 0 &&
         g[3] <= 32 &&

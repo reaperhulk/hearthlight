@@ -1,20 +1,26 @@
-import { maxHp } from "../engine/campaign.js";
-import { mapLanes, encounterFor } from "../engine/content.js";
+import { currentEncounter, maxHp, wardenDamage } from "../engine/campaign.js";
+import { RANKS, mapLanes, wardenRank } from "../engine/content.js";
 export function BattleControls({ r, act, onRoad }) {
   const cue = r.events
     .filter(
       (e) =>
-        ["raid", "windup", "heart", "fall", "assault"].includes(e.type) &&
-        r.time - e.time < 4,
+        ["raid", "windup", "heart", "fall", "assault", "call"].includes(
+          e.type,
+        ) && r.time - e.time < 4,
     )
     .at(-1);
   const roadName =
     cue && Number.isInteger(cue.lane)
       ? mapLanes(r.town)[cue.lane]?.name
       : "the village";
+  const quarry = r.enemies.some((e) => e.raid && e.type === "moth")
+    ? "lantern"
+    : "farm";
+  const rank = r.rules >= 5 ? wardenRank(r.stats.wardenKills) : null;
   const announcement = cue
     ? {
-        raid: `Farm raid on ${roadName}. Send the Warden or use a flare.`,
+        raid: `${quarry === "lantern" ? "Lantern attacked" : "Farm raid"} on ${roadName}. Send the Warden or use a flare.`,
+        call: `The Pale mother calls moths onto ${roadName}. A flare or a bell delays her.`,
         windup: `Heavy strike preparing on ${roadName}. A flare can interrupt.`,
         heart: `The Hearth is taking damage from ${roadName}.`,
         fall: `A defense fell on ${roadName}.`,
@@ -36,8 +42,24 @@ export function BattleControls({ r, act, onRoad }) {
           {r.warden.deployed
             ? `${r.warden.mode === "guard" ? "Guarding" : "Holding position on"} ${mapLanes(r.town)[r.warden.lane]?.name}. ${r.warden.orderPending ? "On the way." : "Ready."}`
             : "The Warden is awaiting your first order."}
-          {encounterFor(r.town, r.night).finale &&
+          {currentEncounter(r).finale &&
             ` Assault ${r.assault} of ${r.town === "first" ? 1 : 2}.`}
+        </p>
+      )}
+      {rank !== null && (
+        <p className="warden-rank">
+          <strong>{RANKS[rank].name}</strong> · strikes for{" "}
+          {Math.round(wardenDamage(r) * 10) / 10}
+          <span>
+            {RANKS[rank + 1]
+              ? `${r.stats.wardenKills} of ${RANKS[rank + 1].kills} banished toward ${RANKS[rank + 1].name}`
+              : `${r.stats.wardenKills} banished by hand`}
+          </span>
+          <i
+            style={{
+              width: `${RANKS[rank + 1] ? (100 * (r.stats.wardenKills - RANKS[rank].kills)) / (RANKS[rank + 1].kills - RANKS[rank].kills) : 100}%`,
+            }}
+          />
         </p>
       )}
       <div className="section-heading">
@@ -57,7 +79,7 @@ export function BattleControls({ r, act, onRoad }) {
           (s) =>
             s.lane === lane.id &&
             s.building &&
-            s.building.hp < maxHp(s.building, r.kit) * 0.3 &&
+            s.building.hp < maxHp(s.building, r) * 0.3 &&
             enemies.some((e) => Math.abs(e.progress - s.progress) < 0.015),
         );
         const raiding = enemies.some((e) => e.raid);
@@ -68,7 +90,7 @@ export function BattleControls({ r, act, onRoad }) {
             className={`threat-card ${danger ? "urgent" : ""}`}
             key={lane.id}
             role="group"
-            aria-label={`${lane.name}: ${enemies.length} attackers, ${incoming} coming.${raiding ? " Farm under raid." : winding ? " Heavy strike preparing." : close ? " Attackers close to the Hearth." : weakening ? " Defense weakening." : ""}`}
+            aria-label={`${lane.name}: ${enemies.length} attackers, ${incoming} coming.${raiding ? ` ${quarry === "lantern" ? "Lantern" : "Farm"} under raid.` : winding ? " Heavy strike preparing." : close ? " Attackers close to the Hearth." : weakening ? " Defense weakening." : ""}`}
           >
             <div>
               <strong>{lane.name}</strong>
@@ -76,7 +98,9 @@ export function BattleControls({ r, act, onRoad }) {
                 {enemies.length} here
                 {incoming ? ` · ${incoming} coming` : ""}
                 {raiding
-                  ? " · farm under raid"
+                  ? enemies.some((e) => e.raid && e.type === "moth")
+                    ? " · lantern under attack"
+                    : " · farm under raid"
                   : winding
                     ? " · heavy strike: flare to interrupt"
                     : close

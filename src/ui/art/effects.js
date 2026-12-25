@@ -1,9 +1,11 @@
-import { BUILDINGS } from "../../engine/content.js";
+import { BUILDINGS, RANKS } from "../../engine/content.js";
 import { farmIncome } from "../../engine/campaign.js";
 import { SIZE, TAU, circle, pt } from "./shapes.js";
 
 const MAX_PARTICLES = 180,
   MAX_LABELS = 24;
+// Embers over the ridge and cold sparks over the hollow; fireflies elsewhere.
+const MOTES = { ridge: "#ff9d5c", hollow: "#b79cf0" };
 
 // Cosmetic only: particles read events and never influence the simulation.
 export function createEffects() {
@@ -136,6 +138,46 @@ export function createEffects() {
         });
         shake = Math.max(shake, 0.6);
         break;
+      case "split":
+        burst(p.x, p.y, n(18), ["#d0bb8d", "#8c7753", "#ffe0a0"], {
+          speed: 105,
+          life: 0.6,
+          size: 3.4,
+          lift: 70,
+        });
+        break;
+      case "call":
+        burst(p.x, p.y - 14, n(18), ["#e7ecf4", "#b9a7d9", "#bfe6ff"], {
+          speed: 85,
+          life: 0.9,
+          lift: -30,
+        });
+        label(p.x, p.y - 70, "She calls", "#dce9ff", 13);
+        break;
+      case "toll":
+        burst(p.x, p.y - 12, n(8), ["#ffe9ad", "#e2b765"], {
+          speed: 70,
+          life: 0.5,
+          size: 2,
+        });
+        break;
+      case "rank":
+        burst(p.x, p.y, n(22), ["#ffe9a6", "#c6fff0", "#fff6d8"], {
+          speed: 95,
+          life: 0.95,
+          lift: -50,
+        });
+        label(p.x, p.y - 44, RANKS[e.rank].name, "#ffe9a6", 15);
+        break;
+      case "lastlight":
+        burst(360, 340, n(40), ["#fff6d8", "#ffcf83", "#ff9d5c"], {
+          speed: 230,
+          life: 1,
+          size: 4,
+        });
+        label(360, 270, "The last light", "#fff0b8", 20);
+        shake = Math.max(shake, 0.8);
+        break;
       case "burst":
         shake = Math.max(shake, 0.4);
         break;
@@ -201,7 +243,23 @@ export function createEffects() {
           drag: 0.3,
           wander: 26,
         });
-      if (r.phase === "night" && Math.random() < 0.3 * amount)
+      if (r.town === "frost")
+        for (let i = 0; i < 2; i++)
+          particles.push({
+            x: Math.random() * 760 - 20,
+            y: -8 + Math.random() * 520,
+            vx: 12 + Math.random() * 10,
+            vy: 32 + Math.random() * 20,
+            life: 4.5,
+            age: 0,
+            size: 1.4 + Math.random() * 1.6,
+            color: "#f5fbff",
+            lift: 0,
+            drag: 0,
+            wander: 14,
+            soft: true,
+          });
+      else if (r.phase === "night" && Math.random() < 0.3 * amount)
         particles.push({
           x: 60 + Math.random() * 600,
           y: 80 + Math.random() * 580,
@@ -210,8 +268,8 @@ export function createEffects() {
           life: 3,
           age: 0,
           size: 1.6,
-          color: r.town === "ridge" ? "#ff9d5c" : "#dff59b",
-          lift: r.town === "ridge" ? -10 : 0,
+          color: MOTES[r.town] || "#dff59b",
+          lift: MOTES[r.town] ? -10 : 0,
           drag: 0,
           wander: 34,
           soft: true,

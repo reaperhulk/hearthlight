@@ -1,4 +1,11 @@
 import {
+  advance as fourthAdvance,
+  command as fourthCommand,
+  migrateGame as fourthMigrate,
+  replayRound as fourthReplay,
+} from "./legacy-v4/campaign.js";
+import { encounterFor as fourthEncounter } from "./legacy-v4/encounters.js";
+import {
   advance as previousAdvance,
   command as previousCommand,
   migrateGame as previousMigrate,
@@ -12,15 +19,23 @@ import {
 } from "./legacy-v2/campaign.js";
 import {
   BUILDINGS,
+  AURA,
   BLESSINGS,
   ENEMIES,
+  KEEPSAKES,
+  RANKS,
+  SHELF_COST,
+  TIERS,
+  VISITORS,
   KITS,
   TOWNS,
   createMap,
   mapLanes,
   makeWave,
+  randomSequence,
   routePoint,
   routeLength,
+  buildable,
   buildCost,
   startingGlow,
   flareCharges,
@@ -28,9 +43,34 @@ import {
   validLayout,
   validGroups,
   waveFromGroups,
+  wardenRank,
 } from "./content.js";
 
 export const VERSION = 2;
+export const RULES = 5;
+// Unfinished vigils keep the rules they began under.
+const LEGACY = {
+  2: {
+    advance: legacyAdvance,
+    command: legacyCommand,
+    migrate: legacyMigrate,
+    replay: legacyReplay,
+  },
+  3: {
+    advance: previousAdvance,
+    command: previousCommand,
+    migrate: previousMigrate,
+    replay: previousReplay,
+  },
+  4: {
+    advance: fourthAdvance,
+    command: fourthCommand,
+    migrate: fourthMigrate,
+    replay: fourthReplay,
+  },
+};
+const legacyFor = (round) =>
+  round && round.rules !== RULES ? LEGACY[round.rules || 2] : null;
 export const STEP = 0.05;
 export const REPAIR_COST = 8;
 export const ACTIVE = ["day", "night"];
@@ -59,6 +99,7 @@ function forkRound(r) {
     waveHistory: [...r.waveHistory],
     incidents: [...(r.incidents || [])],
     lessons: [...(r.lessons || [])],
+    tonight: { ...r.tonight },
   };
 }
 
@@ -69,6 +110,10 @@ export function freshGame() {
     unlocked: ["keeper"],
     kit: "keeper",
     wins: {},
+    tiers: {},
+    keepsakes: [],
+    shelf: [],
+    shelfSize: 1,
     records: {},
     mastery: {},
     history: [],
@@ -91,8 +136,11 @@ export function freshGame() {
 }
 
 export function migrateGame(saved) {
-  if (saved?.round && !saved.round.rules) return legacyMigrate(saved);
-  if (saved?.round?.rules === 3) return previousMigrate(saved);
+  if (saved?.saveVersion === VERSION && legacyFor(saved.round))
+    return {
+      ...migrateGame({ ...saved, round: null }),
+      round: legacyFor(saved.round).migrate(saved).round,
+    };
   const fresh = freshGame();
   if (!saved || typeof saved !== "object" || Array.isArray(saved)) return fresh;
   const embers = clamp(finite(saved.embers), 0, 1e9);
@@ -130,6 +178,22 @@ export function migrateGame(saved) {
       if (finite(saved[key]?.[id]) > 0)
         state[key][id] = clamp(Math.floor(saved[key][id]), 0, 1e6);
     }
+  for (const town of Object.keys(TOWNS))
+    if (state.wins[town])
+      state.tiers[town] = clamp(
+        Math.floor(finite(saved.tiers?.[town], 1)),
+        1,
+        TIERS.length,
+      );
+  const owned = (list) =>
+    Array.isArray(list)
+      ? [...new Set(list.filter((id) => known(KEEPSAKES, id)))]
+      : [];
+  state.keepsakes = owned(saved.keepsakes);
+  state.shelfSize = saved.shelfSize === 2 ? 2 : 1;
+  state.shelf = owned(saved.shelf)
+    .filter((id) => state.keepsakes.includes(id))
+    .slice(0, state.shelfSize);
   for (const town of Object.keys(TOWNS))
     state.mastery[town] = Array.isArray(saved.mastery?.[town])
       ? saved.mastery[town].filter((x) =>
@@ -219,12 +283,22 @@ export function migrateGame(saved) {
 }
 
 function validRound(r) {
-  if (r && !r.rules)
-    return Boolean(legacyMigrate({ saveVersion: VERSION, round: r }).round);
-  if (r?.rules === 3)
-    return Boolean(previousMigrate({ saveVersion: VERSION, round: r }).round);
+  if (legacyFor(r))
+    return Boolean(
+      legacyFor(r).migrate({ saveVersion: VERSION, round: r }).round,
+    );
   if (
-    r?.rules !== 4 ||
+    r?.rules !== RULES ||
+    !Number.isInteger(r.tier) ||
+    !TIERS[r.tier] ||
+    !Number.isFinite(r.calls) ||
+    !Array.isArray(r.keepsakes) ||
+    r.keepsakes.length > 2 ||
+    !r.keepsakes.every((id) => known(KEEPSAKES, id)) ||
+    (r.visitor !== null && !known(VISITORS, r.visitor)) ||
+    !r.tonight ||
+    typeof r.tonight !== "object" ||
+    Array.isArray(r.tonight) ||
     !Array.isArray(r.projectiles) ||
     r.projectiles.length > 96 ||
     !Array.isArray(r.ruins) ||
@@ -294,7 +368,7 @@ function validRound(r) {
   if (!validLayout(r.layout, r.town)) return false;
   if (
     !Array.isArray(r.slots) ||
-    r.slots.length !== createMap(r.town, 4, r.layout).slots.length ||
+    r.slots.length !== createMap(r.town, RULES, r.layout).slots.length ||
     !Array.isArray(r.enemies) ||
     r.enemies.length > 200
   )
@@ -304,7 +378,7 @@ function validRound(r) {
     (r.scenario && !validScenario(r.scenario))
   )
     return false;
-  const expected = createMap(r.town, 4, r.layout).slots;
+  const expected = createMap(r.town, RULES, r.layout).slots;
   if (
     ![1, 2].includes(r.assault) ||
     !["guard", "hold"].includes(r.warden.mode) ||
@@ -352,9 +426,17 @@ function validRound(r) {
         Number.isInteger(e.lane) &&
         e.lane >= 0 &&
         e.lane < mapLanes(r.town).length &&
-        [e.progress, e.hp, e.maxHp, e.windup, e.stun, e.burn, e.burnRate].every(
-          Number.isFinite,
-        ),
+        [
+          e.progress,
+          e.hp,
+          e.maxHp,
+          e.windup,
+          e.stun,
+          e.burn,
+          e.burnRate,
+          e.deaf,
+          e.call,
+        ].every(Number.isFinite),
     )
   )
     return false;
@@ -425,27 +507,61 @@ function validRound(r) {
   );
 }
 
+export function currentEncounter(r) {
+  return (r.rules === 4 ? fourthEncounter : encounterFor)(r.town, r.night);
+}
 export function hasFutureDawn(r) {
   return r.endless || r.night < TOWNS[r.town].nights;
 }
 
+// Deterministic draws for dawn choices, separate from the wave's own sequence.
+function shuffled(list, seed) {
+  const rng = randomSequence(seed),
+    items = [...list];
+  rng();
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [items[i], items[j]] = [items[j], items[i]];
+  }
+  return items;
+}
 export function blessingOffers(r) {
   const finalNight = !hasFutureDawn(r);
   const hasLantern = r.slots.some((s) => s.building?.type === "lantern");
-  const available = Object.keys(BLESSINGS).filter(
-    (id) =>
+  const available = Object.keys(BLESSINGS).filter((id) => {
+    const def = BLESSINGS[id];
+    return (
       !r.blessings.includes(id) &&
-      (r.challenge !== "no-bursts" || !["kindle", "reserves"].includes(id)) &&
-      (!finalNight || !["shelter", "salvage"].includes(id)) &&
-      (!finalNight || hasLantern || id !== "chain"),
+      (r.challenge !== "no-bursts" || !def.flare) &&
+      (!finalNight || !def.economy) &&
+      (!finalNight || hasLantern || !def.lantern)
+    );
+  });
+  return shuffled(available, r.seed + r.completed * 104729).slice(0, 3);
+}
+// Callers arrive on the dawns between blessings, once the tutorial is over.
+export function visitorAt(r) {
+  if (r.town === "first" || r.scenario || r.completed % 2 === 0) return null;
+  const order = shuffled(
+    Object.keys(VISITORS),
+    r.seed + Math.floor(r.completed / 12) * 6151 + 17,
   );
-  const offset = (r.seed + r.completed) % Math.max(1, available.length);
-  return [...available.slice(offset), ...available.slice(0, offset)].slice(
-    0,
-    3,
+  const callers = order.filter(
+    (id) =>
+      (id !== "chandler" || r.challenge !== "no-bursts") &&
+      (id !== "crow" || hasFutureDawn(r)),
   );
+  return callers[((r.completed - 1) / 2) % callers.length];
 }
 
+export function tierLimit(state, town) {
+  return state.wins[town]
+    ? Math.min(TIERS.length - 1, state.tiers[town] || 1)
+    : 0;
+}
+export function maxHeart(r) {
+  return r.tier >= 3 ? 60 : 100;
+}
 export function townUnlocked(state, id) {
   return Boolean(
     known(TOWNS, id) && (!TOWNS[id].requires || state.wins[TOWNS[id].requires]),
@@ -457,19 +573,28 @@ export function startGame(
   seed = 1,
   endless = false,
   challenge = "standard",
+  tier = 0,
 ) {
   if (
     state.round ||
+    !Number.isInteger(tier) ||
+    tier < 0 ||
+    tier > tierLimit(state, town) ||
     !townUnlocked(state, town) ||
     ((endless || challenge !== "standard") && !state.wins[town]) ||
     !["standard", "no-bursts"].includes(challenge)
   )
     return state;
-  const kit = state.kit;
+  const kit = state.kit,
+    keepsakes = [...state.shelf];
   return {
     ...state,
     round: {
-      rules: 4,
+      rules: RULES,
+      tier,
+      keepsakes,
+      visitor: null,
+      tonight: {},
       layout: null,
       scenario: null,
       town,
@@ -486,8 +611,8 @@ export function startGame(
       time: 0,
       waveTime: 0,
       carry: 0,
-      glow: startingGlow(town, kit),
-      heart: 100,
+      glow: startingGlow(town, kit, tier, keepsakes),
+      heart: maxHeart({ tier }),
       slots: createMap(town).slots.map((slot) =>
         town === "first" && slot.id === "0-2"
           ? {
@@ -507,7 +632,7 @@ export function startGame(
       assault: 1,
       wave: makeWave(town, 1, seed >>> 0),
       waveHistory: [],
-      bursts: challenge === "no-bursts" ? 0 : flareCharges(kit),
+      bursts: challenge === "no-bursts" ? 0 : flareCharges(kit, keepsakes),
       blessings: [],
       offers: [],
       warden: {
@@ -535,6 +660,8 @@ export function startGame(
       },
       events: [],
       nextEvent: 1,
+      calls: 0,
+      lastLight: false,
       tale: [
         "The village has lit its first fire. Build a defense before nightfall.",
       ],
@@ -554,15 +681,25 @@ function tale(r, text) {
   r.tale.push(text);
   if (r.tale.length > 12) r.tale.shift();
 }
-export function maxHp(building, kit) {
+// These accept a round, so kits, keepsakes, blessings and town rules all count.
+export function maxHp(building, r) {
   return (
     BUILDINGS[building.type].hp +
-    (building.type === "wall" && kit === "mason" ? 25 : 0) +
+    (building.type === "wall" && r.kit === "mason" ? 25 : 0) +
+    (building.type === "wall" && r.keepsakes?.includes("nails") ? 12 : 0) +
     (building.branch === "stone" ? 70 : 0)
   );
 }
 export function repairCost(r) {
-  return REPAIR_COST - (r.kit === "mason" ? 2 : 0);
+  return Math.max(
+    1,
+    REPAIR_COST -
+      (r.kit === "mason" ? 2 : 0) -
+      (r.blessings.includes("thrift") ? 5 : 0),
+  );
+}
+export function moveCost(r) {
+  return r.blessings.includes("thrift") ? 0 : 3;
 }
 export function farmIncome(building, kit) {
   return building.type === "farm"
@@ -573,7 +710,9 @@ export function farmIncome(building, kit) {
 }
 export function dawnIncome(r) {
   return (
-    TOWNS[r.town].income +
+    TOWNS[r.town].income -
+    (r.tier >= 2 ? 5 : 0) +
+    (r.blessings.includes("gleaning") ? 9 : 0) +
     r.slots.reduce(
       (sum, slot) =>
         sum + (slot.building ? farmIncome(slot.building, r.kit) : 0),
@@ -581,17 +720,42 @@ export function dawnIncome(r) {
     )
   );
 }
-export function buildingRange(b) {
-  return b.type === "tower"
-    ? BUILDINGS.tower.range
-    : b.type === "lantern"
-      ? b.branch === "reach"
-        ? 0.33
-        : BUILDINGS.lantern.range
-      : 0;
+export function buildingRange(b, r, site = null) {
+  if (b.type === "bell") return BUILDINGS.bell.range;
+  if (b.type === "lantern")
+    return b.branch === "reach" ? 0.33 : BUILDINGS.lantern.range;
+  if (b.type !== "tower") return 0;
+  const dim =
+    r?.town === "hollow" &&
+    site &&
+    !r.slots.some(
+      (s) =>
+        s.building?.type === "lantern" &&
+        distance(s, site) <= buildingRange(s.building, r),
+    );
+  return (
+    BUILDINGS.tower.range *
+    (r?.keepsakes?.includes("spyglass") ? 1.08 : 1) *
+    (dim ? 0.85 : 1)
+  );
+}
+export function wardenReach(r) {
+  return 0.14 * (r.blessings.includes("reach") ? 1.35 : 1);
+}
+export function wardenDamage(r, lamp = null) {
+  return (
+    6 +
+    (r.kit === "ranger" ? 2 : 0) +
+    (r.rules === RULES ? wardenRank(r.stats.wardenKills) * 1.5 : 0) +
+    (r.tonight?.drill ? 4 : 0) +
+    (lamp ? (lamp.building.branch === "courage" ? 6 : 3) : 0)
+  );
 }
 export function reward(r) {
-  return r.completed * 3 + (r.phase === "won" ? TOWNS[r.town].reward : 0);
+  return Math.round(
+    (r.completed * 3 + (r.phase === "won" ? TOWNS[r.town].reward : 0)) *
+      TIERS[r.tier || 0].bonus,
+  );
 }
 export function forecast(r) {
   return mapLanes(r.town).map((lane) => ({
@@ -602,9 +766,9 @@ export function forecast(r) {
 }
 
 export function command(state, action, wallTime = null) {
-  if (state.round && !state.round.rules)
-    return legacyCommand(state, action, wallTime);
-  if (state.round?.rules === 3) return previousCommand(state, action, wallTime);
+  const legacy = legacyFor(state.round);
+  if (legacy && action?.type !== "setting")
+    return legacy.command(state, action, wallTime);
   const next = applyCommand(state, action);
   if (!state.settings.recording || !action || typeof action.type !== "string")
     return next;
@@ -650,6 +814,39 @@ function applyCommand(state, action) {
     return !state.round && state.unlocked.includes(action.id)
       ? { ...state, kit: action.id }
       : state;
+  if (action.type === "keepsake") {
+    const def = known(KEEPSAKES, action.id) ? KEEPSAKES[action.id] : null;
+    if (
+      !def ||
+      state.round ||
+      state.keepsakes.includes(action.id) ||
+      state.embers < def.cost
+    )
+      return state;
+    return {
+      ...state,
+      embers: state.embers - def.cost,
+      keepsakes: [...state.keepsakes, action.id],
+      shelf:
+        state.shelf.length < state.shelfSize
+          ? [...state.shelf, action.id]
+          : state.shelf,
+    };
+  }
+  if (action.type === "display") {
+    if (state.round || !state.keepsakes.includes(action.id)) return state;
+    return {
+      ...state,
+      shelf: state.shelf.includes(action.id)
+        ? state.shelf.filter((id) => id !== action.id)
+        : [...state.shelf, action.id].slice(-state.shelfSize),
+    };
+  }
+  if (action.type === "shelf") {
+    if (state.round || state.shelfSize >= 2 || state.embers < SHELF_COST)
+      return state;
+    return { ...state, embers: state.embers - SHELF_COST, shelfSize: 2 };
+  }
   if (action.type === "setting") {
     if (!known(state.settings, action.key)) return state;
     const value = ["music", "ambience", "effects", "intensity"].includes(
@@ -669,9 +866,15 @@ function applyCommand(state, action) {
     if (ACTIVE.includes(previous.phase)) return state;
     if (previous.scenario) return { ...state, round: null };
     const earned = reward(previous);
-    const wins = { ...state.wins };
-    if (previous.phase === "won")
+    const wins = { ...state.wins },
+      tiers = { ...state.tiers };
+    if (previous.phase === "won") {
       wins[previous.town] = (wins[previous.town] || 0) + 1;
+      tiers[previous.town] = Math.max(
+        tiers[previous.town] || 1,
+        previous.tier + 1,
+      );
+    }
     return {
       ...state,
       embers: state.embers + earned,
@@ -683,7 +886,7 @@ function applyCommand(state, action) {
                 ...new Set([
                   ...(state.mastery?.[previous.town] || []),
                   "saved",
-                  ...(previous.heart === 100 ? ["steadfast"] : []),
+                  ...(previous.stats.damage === 0 ? ["steadfast"] : []),
                   ...(previous.stats.lost === 0 ? ["restorer"] : []),
                   ...(previous.challenge === "no-bursts" ? ["no-bursts"] : []),
                 ]),
@@ -694,6 +897,7 @@ function applyCommand(state, action) {
         ? previous
         : state.lastPlaytestRound,
       wins,
+      tiers,
       records: {
         ...state.records,
         [previous.town]: Math.max(
@@ -711,6 +915,7 @@ function applyCommand(state, action) {
           seed: previous.seed,
           kit: previous.kit,
           challenge: previous.challenge || "standard",
+          tier: previous.tier,
           heart: previous.heart,
           lost: previous.stats.lost,
           standing: previous.slots.filter((s) => s.building).length,
@@ -768,11 +973,8 @@ function applyCommand(state, action) {
         ruins: [...r.ruins],
       };
       if (action.type === "build") {
-        const def = known(BUILDINGS, action.building)
-          ? BUILDINGS[action.building]
-          : null;
         if (
-          !def ||
+          !buildable(r).includes(action.building) ||
           slot.building ||
           r.glow < buildCost(action.building, r.kit) ||
           (action.building === "farm" && !hasFutureDawn(r))
@@ -781,7 +983,7 @@ function applyCommand(state, action) {
         slot.building = {
           type: action.building,
           branch: null,
-          hp: maxHp({ type: action.building }, r.kit),
+          hp: maxHp({ type: action.building }, r),
           cooldown: 0,
         };
         r.glow -= buildCost(action.building, r.kit);
@@ -791,11 +993,11 @@ function applyCommand(state, action) {
       } else if (action.type === "repair") {
         if (
           !slot.building ||
-          slot.building.hp >= maxHp(slot.building, r.kit) ||
+          slot.building.hp >= maxHp(slot.building, r) ||
           r.glow < repairCost(r)
         )
           return state;
-        slot.building.hp = maxHp(slot.building, r.kit);
+        slot.building.hp = maxHp(slot.building, r);
         r.glow -= repairCost(r);
         r.stats.repairs++;
         event(r, "repair", { x: slot.x, y: slot.y });
@@ -812,7 +1014,7 @@ function applyCommand(state, action) {
         )
           return state;
         slot.building.branch = action.branch;
-        slot.building.hp = maxHp(slot.building, r.kit);
+        slot.building.hp = maxHp(slot.building, r);
         r.glow -= branch.cost;
         event(r, "upgrade", { x: slot.x, y: slot.y });
       } else if (action.type === "sell") {
@@ -821,11 +1023,16 @@ function applyCommand(state, action) {
         slot.building = null;
       } else {
         const target = r.slots.find((s) => s.id === action.to);
-        if (!slot.building || !target || target.building || r.glow < 3)
+        if (
+          !slot.building ||
+          !target ||
+          target.building ||
+          r.glow < moveCost(r)
+        )
           return state;
         target.building = slot.building;
         slot.building = null;
-        r.glow -= 3;
+        r.glow -= moveCost(r);
       }
       r.undo = snapshot;
       return record();
@@ -836,6 +1043,8 @@ function applyCommand(state, action) {
       event(r, "blessing");
       return record();
     }
+    if (action.type === "visitor" && r.visitor)
+      return welcome(r, action.id) ? record() : state;
     if (action.type === "start" && r.offers.length === 0) {
       r.phase = "night";
       r.paused = false;
@@ -844,7 +1053,10 @@ function applyCommand(state, action) {
       r.bursts =
         r.challenge === "no-bursts"
           ? 0
-          : flareCharges(r.kit) + (r.blessings.includes("reserves") ? 1 : 0);
+          : flareCharges(r.kit, r.keepsakes) +
+            (r.blessings.includes("reserves") ? 1 : 0) +
+            (r.tonight.flare ? 1 : 0);
+      r.visitor = null;
       r.assault = 1;
       r.projectiles = [];
       r.nightStart = { ...r.stats };
@@ -854,7 +1066,7 @@ function applyCommand(state, action) {
       event(r, "dusk");
       tale(
         r,
-        `Night ${r.night} · ${encounterFor(r.town, r.night).name}. ${r.wave.length} enemies approach. Hold until dawn.`,
+        `Night ${r.night} · ${currentEncounter(r).name}. ${r.wave.length} enemies approach. Hold until dawn.`,
       );
       return record();
     }
@@ -881,7 +1093,7 @@ function applyCommand(state, action) {
         lane,
         clamp(finite(action.progress, 0.48), 0.15, 0.98),
         r.town,
-        4,
+        RULES,
         r.layout,
       );
       r.warden.targetX = pos.x;
@@ -911,16 +1123,68 @@ function applyCommand(state, action) {
         enemy.stun = 2;
         enemy.progress = Math.max(0, enemy.progress - 0.12);
         enemy.windup = ENEMIES[enemy.type].interval;
+        enemy.call = CALL;
         if (r.blessings.includes("kindle")) {
           enemy.burn = 3;
           enemy.burnRate = 4;
         }
       }
+      if (r.blessings.includes("mend"))
+        for (const s of r.slots)
+          if (s.building && s.lane === lane.id)
+            s.building.hp = Math.min(maxHp(s.building, r), s.building.hp + 18);
       event(r, "burst", { lane: lane.id });
       return record();
     }
   }
   return state;
+}
+
+// Seconds between the Pale mother's calls.
+export const CALL = 9;
+function welcome(r, id) {
+  const { options, name } = VISITORS[r.visitor];
+  if (!known(options, id) || r.glow < (options[id].cost || 0)) return false;
+  r.glow -= options[id].cost || 0;
+  const heal = (n) => (r.heart = Math.min(maxHeart(r), r.heart + n));
+  const effects = {
+    hire: () =>
+      r.slots.forEach((s) => {
+        if (s.building) s.building.hp = maxHp(s.building, r);
+      }),
+    trade: () => (r.glow += 7),
+    shelter: () => {
+      r.glow += 24;
+      const rng = randomSequence(r.seed + r.night * 1583 + 5);
+      rng();
+      const lane = Math.floor(rng() * mapLanes(r.town).length);
+      r.wave = [
+        ...r.wave,
+        ...[0, 1, 2].map((i) => ({
+          id: `${r.night}-guest-${i}`,
+          type: "shade",
+          lane,
+          at: 11 + i * 2,
+          assault: 1,
+        })),
+      ].sort((a, b) => a.at - b.at);
+    },
+    supper: () => heal(12),
+    wick: () => (r.tonight.flare = true),
+    sell: () => (r.glow += 9),
+    arrows: () => (r.tonight.arrows = true),
+    lesson: () => (r.glow += 6),
+    wager: () => (r.tonight.wager = r.stats.damage),
+    feed: () => (r.glow += 5),
+    drill: () => (r.tonight.drill = true),
+    story: () => heal(8),
+  };
+  effects[id]();
+  r.visitor = null;
+  r.undo = null;
+  event(r, "visitor", { choice: id });
+  tale(r, `${name}. You chose: ${options[id].name.split(" · ")[0]}.`);
+  return true;
 }
 
 export function enemyPosition(r, enemy) {
@@ -955,37 +1219,49 @@ function incident(r, type, lane, text) {
   if (r.incidents.length > 24) r.incidents.shift();
 }
 
+function makeEnemy(r, spawn, progress = 0) {
+  const def = ENEMIES[spawn.type];
+  const extra = Math.max(0, r.night - TOWNS[r.town].nights);
+  const hp =
+    def.hp *
+    (r.endless ? 1 + extra * 0.1 + Math.max(0, extra - 10) ** 1.5 * 0.12 : 1) *
+    (r.scenario ? 1 : TOWNS[r.town].might) *
+    TIERS[r.tier].might *
+    (def.boss && r.keepsakes.includes("antler") ? 1 / 1.2 : 1);
+  return {
+    ...spawn,
+    hp,
+    maxHp: hp,
+    progress,
+    windup: def.interval,
+    stun: 0,
+    burn: 0,
+    burnRate: 0,
+    raid: null,
+    detour: 0,
+    raided: false,
+    enraged: false,
+    warned: false,
+    deaf: 0,
+    call: CALL,
+  };
+}
+// What each raider leaves the road for.
+const QUARRY = { runner: "farm", moth: "lantern" };
+const HEAVY = ["brute", "king", "mother"];
+
 function simulate(r) {
   r.time = Math.round((r.time + STEP) * 1000) / 1000;
   r.waveTime = Math.round((r.waveTime + STEP) * 1000) / 1000;
   for (const spawn of r.wave)
     if (!spawn.spawned && spawn.at <= r.waveTime + 1e-8) {
       spawn.spawned = true;
-      const def = ENEMIES[spawn.type];
-      const extra = Math.max(0, r.night - TOWNS[r.town].nights);
-      const mult = r.endless
-        ? 1 + extra * 0.1 + Math.max(0, extra - 10) ** 1.5 * 0.12
-        : 1;
       event(r, "approach", { lane: spawn.lane, enemyType: spawn.type });
       if (spawn.assault > r.assault) {
         r.assault = spawn.assault;
         event(r, "assault", { assault: r.assault });
       }
-      r.enemies.push({
-        ...spawn,
-        hp: def.hp * mult,
-        maxHp: def.hp * mult,
-        progress: 0,
-        windup: def.interval,
-        stun: 0,
-        burn: 0,
-        burnRate: 0,
-        raid: null,
-        detour: 0,
-        raided: false,
-        enraged: false,
-        warned: false,
-      });
+      r.enemies.push(makeEnemy(r, spawn));
     }
   const w = r.warden;
   if (w.deployed && w.mode === "guard") {
@@ -994,12 +1270,24 @@ function simulate(r) {
       .sort((a, b) => b.progress - a.progress)[0];
     const pos = threat
       ? enemyPosition(r, threat)
-      : routePoint(mapLanes(r.town)[w.lane], 0.38, r.town, 4, r.layout);
+      : routePoint(mapLanes(r.town)[w.lane], 0.38, r.town, RULES, r.layout);
     w.targetX = pos.x;
     w.targetY = pos.y;
   }
   const dist = distance(w, { x: w.targetX, y: w.targetY });
-  const travel = 0.19 * STEP * (r.kit === "ranger" ? 1.4 : 1);
+  const lanterns = r.slots.filter((s) => s.building?.type === "lantern");
+  const litBy = (point) =>
+    lanterns.find(
+      (s) => s.building && distance(s, point) <= buildingRange(s.building, r),
+    );
+  const cold =
+    r.town === "frost" && distance(w, { x: 0.5, y: 0.5 }) > 0.16 && !litBy(w);
+  const travel =
+    0.19 *
+    STEP *
+    (r.kit === "ranger" ? 1.4 : 1) *
+    (r.keepsakes.includes("whistle") ? 1.2 : 1) *
+    (cold ? 0.75 : 1);
   if (dist > 0) {
     const f = Math.min(1, travel / dist);
     w.x += (w.targetX - w.x) * f;
@@ -1009,11 +1297,6 @@ function simulate(r) {
     w.orderPending = false;
     event(r, "arrive", { x: w.x, y: w.y, lane: w.lane });
   }
-  const lanterns = r.slots.filter((s) => s.building?.type === "lantern");
-  const litBy = (point) =>
-    lanterns.find(
-      (s) => s.building && distance(s, point) <= buildingRange(s.building),
-    );
   const positions = new Map(r.enemies.map((e) => [e.id, enemyPosition(r, e)]));
   const hurt = (enemy, damage, source, from) => {
     if (enemy.hp <= 0) return;
@@ -1024,7 +1307,13 @@ function simulate(r) {
       to: positions.get(enemy.id),
       enemy: enemy.id,
     });
-    if (enemy.hp <= 0 && source === "warden") r.stats.wardenKills++;
+    if (enemy.hp <= 0 && source === "warden") {
+      const rank = wardenRank(r.stats.wardenKills++);
+      if (wardenRank(r.stats.wardenKills) > rank) {
+        event(r, "rank", { x: r.warden.x, y: r.warden.y, rank: rank + 1 });
+        tale(r, `Your Warden is now a ${RANKS[rank + 1].name}.`);
+      }
+    }
   };
   // Damage occurs at arrival, matching the displayed flight of the bolt.
   for (const shot of r.projectiles) {
@@ -1034,26 +1323,34 @@ function simulate(r) {
     if (target) hurt(target, shot.damage, "tower", shot.from);
   }
   r.projectiles = r.projectiles.filter((shot) => shot.ttl > 1e-8);
+  if (r.blessings.includes("mortar"))
+    for (const { building } of r.slots)
+      if (building?.type === "wall")
+        building.hp = Math.min(maxHp(building, r), building.hp + 1.2 * STEP);
+  for (const slot of r.slots) toll(r, slot, positions, hurt);
+  // Auras belong to whoever stands and is not stunned.
+  const near = (type, enemy) =>
+    r.enemies.some(
+      (e) =>
+        e.type === type &&
+        e !== enemy &&
+        e.hp > 0 &&
+        e.stun <= 0 &&
+        distance(positions.get(e.id), positions.get(enemy.id)) < AURA,
+    );
   for (const slot of r.slots) {
     const b = slot.building;
     if (b?.type !== "tower") continue;
     b.cooldown = Math.max(0, b.cooldown - STEP);
     if (b.cooldown > 1e-8) continue;
+    const range = buildingRange(b, r, slot);
     const targets = r.enemies
-      .filter(
-        (e) =>
-          e.hp > 0 && distance(slot, positions.get(e.id)) <= buildingRange(b),
-      )
+      .filter((e) => e.hp > 0 && distance(slot, positions.get(e.id)) <= range)
       .sort((a, b) => b.progress - a.progress);
     if (!targets.length) continue;
     for (const enemy of targets.slice(0, b.branch === "volley" ? 3 : 1)) {
-      const mist = r.enemies.some(
-        (e) =>
-          e.type === "mist" &&
-          e.hp > 0 &&
-          e.stun <= 0 &&
-          distance(positions.get(e.id), positions.get(enemy.id)) < 0.14,
-      );
+      const mist =
+        near("mist", enemy) || (enemy.type === "mist" && enemy.stun <= 0);
       const damage =
         (b.branch === "pierce" ? 10 : BUILDINGS.tower.damage) *
         (mist && b.branch !== "pierce" ? 0.65 : 1);
@@ -1067,24 +1364,26 @@ function simulate(r) {
       });
     }
     b.cooldown =
-      BUILDINGS.tower.interval * (r.blessings.includes("watch") ? 0.8 : 1);
+      BUILDINGS.tower.interval *
+      (r.blessings.includes("watch") ? 0.8 : 1) *
+      (r.tonight.arrows ? 0.7 : 1);
   }
   w.cooldown = Math.max(0, w.cooldown - STEP);
   const threats = r.enemies
-    .filter((e) => e.hp > 0 && distance(w, positions.get(e.id)) < 0.14)
+    .filter(
+      (e) => e.hp > 0 && distance(w, positions.get(e.id)) < wardenReach(r),
+    )
     .sort((a, b) => b.progress - a.progress);
   w.targetEnemy = w.deployed ? (threats[0]?.id ?? null) : null;
   if (w.deployed && w.cooldown < 1e-8 && threats.length) {
     const lamp = litBy(w),
-      damage =
-        6 +
-        (r.kit === "ranger" ? 2 : 0) +
-        (lamp ? (lamp.building.branch === "courage" ? 6 : 3) : 0);
+      damage = wardenDamage(r, lamp);
     hurt(threats[0], damage, "warden", { x: w.x, y: w.y });
     if (lamp && r.blessings.includes("chain") && threats[1])
       hurt(threats[1], damage, "warden", { x: w.x, y: w.y });
-    w.cooldown = 1.1;
+    w.cooldown = r.blessings.includes("steady") ? 0.85 : 1.1;
   }
+  const born = [];
   for (const enemy of r.enemies) {
     if (enemy.hp <= 0) continue;
     if (enemy.burn > 0) {
@@ -1092,6 +1391,11 @@ function simulate(r) {
       enemy.burn = Math.max(0, enemy.burn - STEP);
       if (enemy.hp <= 0) continue;
     }
+    if (r.blessings.includes("sear") && litBy(positions.get(enemy.id))) {
+      enemy.hp -= 1.5 * STEP;
+      if (enemy.hp <= 0) continue;
+    }
+    enemy.deaf = Math.max(0, enemy.deaf - STEP);
     if (
       enemy.type === "king" &&
       !enemy.enraged &&
@@ -1107,7 +1411,33 @@ function simulate(r) {
     }
     const def = ENEMIES[enemy.type],
       interval = def.interval * (enemy.enraged ? 0.72 : 1),
-      damage = def.damage + (enemy.enraged ? 4 : 0);
+      damage = Math.round(
+        (def.damage + (enemy.enraged ? 4 : 0)) * (r.tier >= 3 ? 1.25 : 1),
+      );
+    if (enemy.type === "mother") {
+      enemy.call -= STEP;
+      if (enemy.call <= 1e-8) {
+        enemy.call = CALL;
+        if (r.enemies.filter((e) => e.type === "moth").length < 8) {
+          for (const side of [0, 1])
+            born.push(
+              makeEnemy(
+                r,
+                {
+                  id: `${enemy.id}c${++r.calls}`,
+                  type: "moth",
+                  lane: enemy.lane,
+                  at: r.waveTime,
+                  assault: r.assault,
+                  spawned: true,
+                },
+                Math.max(0, enemy.progress - 0.03 + side * 0.05),
+              ),
+            );
+          event(r, "call", { ...positions.get(enemy.id), lane: enemy.lane });
+        }
+      }
+    }
     let target = null;
     if (enemy.raid) {
       const site = r.slots.find((s) => s.id === enemy.raid);
@@ -1119,7 +1449,7 @@ function simulate(r) {
             mapLanes(r.town)[enemy.lane],
             enemy.progress,
             r.town,
-            4,
+            RULES,
             r.layout,
           ),
         ),
@@ -1129,7 +1459,10 @@ function simulate(r) {
         Math.min(
           1,
           enemy.detour +
-            ((site.building?.type === "farm" ? 1 : -1) * 0.065 * STEP) / length,
+            ((site.building?.type === QUARRY[enemy.type] ? 1 : -1) *
+              0.065 *
+              STEP) /
+              length,
         ),
       );
       if (!site.building && enemy.detour === 0) {
@@ -1138,24 +1471,27 @@ function simulate(r) {
         enemy.windup = interval;
         continue;
       }
-      if (enemy.detour < 1 || !site.building) continue;
+      if (enemy.detour < 1 || site.building?.type !== QUARRY[enemy.type])
+        continue;
       target = site;
     } else {
+      const flies = enemy.type === "moth";
       const wall = r.slots
         .filter(
           (s) =>
+            !flies &&
             s.lane === enemy.lane &&
             s.building?.type === "wall" &&
             s.progress >= enemy.progress - 0.005,
         )
         .sort((a, b) => a.progress - b.progress)[0];
       const farm =
-        enemy.type === "runner" && !enemy.raided
+        QUARRY[enemy.type] && !enemy.raided
           ? r.slots
               .filter(
                 (s) =>
                   s.lane === enemy.lane &&
-                  s.building?.type === "farm" &&
+                  s.building?.type === QUARRY[enemy.type] &&
                   s.progress >= enemy.progress - 0.005 &&
                   (!wall || s.progress < wall.progress),
               )
@@ -1170,7 +1506,8 @@ function simulate(r) {
             def.speed *
               STEP *
               (0.405 / routeLength(r.town, enemy.lane, r.layout)) *
-              (lamp ? (lamp.building.branch === "reach" ? 0.5 : 0.7) : 1),
+              (lamp ? (lamp.building.branch === "reach" ? 0.5 : 0.7) : 1) *
+              (near("herald", enemy) ? 1.45 : 1),
         );
         enemy.windup = interval;
         enemy.warned = false;
@@ -1190,11 +1527,7 @@ function simulate(r) {
       target = wall;
     }
     enemy.windup -= STEP;
-    if (
-      ["brute", "king"].includes(enemy.type) &&
-      enemy.windup <= 1.1 &&
-      !enemy.warned
-    ) {
+    if (HEAVY.includes(enemy.type) && enemy.windup <= 1.1 && !enemy.warned) {
       enemy.warned = true;
       event(r, "windup", {
         ...positions.get(enemy.id),
@@ -1232,10 +1565,13 @@ function simulate(r) {
         incident(r, "fall", enemy.lane, r.lastLoss);
       }
     } else {
-      r.heart = Math.max(0, r.heart - damage);
-      r.stats.damage += damage;
+      const loss = r.keepsakes.includes("quilt")
+        ? Math.max(1, damage - 2)
+        : damage;
+      r.heart = Math.max(0, r.heart - loss);
+      r.stats.damage += loss;
       r.lastLoss = `${def.name} reached the Hearth along ${mapLanes(r.town)[enemy.lane].name}.`;
-      event(r, "heart", { damage, lane: enemy.lane });
+      event(r, "heart", { damage: loss, lane: enemy.lane });
       incident(r, "heart", enemy.lane, r.lastLoss);
       if (r.heart <= 0) {
         r.phase = "lost";
@@ -1243,14 +1579,45 @@ function simulate(r) {
         event(r, "lost");
         break;
       }
+      if (r.heart < 40 && r.blessings.includes("last") && !r.lastLight) {
+        r.lastLight = true;
+        for (const e of r.enemies) {
+          e.stun = 4;
+          e.warned = false;
+          e.raid = null;
+          e.detour = 0;
+          e.progress = Math.max(0, e.progress - 0.2);
+          e.windup = ENEMIES[e.type].interval;
+        }
+        event(r, "lastlight", { lane: enemy.lane });
+        tale(r, "The last light flares, and the dark is thrown back.");
+      }
     }
   }
   for (const enemy of r.enemies)
     if (enemy.hp <= 0) {
       r.stats.kills++;
       event(r, "banish", positions.get(enemy.id));
+      if (enemy.type === "brood") {
+        for (let i = 0; i < 3; i++)
+          born.push(
+            makeEnemy(
+              r,
+              {
+                id: `${enemy.id}h${i}`,
+                type: "husk",
+                lane: enemy.lane,
+                at: r.waveTime,
+                assault: r.assault,
+                spawned: true,
+              },
+              Math.max(0, enemy.progress - i * 0.035),
+            ),
+          );
+        event(r, "split", { ...positions.get(enemy.id), lane: enemy.lane });
+      }
     }
-  r.enemies = r.enemies.filter((e) => e.hp > 0);
+  r.enemies = [...r.enemies.filter((e) => e.hp > 0), ...born];
   if (r.phase !== "night") return;
   if (r.wave.every((e) => e.spawned) && r.enemies.length === 0) {
     r.completed++;
@@ -1276,6 +1643,11 @@ function simulate(r) {
       return;
     }
     r.glow += dawnIncome(r);
+    if (r.tonight.wager === r.stats.damage) {
+      r.glow += 28;
+      tale(r, "The crow returns, and leaves two coins and then some.");
+    }
+    r.tonight = {};
     const supplyLanes = new Set(
       r.slots
         .filter((s) => s.building?.branch === "supplies")
@@ -1284,7 +1656,7 @@ function simulate(r) {
     for (const slot of r.slots)
       if (slot.building)
         slot.building.hp = Math.min(
-          maxHp(slot.building, r.kit),
+          maxHp(slot.building, r),
           slot.building.hp +
             (supplyLanes.has(slot.lane) ? 16 : 0) +
             (r.blessings.includes("shelter") ? 10 : 0),
@@ -1296,6 +1668,7 @@ function simulate(r) {
     if (r.completed % 2 === 0) {
       r.offers = blessingOffers(r);
     }
+    r.visitor = visitorAt(r);
     event(r, "dawn");
     tale(
       r,
@@ -1304,9 +1677,45 @@ function simulate(r) {
   }
 }
 
+function toll(r, slot, positions, hurt) {
+  const b = slot.building;
+  if (b?.type !== "bell") return;
+  b.cooldown = Math.max(0, b.cooldown - STEP);
+  if (b.cooldown > 1e-8) return;
+  const range = buildingRange(b, r);
+  const heard = r.enemies.filter(
+    (e) => e.hp > 0 && distance(slot, positions.get(e.id)) <= range,
+  );
+  if (!heard.some((e) => e.deaf <= 0)) return;
+  b.cooldown = BUILDINGS.bell.interval;
+  for (const enemy of heard) {
+    if (b.branch === "toll") hurt(enemy, 5, "bell", { x: slot.x, y: slot.y });
+    if (enemy.deaf > 0 || enemy.hp <= 0) continue;
+    if (enemy.warned) {
+      r.stats.interrupts++;
+      event(r, "interrupt", {
+        ...positions.get(enemy.id),
+        lane: enemy.lane,
+      });
+    }
+    enemy.warned = false;
+    enemy.windup = ENEMIES[enemy.type].interval;
+    enemy.call = CALL;
+    enemy.stun = Math.max(enemy.stun, 1.2);
+    enemy.deaf = 6.2;
+  }
+  if (b.branch === "refuge")
+    for (const other of r.slots)
+      if (other.building && distance(slot, other) <= range)
+        other.building.hp = Math.min(
+          maxHp(other.building, r),
+          other.building.hp + 6,
+        );
+  event(r, "toll", { x: slot.x, y: slot.y, branch: b.branch });
+}
+
 export function advance(state, dt) {
-  if (state.round && !state.round.rules) return legacyAdvance(state, dt);
-  if (state.round?.rules === 3) return previousAdvance(state, dt);
+  if (legacyFor(state.round)) return legacyFor(state.round).advance(state, dt);
   if (
     !state.round ||
     state.round.phase !== "night" ||
@@ -1328,8 +1737,7 @@ export function advance(state, dt) {
 // A portable reproducer contains scenario seed and timestamped player commands.
 // Simulation time, rather than wall time, makes pause and speed settings irrelevant.
 export function replayRound(record) {
-  if (record && !record.rules) return legacyReplay(record);
-  if (record?.rules === 3) return previousReplay(record);
+  if (legacyFor(record)) return legacyFor(record).replay(record);
   if (
     !record ||
     record.replayTruncated ||
@@ -1344,6 +1752,12 @@ export function replayRound(record) {
   let state = freshGame();
   state.kit = record.kit;
   state.wins = Object.fromEntries(Object.keys(TOWNS).map((id) => [id, 1]));
+  state.tiers = Object.fromEntries(
+    Object.keys(TOWNS).map((id) => [id, TIERS.length]),
+  );
+  state.shelf = Array.isArray(record.keepsakes)
+    ? record.keepsakes.filter((id) => known(KEEPSAKES, id)).slice(0, 2)
+    : [];
   state = record.scenario
     ? startScenario(record.scenario)
     : startGame(
@@ -1352,6 +1766,7 @@ export function replayRound(record) {
         record.seed,
         record.endless,
         record.challenge || "standard",
+        record.tier || 0,
       );
   for (const action of record.commands) {
     if (
@@ -1392,7 +1807,7 @@ export function validScenario(def) {
     def.seed <= 4294967295 &&
     Number.isInteger(def.night) &&
     def.night >= 1 &&
-    def.night <= 6 &&
+    def.night <= 8 &&
     Number.isFinite(def.budget) &&
     def.budget >= 0 &&
     def.budget <= 500 &&
@@ -1413,7 +1828,7 @@ export function startScenario(definition) {
   Object.assign(s.round, {
     layout: def.layout || null,
     scenario: def,
-    slots: createMap(def.town, 4, def.layout).slots,
+    slots: createMap(def.town, RULES, def.layout).slots,
     glow: def.budget,
     night: def.night,
     completed: def.night - 1,

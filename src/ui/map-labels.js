@@ -6,7 +6,7 @@ const HALF_W = 0.105,
   HALF_H = 0.062;
 const cache = new WeakMap(),
   authored = new Map();
-export function roadLabels(town, rules = 4, layout = null) {
+export function roadLabels(town, rules = 5, layout = null) {
   if (layout && cache.has(layout)) return cache.get(layout);
   const key = `${town}:${rules}`;
   if (!layout && authored.has(key)) return authored.get(key);

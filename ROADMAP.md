@@ -1,5 +1,21 @@
 # Hearthlight roadmap
 
+## Third improvement plan (December 25, 2026)
+
+- [x] Redrawn village, creatures, light and wide scenery; title and town scenes.
+- [x] Night timeline, crown health bars, 3× speed, music per town, louder mix.
+- [x] Rules 5. Previous vigils finish under frozen `legacy-v4`.
+      Five enemies (moth, Husk and huskling, herald, Pale mother), the bell
+      tower, eight blessings, Warden ranks and dawn callers.
+- [x] Winterhold and the Last Beacon, each with a town rule.
+- [x] Four tiers. Simple bots won every town untouched under rules 4, so town
+      `might` now sits near half of what those bots can survive; past the first town they lose most
+      runs on the third tier and all of them on the fourth, where a scripted
+      veteran still wins every town. Crowned enemies live about twice as long.
+- [x] An Ember sink: seven keepsakes and a second place on the mantel.
+- [x] Today’s vigil: town, tier and seed from the date.
+- [ ] Human play of the new towns and tiers; the numbers above are bots only.
+
 ## Second improvement plan (September 6, 2026)
 
 The prototype fun gate is accepted by the user. All engineering items below

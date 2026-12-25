@@ -1,9 +1,11 @@
+import { dusk } from "./dusk-creatures.js";
 import { TAU, blob, circle, ellipse, line, path, radial } from "./shapes.js";
 
 const INK = "#191a28";
 const EYE = "#fff2c4";
 // Frame 0..1 is one stride. Every creature faces right; the caller mirrors it.
 const draw = {
+  ...dusk,
   shade(ctx, f) {
     const sway = Math.sin(f * TAU),
       hem = Math.cos(f * TAU);
@@ -582,8 +584,30 @@ function sprite(type, frame, rage) {
   }
   return canvas;
 }
-const PACE = { shade: 1.1, runner: 2.6, brute: 0.75, mist: 0.6, king: 0.6 };
-const FOOT = { shade: 18, runner: 15, brute: 25, mist: 20, king: 27 };
+const PACE = {
+  shade: 1.1,
+  runner: 2.6,
+  brute: 0.75,
+  mist: 0.6,
+  king: 0.6,
+  moth: 3.2,
+  brood: 0.9,
+  husk: 2.4,
+  herald: 1.2,
+  mother: 0.5,
+};
+const FOOT = {
+  shade: 18,
+  runner: 15,
+  brute: 25,
+  mist: 20,
+  king: 27,
+  moth: 22,
+  brood: 20,
+  husk: 13,
+  herald: 23,
+  mother: 28,
+};
 export function paintCreature(
   ctx,
   enemy,
@@ -593,14 +617,12 @@ export function paintCreature(
   { left, moving, fade = 1 },
 ) {
   const n = Number(String(enemy.id).split("-").at(-1)) || 0;
-  const frame = moving
-    ? Math.floor((clock * (PACE[enemy.type] || 1) + n * 0.37) * FRAMES) % FRAMES
-    : 0;
-  const image = sprite(
-    enemy.type,
-    frame,
-    enemy.type === "king" && enemy.enraged,
-  );
+  const frame =
+    moving || (enemy.type === "moth" && enemy.stun <= 0)
+      ? Math.floor((clock * (PACE[enemy.type] || 1) + n * 0.37) * FRAMES) %
+        FRAMES
+      : 0;
+  const image = sprite(enemy.type, frame, Boolean(enemy.enraged));
   if (fade < 1) ctx.globalAlpha = fade;
   if (left) {
     ctx.save();
@@ -611,7 +633,18 @@ export function paintCreature(
   } else ctx.drawImage(image, x - HALF_W, y - UP, HALF_W * 2, UP + DOWN);
   ctx.globalAlpha = 1;
 }
-export const HEAD = { shade: 24, runner: 18, brute: 41, mist: 32, king: 62 };
+export const HEAD = {
+  shade: 24,
+  runner: 18,
+  brute: 41,
+  mist: 32,
+  king: 62,
+  moth: 38,
+  brood: 30,
+  husk: 16,
+  herald: 44,
+  mother: 64,
+};
 
 // The Warden: a small hooded keeper whose staff carries the village's flame.
 export function paintWarden(ctx, x, y, clock, { left, moving, strike = 0 }) {

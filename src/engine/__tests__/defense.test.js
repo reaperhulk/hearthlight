@@ -8,6 +8,7 @@ import {
   replayRound,
   startGame,
 } from "../campaign.js";
+import { BLESSINGS } from "../content.js";
 import { ENEMIES } from "../content.js";
 import { finishCampaign } from "../../../scripts/campaign-balance.js";
 
@@ -157,11 +158,14 @@ describe("combat and persistence regressions", () => {
     s.round.glow = 100;
     for (let seed = 0; seed < 30; seed++) {
       s.round.seed = seed;
-      expect(blessingOffers(s.round).sort()).toEqual([
-        "kindle",
-        "reserves",
-        "watch",
-      ]);
+      const offers = blessingOffers(s.round);
+      expect(offers).toHaveLength(3);
+      expect(new Set(offers).size).toBe(3);
+      for (const id of offers) {
+        expect(BLESSINGS[id].economy).toBeFalsy();
+        // No lantern stands, so light blessings would do nothing.
+        expect(BLESSINGS[id].lantern).toBeFalsy();
+      }
     }
     expect(command(s, { type: "build", slot: "1-2", building: "farm" })).toBe(
       s,
@@ -176,10 +180,6 @@ describe("combat and persistence regressions", () => {
     ).toBe("farm");
     s.round.endless = false;
     s.round.offers = ["shelter", "salvage", "chain"];
-    expect(migrateGame(s).round.offers.sort()).toEqual([
-      "kindle",
-      "reserves",
-      "watch",
-    ]);
+    expect(migrateGame(s).round.offers).toEqual(blessingOffers(s.round));
   });
 });

@@ -1,7 +1,9 @@
 import {
+  currentEncounter,
   farmIncome,
   hasFutureDawn,
   maxHp,
+  moveCost,
   repairCost,
 } from "../engine/campaign.js";
 import {
@@ -11,7 +13,8 @@ import {
   KITS,
   TOWNS,
   mapLanes,
-  encounterFor,
+  VISITORS,
+  buildable,
   buildCost,
 } from "../engine/content.js";
 import { BuildingIcon } from "./BuildingIcon.jsx";
@@ -38,11 +41,11 @@ export function Planning({
       ? null
       : Math.max(0, TOWNS[r.town].nights - r.night);
   const damaged = r.slots
-    .filter((s) => s.building && s.building.hp < maxHp(s.building, r.kit))
+    .filter((s) => s.building && s.building.hp < maxHp(s.building, r))
     .sort(
       (a, b) =>
-        a.building.hp / maxHp(a.building, r.kit) -
-        b.building.hp / maxHp(b.building, r.kit),
+        a.building.hp / maxHp(a.building, r) -
+        b.building.hp / maxHp(b.building, r),
     );
   const breach = (r.incidents || [])
     .filter((e) => e.type === "heart" && e.night === r.completed)
@@ -74,8 +77,11 @@ export function Planning({
         })}
         {r.rules >= 4 && (
           <p className="encounter-advice">
-            {r.scenario?.lesson || encounterFor(r.town, r.night).lesson}
+            {r.scenario?.lesson || currentEncounter(r).lesson}
           </p>
+        )}
+        {r.rules >= 5 && TOWNS[r.town].twist && (
+          <p className="town-twist">{TOWNS[r.town].twist}</p>
         )}
         <details>
           <summary>Know the enemy</summary>
@@ -96,6 +102,23 @@ export function Planning({
               <span>{BLESSINGS[id].detail}</span>
             </button>
           ))}
+        </section>
+      )}
+      {r.visitor && (
+        <section className="panel blessings visitor">
+          <h2>{VISITORS[r.visitor].name}</h2>
+          <p>{VISITORS[r.visitor].text}</p>
+          {Object.entries(VISITORS[r.visitor].options).map(([id, option]) => (
+            <button
+              key={id}
+              disabled={r.glow < (option.cost || 0)}
+              onClick={() => act({ type: "visitor", id })}
+            >
+              <strong>{option.name}</strong>
+              <span>{option.detail}</span>
+            </button>
+          ))}
+          <small>They leave at dusk if you say nothing.</small>
         </section>
       )}
       {r.dawnReport && (
@@ -195,9 +218,9 @@ export function Planning({
             </div>
           )}
         <div className="build-grid">
-          {Object.entries(BUILDINGS)
+          {buildable(r)
             .filter(
-              ([id]) =>
+              (id) =>
                 !(
                   guide &&
                   r.town === "first" &&
@@ -205,9 +228,10 @@ export function Planning({
                   ["farm", "tower", "lantern"].includes(id)
                 ),
             )
-            .map(([id, def]) => (
+            .map((id, index) => (
               <button
                 key={id}
+                title={`${BUILDINGS[id].description} Key ${index + 1}.`}
                 className={`build-card ${card === id ? "chosen" : ""} ${lesson?.card === id ? "recommended" : ""}`}
                 disabled={
                   r.glow < buildCost(id, r.kit, r.rules || 2) ||
@@ -221,7 +245,7 @@ export function Planning({
                 }}
               >
                 <BuildingIcon type={id} />
-                <strong>{def.name}</strong>
+                <strong>{BUILDINGS[id].name}</strong>
                 <span>✦ {buildCost(id, r.kit, r.rules || 2)}</span>
               </button>
             ))}
@@ -241,7 +265,7 @@ export function Planning({
           {card
             ? `${BUILDINGS[card].description} Choose an empty plot on the map.`
             : moving
-              ? "Choose an empty plot. Moving costs 3 Glow."
+              ? `Choose an empty plot. Moving ${moveCost(r) ? `costs ${moveCost(r)} Glow` : "is free"}.`
               : !hasFutureDawn(r)
                 ? "Final night: invest in defense. New farms and farm upgrades cannot pay off before victory."
                 : "Choose a building, then a plot. Select an existing building to improve it."}
@@ -261,7 +285,7 @@ export function Planning({
           <p>{BUILDINGS[b.type].description}</p>
           <div className="inspection-stats">
             <span>
-              {Math.ceil(b.hp)} / {maxHp(b, r.kit)} health
+              {Math.ceil(b.hp)} / {maxHp(b, r)} health
             </span>
             {b.type === "farm" && (
               <span>+{farmIncome(b, r.kit)} Glow at dawn</span>
@@ -312,19 +336,19 @@ export function Planning({
           )}
           <div className="button-row">
             <button
-              disabled={b.hp >= maxHp(b, r.kit) || r.glow < repairCost(r)}
+              disabled={b.hp >= maxHp(b, r) || r.glow < repairCost(r)}
               onClick={() => act({ type: "repair", slot: selected })}
             >
               Repair · {repairCost(r)} Glow
             </button>
             <button
-              disabled={r.glow < 3}
+              disabled={r.glow < moveCost(r)}
               onClick={() => {
                 setMoving(selected);
                 setCard(null);
               }}
             >
-              Move · 3
+              Move · {moveCost(r) || "free"}
             </button>
             <button
               onClick={() => {

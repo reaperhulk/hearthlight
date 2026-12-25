@@ -159,7 +159,7 @@ describe("the village campaign", () => {
     let state = build(start(), "0-0", "wall");
     state = command(state, { type: "upgrade", slot: "0-0", branch: "stone" });
     expect(state.round.slots[0].building.hp).toBe(
-      maxHp(state.round.slots[0].building, "keeper"),
+      maxHp(state.round.slots[0].building, state.round),
     );
     expect(state.round.slots[0].building.hp).toBe(135);
     expect(

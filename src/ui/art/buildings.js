@@ -666,6 +666,123 @@ function lantern(ctx, branch) {
     );
 }
 
+// A small open belfry. The great bronze is heavier; the refuge has a warm porch.
+function bell(ctx, branch) {
+  const big = branch === "toll",
+    refuge = branch === "refuge";
+  for (const x of [-17, 13]) {
+    ctx.fillStyle = INK;
+    ctx.fillRect(x - 1.4, -30, 7, 51);
+    ctx.fillStyle = "#87643f";
+    ctx.fillRect(x, -29, 4.2, 49);
+    ctx.fillStyle = "#b18a5a";
+    ctx.fillRect(x, -29, 1.5, 49);
+  }
+  blob(
+    ctx,
+    [
+      [-23, 22],
+      [-21, 11],
+      [0, 8],
+      [21, 11],
+      [23, 22],
+    ],
+    refuge ? "#b9a684" : "#8f9385",
+    INK,
+    1.6,
+  );
+  for (const [x, y] of [
+    [-13, 16],
+    [-3, 13],
+    [7, 17],
+    [15, 14],
+  ])
+    ellipse(ctx, x, y, 3.6, 2.2, "#ffffff2b");
+  if (refuge) {
+    path(
+      ctx,
+      [
+        [-6, 22],
+        [-6, 13],
+        [0, 8],
+        [6, 13],
+        [6, 22],
+      ],
+      "#ffd487",
+      INK,
+      1.5,
+    );
+  }
+  path(
+    ctx,
+    [
+      [-26, -27],
+      [0, -48],
+      [26, -27],
+      [21, -22],
+      [-21, -22],
+    ],
+    big ? "#5d6f79" : "#a55b45",
+    INK,
+    1.9,
+  );
+  path(
+    ctx,
+    [
+      [-21, -27],
+      [0, -43],
+      [3, -40],
+      [-14, -26],
+    ],
+    big ? "#8399a3" : "#d08463",
+  );
+  line(
+    ctx,
+    [
+      [0, -47],
+      [0, -55],
+    ],
+    "#e2b765",
+    2.2,
+  );
+  const s = big ? 1.22 : 1;
+  const y = -8;
+  line(
+    ctx,
+    [
+      [0, -23],
+      [0, y - 9 * s],
+    ],
+    INK,
+    2.6,
+  );
+  path(
+    ctx,
+    [
+      [-4 * s, y - 9 * s],
+      [4 * s, y - 9 * s],
+      [7 * s, y],
+      [10 * s, y + 7 * s],
+      [-10 * s, y + 7 * s],
+      [-7 * s, y],
+    ],
+    big ? "#c98f4a" : "#e2b765",
+    INK,
+    1.7,
+  );
+  path(
+    ctx,
+    [
+      [-3 * s, y - 7 * s],
+      [0, y - 7 * s],
+      [-3 * s, y + 5 * s],
+      [-7 * s, y + 5 * s],
+    ],
+    "#fff0b8a0",
+  );
+  circle(ctx, 0, y + 9 * s, 2.6 * s, "#6b4b2a");
+}
+
 // Finished buildings are stamped from cached sprites when the town repaints.
 const stamps = new Map();
 function stampBuilding(ctx, type, x, y, branch) {
@@ -685,7 +802,7 @@ export function drawBuilding(ctx, type, x, y, scale = 1, branch = null) {
   ctx.translate(x, y);
   ctx.scale(scale, scale);
   ellipse(ctx, 4, 18, type === "lantern" ? 15 : 30, 8, "#0f1f1a66");
-  ({ farm, wall, tower, lantern })[type](ctx, branch);
+  ({ farm, wall, tower, lantern, bell })[type](ctx, branch);
   ctx.restore();
 }
 
@@ -806,7 +923,7 @@ export function paintBuildings(ctx, r, contrast = false) {
       }
     }
     stampBuilding(ctx, b.type, p.x, p.y, b.branch);
-    const hp = b.hp / maxHp(b, r.kit);
+    const hp = b.hp / maxHp(b, r);
     if (contrast) {
       ctx.strokeStyle = "#fff4c9";
       ctx.lineWidth = 2;

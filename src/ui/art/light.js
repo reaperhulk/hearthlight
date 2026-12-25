@@ -1,6 +1,11 @@
 import { buildingRange } from "../../engine/campaign.js";
 import { SIZE, pt, radial, TAU } from "./shapes.js";
 
+const NIGHT = {
+  first: ["#0d1f33a8", "#0b1a2ebf", "#07111fdc"],
+  frost: ["#14294da0", "#0f2145b8", "#0a1532d6"],
+  hollow: ["#1d1530b4", "#170f28cc", "#0d0818e8"],
+};
 // Night is one static layer with pools of light cut out of it. It repaints
 // only when the village changes, never per frame.
 export function paintLight(ctx, r, margin = 0) {
@@ -10,10 +15,11 @@ export function paintLight(ctx, r, margin = 0) {
   const warmth = lost ? 0.12 : 0.55 + 0.45 * (r.heart / 100);
   ctx.globalCompositeOperation = "source-over";
   ctx.clearRect(left, 0, width, SIZE);
+  const [near, mid, far] = NIGHT[r.town] || NIGHT.first;
   ctx.fillStyle = radial(ctx, 360, 360, 560 + margin * 0.5, [
-    [0, "#0d1f33a8"],
-    [0.55, "#0b1a2ebf"],
-    [1, "#07111fdc"],
+    [0, near],
+    [0.55, mid],
+    [1, far],
   ]);
   ctx.fillRect(left, 0, width, SIZE);
   const pools = [
@@ -33,7 +39,7 @@ export function paintLight(ctx, r, margin = 0) {
         lantern
           ? {
               ...p,
-              r: buildingRange(slot.building) * SIZE,
+              r: buildingRange(slot.building, r) * SIZE,
               cut: 0.78,
               warm: 0.13,
               cool: slot.building.branch === "courage",
@@ -41,7 +47,7 @@ export function paintLight(ctx, r, margin = 0) {
           : {
               x: p.x,
               y: p.y - 6,
-              r: slot.building.type === "tower" ? 74 : 54,
+              r: ["tower", "bell"].includes(slot.building.type) ? 74 : 54,
               cut: 0.55,
               warm: 0.1,
             },

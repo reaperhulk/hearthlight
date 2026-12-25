@@ -3,10 +3,11 @@ import {
   advance,
   command,
   dawnIncome,
+  currentEncounter,
   hasFutureDawn,
+  maxHeart,
   migrateGame,
   startGame,
-  townUnlocked,
 } from "../engine/campaign.js";
 import {
   BLESSINGS,
@@ -14,7 +15,8 @@ import {
   KITS,
   TOWNS,
   mapLanes,
-  encounterFor,
+  TIERS,
+  buildable,
   buildCost,
 } from "../engine/content.js";
 import { introduction, defeatExplanation, pauseForLesson } from "./guidance.js";
@@ -24,7 +26,7 @@ import { Planning } from "./Planning.jsx";
 import { BattleControls } from "./BattleControls.jsx";
 import { Workbench } from "./Workbench.jsx";
 import { AnimatedNumber } from "./AnimatedNumber.jsx";
-import { HeroScene, TownScene } from "./Scenes.jsx";
+import { Home } from "./Home.jsx";
 import { NightHud } from "./NightHud.jsx";
 import { Results } from "./Results.jsx";
 import { useVillagePersistence, load, SAVE } from "./useVillagePersistence.js";
@@ -39,7 +41,7 @@ import {
 } from "./score.js";
 
 const SPEEDS = [0.5, 1, 2, 3];
-const seed = () => crypto.getRandomValues(new Uint32Array(1))[0];
+const freshSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 export function Village() {
   const { state, setState, current, foreign, elsewhere, setElsewhere, notice } =
     useVillagePersistence();
@@ -48,7 +50,6 @@ export function Village() {
     [preview, setPreview] = useState(null),
     [pending, setPending] = useState(null),
     [moving, setMoving] = useState(null),
-    [town, setTown] = useState("first"),
     [settings, setSettings] = useState(false),
     [workshop, setWorkshop] = useState(false),
     [retiring, setRetiring] = useState(false),
@@ -92,14 +93,22 @@ export function Village() {
     [setState],
   );
   const closeSettings = useCallback(() => setSettings(false), []);
-  const begin = (id, endless = false, challenge = "standard") => {
+  const begin = (
+    id,
+    {
+      endless = false,
+      challenge = "standard",
+      tier = 0,
+      seed = freshSeed(),
+    } = {},
+  ) => {
     unlockScore();
     setSelected(null);
     setCard(null);
     setMoving(null);
     setRetiring(false);
     setView("build");
-    setState((s) => startGame(s, id, seed(), endless, challenge));
+    setState((s) => startGame(s, id, seed, endless, challenge, tier));
   };
   useEffect(() => {
     let frame,
@@ -152,7 +161,7 @@ export function Village() {
       )
         return;
       const r = current.current.round;
-      const digit = /^Digit[1-4]$/.test(e.code) ? e.code.at(-1) : e.key;
+      const digit = /^Digit[1-5]$/.test(e.code) ? e.code.at(-1) : e.key;
       if (!r || settings || elsewhere || workshop) return;
       if (e.key === "Escape") {
         setCard(null);
@@ -200,8 +209,9 @@ export function Village() {
         act({ type: "start" });
         setCard(null);
       }
-      if (r.phase === "day" && ["1", "2", "3", "4"].includes(digit)) {
-        const id = Object.keys(BUILDINGS)[Number(digit) - 1];
+      if (r.phase === "day" && ["1", "2", "3", "4", "5"].includes(digit)) {
+        const id = buildable(r)[Number(digit) - 1];
+        if (!id) return;
         if (
           current.current.settings.guide &&
           r.town === "first" &&
@@ -309,15 +319,6 @@ export function Village() {
   const lesson = r && state.settings.guide ? introduction(r) : null;
   const over = r && !["day", "night"].includes(r.phase);
   const defeat = r?.phase === "lost" ? defeatExplanation(r) : null;
-  const firstPurchase =
-    state.wins.first &&
-    state.unlocked.length === 1 &&
-    state.embers >= KITS.mason.cost;
-  const complete = Object.keys(TOWNS).every((id) => state.wins[id]);
-  const nextTown =
-    Object.keys(TOWNS).find(
-      (id) => !state.wins[id] && townUnlocked(state, id),
-    ) || "meadow";
   if (workshop)
     return (
       <Workbench
@@ -365,198 +366,12 @@ export function Village() {
           </button>
         </section>
       ) : !r ? (
-        <>
-          <section className="welcome">
-            <HeroScene
-              saved={Object.keys(TOWNS).filter((id) => state.wins[id]).length}
-              motion={state.settings.motion && !reduce}
-            />
-            <div className="eyebrow">BUILD BY DAY · DEFEND BY NIGHT</div>
-            <h1>
-              Give the dark
-              <br />
-              <em>something to lose.</em>
-            </h1>
-            <p>
-              A village, a keeper, and a fire that must last.
-              <br />
-              Raise a defense. Hold the roads. Bring back the dawn.
-            </p>
-            <button className="primary begin" onClick={() => begin(nextTown)}>
-              {state.wins.first
-                ? `Continue to ${TOWNS[nextTown].name}`
-                : "Light the first fire"}{" "}
-              <span>→</span>
-            </button>
-            <small>
-              {state.wins.first
-                ? "Six nights to restore the beacon."
-                : "A guided three-night story. Plan at your own pace."}
-            </small>
-          </section>
-          {firstPurchase && (
-            <section
-              className="panel progression-guide"
-              aria-label="Your first starting kit"
-            >
-              <h2>A saved village leaves you something.</h2>
-              <p>
-                Spend 8 of your earned Embers on the Mason kit. Your next
-                opening will have walls with 90 health instead of 65 and cheaper
-                repairs. The tradeoff: 8 less starting Glow and 2 flares instead
-                of the Keeper’s 3.
-              </p>
-              <button
-                className="primary"
-                onClick={() => act({ type: "unlock", id: "mason" })}
-              >
-                Carry the Mason kit · 8 Embers
-              </button>
-              <small>
-                Or choose another kit below. Kits can be reassigned freely
-                between games.
-              </small>
-            </section>
-          )}
-          {complete && (
-            <section
-              className="panel completion"
-              aria-label="Campaign complete"
-            >
-              <h2>Every beacon is burning.</h2>
-              <p>
-                You have saved all four towns. The story is complete. Return
-                with a different kit, attempt a night watch without flares, or
-                see how long your village lasts in Endless watch.
-              </p>
-            </section>
-          )}
-          <section className="town-selection">
-            <div className="section-heading">
-              <h2>Places worth saving</h2>
-              <span className="ember-count">✧ {state.embers} Embers</span>
-            </div>
-            <div className="town-grid">
-              {Object.entries(TOWNS).map(([id, def]) => (
-                <button
-                  key={id}
-                  className={`town-card ${town === id ? "chosen" : ""} ${!townUnlocked(state, id) ? "locked" : ""}`}
-                  disabled={!townUnlocked(state, id)}
-                  onClick={() => setTown(id)}
-                >
-                  <TownScene
-                    town={id}
-                    saved={Boolean(state.wins[id])}
-                    locked={!townUnlocked(state, id)}
-                  />
-                  <strong>{def.name}</strong>
-                  <span>{def.subtitle}</span>
-                  <small>
-                    {state.wins[id]
-                      ? "✓ Beacon restored"
-                      : townUnlocked(state, id)
-                        ? `${def.nights} nights`
-                        : `Save ${TOWNS[def.requires].name} to unlock`}
-                  </small>
-                  {state.mastery?.[id]?.length > 0 && (
-                    <span className="mastery-badges">
-                      {state.mastery[id]
-                        .map(
-                          (mark) =>
-                            ({
-                              saved: "Beacon lit",
-                              steadfast: "Hearth unbroken",
-                              restorer: "Every roof saved",
-                              "no-bursts": "Without flares",
-                            })[mark],
-                        )
-                        .join(" · ")}
-                    </span>
-                  )}
-                </button>
-              ))}
-            </div>
-            <div className="town-actions">
-              <button onClick={() => begin(town)}>
-                Visit {TOWNS[town].name} →
-              </button>
-              {state.wins[town] > 0 && (
-                <>
-                  <button onClick={() => begin(town, true)}>
-                    Endless watch
-                  </button>
-                  <button onClick={() => begin(town, false, "no-bursts")}>
-                    Challenge · No flares
-                  </button>
-                </>
-              )}
-            </div>
-          </section>
-          {(state.history.length > 0 || state.embers > 0 || state.legacy) && (
-            <section className="panel loadouts">
-              <div className="section-heading">
-                <h2>What you carry forward</h2>
-                <span>Choose freely between vigils</span>
-              </div>
-              <div className="kit-grid">
-                {Object.entries(KITS).map(([id, kit]) => (
-                  <button
-                    key={id}
-                    className={`kit ${state.kit === id ? "chosen" : ""}`}
-                    disabled={
-                      !state.unlocked.includes(id) && state.embers < kit.cost
-                    }
-                    onClick={() =>
-                      act({
-                        type: state.unlocked.includes(id) ? "kit" : "unlock",
-                        id,
-                      })
-                    }
-                  >
-                    <strong>
-                      {kit.name}
-                      {state.kit === id ? " ✓" : ""}
-                    </strong>
-                    <span>{kit.detail}</span>
-                    <small>
-                      {state.unlocked.includes(id)
-                        ? "Ready to carry"
-                        : `${kit.cost} Embers · unlock permanently`}
-                    </small>
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
-          {state.legacy && (
-            <p className="legacy-note">
-              Your earlier vigils are remembered: best {state.legacy.bestNights}{" "}
-              nights. Your Embers remain, and previous foundation, Warden and
-              choir upgrades unlock their matching starting kits.
-            </p>
-          )}
-          {state.history.length > 0 && (
-            <details className="history panel">
-              <summary>
-                The village chronicle · {state.history.length} recent vigils
-              </summary>
-              {[...state.history]
-                .reverse()
-                .slice(0, 8)
-                .map((h, i) => (
-                  <div key={i}>
-                    <span>
-                      {TOWNS[h.town].name} ·{" "}
-                      {h.outcome === "won"
-                        ? "saved"
-                        : `${h.nights} nights held`}
-                    </span>
-                    <strong>+{h.embers} Embers</strong>
-                  </div>
-                ))}
-            </details>
-          )}
-        </>
+        <Home
+          state={state}
+          act={act}
+          begin={begin}
+          motion={state.settings.motion && !reduce}
+        />
       ) : (
         <>
           <section className="run-heading">
@@ -564,7 +379,8 @@ export function Village() {
               <span className="eyebrow">
                 {TOWNS[r.town].name} · {KITS[r.kit].name}
                 {r.challenge === "no-bursts" ? " · No flares" : ""}
-                {r.rules >= 4 && ` · ${encounterFor(r.town, r.night).name}`}
+                {r.tier > 0 && ` · ${TIERS[r.tier].name}`}
+                {r.rules >= 4 && ` · ${currentEncounter(r).name}`}
               </span>
               <h1>
                 {over
@@ -605,7 +421,7 @@ export function Village() {
                 <small>HEARTH</small>
                 <strong
                   key={r.heart}
-                  className={`${r.heart < 35 ? "danger-text" : ""} ${r.phase === "night" && r.heart < 100 ? "struck" : ""}`}
+                  className={`${r.heart < 35 ? "danger-text" : ""} ${r.phase === "night" && r.stats.damage ? "struck" : ""}`}
                 >
                   ♥ {r.heart}
                 </strong>
@@ -617,10 +433,10 @@ export function Village() {
             role="meter"
             aria-label="Hearth health"
             aria-valuemin={0}
-            aria-valuemax={100}
+            aria-valuemax={maxHeart(r)}
             aria-valuenow={r.heart}
           >
-            <i style={{ width: `${r.heart}%` }} />
+            <i style={{ width: `${(100 * r.heart) / maxHeart(r)}%` }} />
           </div>
           <div className="play-layout">
             <div className="battlefield">
@@ -654,7 +470,7 @@ export function Village() {
                     </strong>
                     <span>
                       {r.phase === "night"
-                        ? encounterFor(r.town, r.night).name
+                        ? currentEncounter(r).name
                         : r.completed
                           ? hasFutureDawn(r)
                             ? r.endless
@@ -791,6 +607,7 @@ export function Village() {
                           r.seed,
                           r.endless,
                           r.challenge,
+                          r.tier,
                         ),
                       );
                       setSelected(null);
