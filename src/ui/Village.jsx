@@ -213,6 +213,8 @@ export function Village() {
       if (r.phase === "day" && e.key.toLowerCase() === "d") {
         act({ type: "start" });
         setCard(null);
+        setSelected(null);
+        setPreview(null);
       }
       if (r.phase === "day" && ["1", "2", "3", "4", "5"].includes(digit)) {
         const id = buildable(r)[Number(digit) - 1];
@@ -731,6 +733,8 @@ export function Village() {
                     onClick={() => {
                       act({ type: "start" });
                       setCard(null);
+                      setSelected(null);
+                      setPreview(null);
                       setMoving(null);
                     }}
                   >

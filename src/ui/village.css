@@ -2215,7 +2215,7 @@ kbd {
     grid-template-columns: 1fr;
   }
 }
-@media (max-width: 760px), (max-height: 780px) {
+@media (max-width: 760px), (max-height: 720px) {
   .warden-rank {
     display: none;
   }
@@ -2321,7 +2321,7 @@ kbd {
   }
 }
 /* Short desktops: one line per road, so all four stay in reach. */
-@media (min-width: 761px) and (max-height: 760px) {
+@media (min-width: 761px) and (max-height: 860px) {
   .night-controls .threat-card {
     display: grid;
     grid-template-columns: 1fr 1.5fr;
@@ -2351,5 +2351,18 @@ kbd {
     bottom: 14px;
     width: clamp(140px, 11vw, 210px);
     transform: none;
+  }
+}
+@media (max-width: 760px) {
+  .command-panel .guide {
+    padding: 8px 10px;
+  }
+  .command-panel .guide p {
+    margin: 2px 0;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .build-panel .section-heading {
+    display: none;
   }
 }

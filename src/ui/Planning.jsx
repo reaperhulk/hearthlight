@@ -60,51 +60,6 @@ export function Planning({
       {r.night === 1 && !r.scenario && r.rules >= 5 && !lesson && (
         <p className="town-intro">{TOWNS[r.town].intro}</p>
       )}
-      <section className="panel forecast">
-        <div className="section-heading">
-          <h2>Tonight’s approach</h2>
-          <span>Night {r.night}</span>
-        </div>
-        {mapLanes(r.town).map((lane) => {
-          const enemies = r.wave.filter((e) => e.lane === lane.id);
-          const types = [...new Set(enemies.map((e) => e.type))];
-          return (
-            <div key={lane.id} className="forecast-road">
-              <strong>{lane.name}</strong>
-              <span>
-                {!enemies.length && "Quiet tonight"}
-                {types.map((type) => (
-                  <span className="forecast-enemy" key={type}>
-                    <EnemyIcon type={type} />
-                    {enemies.filter((e) => e.type === type).length}{" "}
-                    {ENEMIES[type].name}
-                  </span>
-                ))}
-              </span>
-            </div>
-          );
-        })}
-        {r.rules >= 4 && (
-          <p className="encounter-advice">
-            {r.scenario?.lesson || currentEncounter(r).lesson}
-          </p>
-        )}
-        {r.rules >= 5 && TOWNS[r.town].twist && (
-          <p className="town-twist">{TOWNS[r.town].twist}</p>
-        )}
-        <details>
-          <summary>Know the enemy</summary>
-          {[...new Set(r.wave.map((e) => e.type))].map((type) => (
-            <p key={type} className="enemy-note">
-              <EnemyIcon type={type} />
-              <span>
-                <strong>{ENEMIES[type].name}:</strong>{" "}
-                {ENEMIES[type].description}
-              </span>
-            </p>
-          ))}
-        </details>
-      </section>
       {r.offers.length > 0 && (
         <section className="panel blessings">
           <h2>A gift of the dawn</h2>
@@ -188,6 +143,96 @@ export function Planning({
         <p className="kit-summary">
           {KITS[r.kit].name}: {KITS[r.kit].detail}
         </p>
+      )}
+      {b && (
+        <section className="panel inspector">
+          <div className="section-heading">
+            <h2>{BUILDINGS[b.type].name}</h2>
+            <button
+              onClick={() => setSelected(null)}
+              aria-label="Close building details"
+            >
+              ×
+            </button>
+          </div>
+          <p>{BUILDINGS[b.type].description}</p>
+          <div className="inspection-stats">
+            <span>
+              {Math.ceil(b.hp)} / {maxHp(b, r)} health
+            </span>
+            {b.type === "farm" && (
+              <span>+{farmIncome(b, r.kit)} Glow at dawn</span>
+            )}
+          </div>
+          {b.type === "farm" && (
+            <p className="economic-advice">
+              {dawns === null
+                ? "Pays while the watch continues."
+                : `${dawns} paying dawns remain: up to ${dawns * income} Glow if this farm survives.`}{" "}
+              {r.slots.find((s) => s.id === selected)?.progress < 0.3
+                ? "This is an exposed garden. Commit your Warden before the raid arrives."
+                : "A wall farther out on this road can stop approaching raiders."}
+            </p>
+          )}
+          {b.branch ? (
+            <p className="specialization">
+              ✧ {BUILDINGS[b.type].branches[b.branch].name}
+              <br />
+              {BUILDINGS[b.type].branches[b.branch].detail}
+            </p>
+          ) : (
+            <div className="upgrade-list">
+              {Object.entries(BUILDINGS[b.type].branches).map(
+                ([id, branch]) => (
+                  <button
+                    key={id}
+                    disabled={
+                      r.glow < branch.cost ||
+                      (b.type === "farm" && !hasFutureDawn(r))
+                    }
+                    onClick={() =>
+                      act({
+                        type: "upgrade",
+                        slot: selected,
+                        branch: id,
+                      })
+                    }
+                  >
+                    <strong>
+                      {branch.name} <em>✦ {branch.cost}</em>
+                    </strong>
+                    <span>{branch.detail}</span>
+                  </button>
+                ),
+              )}
+            </div>
+          )}
+          <div className="button-row">
+            <button
+              disabled={b.hp >= maxHp(b, r) || r.glow < repairCost(r)}
+              onClick={() => act({ type: "repair", slot: selected })}
+            >
+              Repair · {repairCost(r)} Glow
+            </button>
+            <button
+              disabled={r.glow < moveCost(r)}
+              onClick={() => {
+                setMoving(selected);
+                setCard(null);
+              }}
+            >
+              Move · {moveCost(r) || "free"}
+            </button>
+            <button
+              onClick={() => {
+                act({ type: "sell", slot: selected });
+                setSelected(null);
+              }}
+            >
+              Salvage · +{Math.floor(BUILDINGS[b.type].cost / 2)}
+            </button>
+          </div>
+        </section>
       )}
       <section className="panel build-panel">
         <div className="section-heading">
@@ -284,96 +329,51 @@ export function Planning({
                 : "Choose a building, then a plot. Select an existing building to improve it."}
         </p>
       </section>
-      {b && (
-        <section className="panel inspector">
-          <div className="section-heading">
-            <h2>{BUILDINGS[b.type].name}</h2>
-            <button
-              onClick={() => setSelected(null)}
-              aria-label="Close building details"
-            >
-              ×
-            </button>
-          </div>
-          <p>{BUILDINGS[b.type].description}</p>
-          <div className="inspection-stats">
-            <span>
-              {Math.ceil(b.hp)} / {maxHp(b, r)} health
-            </span>
-            {b.type === "farm" && (
-              <span>+{farmIncome(b, r.kit)} Glow at dawn</span>
-            )}
-          </div>
-          {b.type === "farm" && (
-            <p className="economic-advice">
-              {dawns === null
-                ? "Pays while the watch continues."
-                : `${dawns} paying dawns remain: up to ${dawns * income} Glow if this farm survives.`}{" "}
-              {r.slots.find((s) => s.id === selected)?.progress < 0.3
-                ? "This is an exposed garden. Commit your Warden before the raid arrives."
-                : "A wall farther out on this road can stop approaching raiders."}
-            </p>
-          )}
-          {b.branch ? (
-            <p className="specialization">
-              ✧ {BUILDINGS[b.type].branches[b.branch].name}
-              <br />
-              {BUILDINGS[b.type].branches[b.branch].detail}
-            </p>
-          ) : (
-            <div className="upgrade-list">
-              {Object.entries(BUILDINGS[b.type].branches).map(
-                ([id, branch]) => (
-                  <button
-                    key={id}
-                    disabled={
-                      r.glow < branch.cost ||
-                      (b.type === "farm" && !hasFutureDawn(r))
-                    }
-                    onClick={() =>
-                      act({
-                        type: "upgrade",
-                        slot: selected,
-                        branch: id,
-                      })
-                    }
-                  >
-                    <strong>
-                      {branch.name} <em>✦ {branch.cost}</em>
-                    </strong>
-                    <span>{branch.detail}</span>
-                  </button>
-                ),
-              )}
+      <section className="panel forecast">
+        <div className="section-heading">
+          <h2>Tonight’s approach</h2>
+          <span>Night {r.night}</span>
+        </div>
+        {mapLanes(r.town).map((lane) => {
+          const enemies = r.wave.filter((e) => e.lane === lane.id);
+          const types = [...new Set(enemies.map((e) => e.type))];
+          return (
+            <div key={lane.id} className="forecast-road">
+              <strong>{lane.name}</strong>
+              <span>
+                {!enemies.length && "Quiet tonight"}
+                {types.map((type) => (
+                  <span className="forecast-enemy" key={type}>
+                    <EnemyIcon type={type} />
+                    {enemies.filter((e) => e.type === type).length}{" "}
+                    {ENEMIES[type].name}
+                  </span>
+                ))}
+              </span>
             </div>
-          )}
-          <div className="button-row">
-            <button
-              disabled={b.hp >= maxHp(b, r) || r.glow < repairCost(r)}
-              onClick={() => act({ type: "repair", slot: selected })}
-            >
-              Repair · {repairCost(r)} Glow
-            </button>
-            <button
-              disabled={r.glow < moveCost(r)}
-              onClick={() => {
-                setMoving(selected);
-                setCard(null);
-              }}
-            >
-              Move · {moveCost(r) || "free"}
-            </button>
-            <button
-              onClick={() => {
-                act({ type: "sell", slot: selected });
-                setSelected(null);
-              }}
-            >
-              Salvage · +{Math.floor(BUILDINGS[b.type].cost / 2)}
-            </button>
-          </div>
-        </section>
-      )}
+          );
+        })}
+        {r.rules >= 4 && (
+          <p className="encounter-advice">
+            {r.scenario?.lesson || currentEncounter(r).lesson}
+          </p>
+        )}
+        {r.rules >= 5 && TOWNS[r.town].twist && (
+          <p className="town-twist">{TOWNS[r.town].twist}</p>
+        )}
+        <details>
+          <summary>Know the enemy</summary>
+          {[...new Set(r.wave.map((e) => e.type))].map((type) => (
+            <p key={type} className="enemy-note">
+              <EnemyIcon type={type} />
+              <span>
+                <strong>{ENEMIES[type].name}:</strong>{" "}
+                {ENEMIES[type].description}
+              </span>
+            </p>
+          ))}
+        </details>
+      </section>
     </>
   );
 }
