@@ -44,6 +44,7 @@ import {
   beginFrame,
   paintCreature,
   paintDog,
+  paintBees,
   paintWarden,
   spriteScale,
 } from "./art/creatures.js";
@@ -1042,6 +1043,22 @@ export function paintLiving(
         ctx.fillRect(x - 10, y - 33, (20 * Math.max(0, one.hp)) / full, 2);
       }
     }
+  }
+  for (const slot of r.slots) {
+    if (slot.building?.type !== "skep") continue;
+    const now = (night && slot.building.swarm) || slot;
+    const was =
+      (night &&
+        previous?.slots.find((s) => s.id === slot.id)?.building?.swarm) ||
+      now;
+    const out = Boolean(now.foe);
+    paintBees(
+      ctx,
+      (was.x + (now.x - was.x) * mix) * SIZE,
+      (was.y + (now.y - was.y) * mix) * SIZE - (out ? 14 : 12),
+      clock,
+      out ? 15 : 5,
+    );
   }
   // The warning goes over whoever is standing in front of it.
   for (const { enemy, x, y } of placed)

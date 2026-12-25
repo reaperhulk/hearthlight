@@ -124,6 +124,14 @@ function validWatch(building) {
     )
   );
 }
+function validSwarm(building) {
+  const { swarm } = building;
+  return (
+    building.type === "skep" &&
+    ["x", "y", "cooldown"].every((key) => Number.isFinite(swarm?.[key])) &&
+    (swarm.foe === null || typeof swarm.foe === "string")
+  );
+}
 function forkRound(r) {
   return {
     ...r,
@@ -135,6 +143,7 @@ function forkRound(r) {
             ...(s.building.watch && {
               watch: s.building.watch.map((one) => ({ ...one })),
             }),
+            ...(s.building.swarm && { swarm: { ...s.building.swarm } }),
           }
         : null,
     })),
@@ -547,6 +556,7 @@ function validRound(r) {
               RENOWN.names[s.building.type]?.includes(s.building.name)) &&
             (!s.building.aim || known(AIMS, s.building.aim)) &&
             (s.building.watch === undefined || validWatch(s.building)) &&
+            (s.building.swarm === undefined || validSwarm(s.building)) &&
             (!s.building.branch ||
               known(BUILDINGS[s.building.type].branches, s.building.branch)))),
     )
@@ -766,7 +776,7 @@ export function startGame(
   endless = false,
   challenge = "standard",
   tier = 0,
-  skies = 12,
+  skies = 13,
 ) {
   if (
     state.round ||
@@ -973,7 +983,7 @@ export function dawnIncome(r) {
 export function buildingRange(b, r, site = null) {
   const sky = r ? weather(r) : {};
   if (b.type === "bell") return BUILDINGS.bell.range * (sky.peal || 1);
-  if (b.type === "lodge") return BUILDINGS.lodge.range;
+  if (["lodge", "skep"].includes(b.type)) return BUILDINGS[b.type].range;
   if (b.type === "lantern")
     return (
       (b.branch === "reach" ? 0.33 : BUILDINGS.lantern.range) *
@@ -1485,6 +1495,8 @@ function applyCommand(state, action) {
       r.nightStart = { ...r.stats };
       r.slots.forEach((s) => {
         if (s.building) s.building.cooldown = 0;
+        if (s.building?.type === "skep")
+          s.building.swarm = { x: s.x, y: s.y, cooldown: 0, foe: null };
         if (s.building?.type === "lodge")
           s.building.watch = [0, 1].map((i) => ({
             ...watchPost(r, s, i),
@@ -2240,6 +2252,7 @@ function simulate(r) {
     r.tonight.twins = twins;
   }
   const held = keepWatch(r, positions, hurt);
+  const sticky = swarm(r, positions, hurt);
   const born = [];
   for (const enemy of r.enemies) {
     if (enemy.hp <= 0) continue;
@@ -2406,6 +2419,7 @@ function simulate(r) {
               distance(w, positions.get(enemy.id)) < wardenReach(r)
                 ? 0.75
                 : 1) *
+              (sticky.has(enemy.id) ? 0.65 : 1) *
               (near("herald", enemy) ? 1.45 : 1) *
               (under ? 1.4 : 1) *
               (enemy.type === "slag" && enemy.enraged ? 1.35 : 1) *
@@ -2708,6 +2722,48 @@ function keepWatch(r, positions, hurt) {
   }
   return held;
 }
+// Bees chase one enemy each, past the reach of their skep, until it falls or
+// goes under water. Returns whoever is walking with honey on its feet.
+function swarm(r, positions, hurt) {
+  const sticky = new Set(),
+    taken = new Set();
+  for (const slot of r.slots) {
+    const b = slot.building,
+      bees = b?.swarm;
+    if (!bees) continue;
+    const open = (e) =>
+      e && e.hp > 0 && !(e.dive > 0) && !taken.has(e.id) && positions.has(e.id);
+    let foe = r.enemies.find((e) => e.id === bees.foe);
+    if (!open(foe))
+      foe = r.enemies
+        .filter(
+          (e) =>
+            open(e) &&
+            distance(slot, positions.get(e.id)) <= buildingRange(b, r),
+        )
+        .sort((x, y) => y.hp - x.hp)[0];
+    bees.foe = foe?.id ?? null;
+    if (foe) taken.add(foe.id);
+    const goal = foe ? positions.get(foe.id) : slot;
+    const gap = distance(bees, goal);
+    const f = gap > 0 ? Math.min(1, (0.2 * STEP) / gap) : 0;
+    bees.x += (goal.x - bees.x) * f;
+    bees.y += (goal.y - bees.y) * f;
+    bees.cooldown = Math.max(0, bees.cooldown - STEP);
+    if (!foe || distance(bees, goal) > 0.02) continue;
+    if (b.branch === "honey") sticky.add(foe.id);
+    if (bees.cooldown > 1e-8) continue;
+    hurt(
+      foe,
+      (b.branch === "queen" ? 4 : 2) + CRAFT.skep.sting * (b.craft || 0),
+      "bees",
+      { x: bees.x, y: bees.y },
+      slot,
+    );
+    bees.cooldown = 1;
+  }
+  return sticky;
+}
 function toll(r, slot, positions, hurt) {
   const b = slot.building;
   if (b?.type !== "bell") return;
@@ -2809,7 +2865,7 @@ export function replayRound(record) {
           record.endless,
           record.challenge || "standard",
           record.tier || 0,
-          [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].includes(record.skies)
+          [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].includes(record.skies)
             ? record.skies
             : Boolean(record.skies),
         );

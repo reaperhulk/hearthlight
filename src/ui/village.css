@@ -3868,3 +3868,6 @@ kbd {
   color: #b9ccb4;
   font-size: 12px;
 }
+.build-card:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}

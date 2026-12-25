@@ -815,6 +815,12 @@ export function soundEvent(event) {
       percussion(0.09, 3800, 0.15);
       break;
     case "hit":
+      if (event.source === "bees") {
+        // A short, low hum that rises as it lands.
+        note(47 + detune, 0.2, 0.02, "effects", "cello");
+        note(59.3 + detune, 0.13, 0.012, "effects", "cello");
+        break;
+      }
       percussion(0.07, event.source === "tower" ? 2800 : 1000, 0.3);
       note(
         (event.source === "tower" ? 83 : 67) + detune,

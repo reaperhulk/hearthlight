@@ -982,6 +982,140 @@ function lodge(ctx, branch) {
   }
 }
 
+// Coiled straw on a plank stand, with lavender at its feet. The old queen's is
+// taller and wears a cap; heavy combs run over, and somebody left a jar.
+function skep(ctx, branch) {
+  const queen = branch === "queen",
+    honey = branch === "honey";
+  for (const x of [-15, 15])
+    line(
+      ctx,
+      [
+        [x, 10],
+        [x * 1.15, 22],
+      ],
+      INK,
+      5,
+    );
+  for (const x of [-15, 15])
+    line(
+      ctx,
+      [
+        [x, 10],
+        [x * 1.15, 21],
+      ],
+      "#7c5a3c",
+      3,
+    );
+  blob(
+    ctx,
+    [
+      [-24, 12],
+      [-24, 6],
+      [24, 6],
+      [24, 12],
+    ],
+    "#a97c50",
+    INK,
+    1.8,
+  );
+  // Rings from the ground up, each a little narrower than the last.
+  const rings = queen ? 6 : 5;
+  for (let i = 0; i < rings; i++) {
+    const w = 20 * Math.sqrt(1 - (i / (rings + 0.35)) ** 2);
+    const y = 2 - i * 7.4;
+    ellipse(ctx, 0, y, w + 1.6, 6.2, INK);
+    ellipse(ctx, 0, y, w, 4.8, i % 2 ? "#d9a850" : "#e6bb66");
+    ellipse(ctx, -w * 0.3, y - 1.4, w * 0.5, 1.7, "#f7dc9680");
+  }
+  const top = 2 - (rings - 1) * 7.4;
+  if (queen) {
+    path(
+      ctx,
+      [
+        [-8, top - 3],
+        [-9, top - 13],
+        [-4, top - 8],
+        [0, top - 15],
+        [4, top - 8],
+        [9, top - 13],
+        [8, top - 3],
+      ],
+      "#ffd86f",
+      INK,
+      1.6,
+    );
+    circle(ctx, 0, top - 6, 1.8, "#c8574a");
+  } else circle(ctx, 0, top - 5, 3, "#c18f3e");
+  ellipse(ctx, 0, 1, 6.4, 5.6, INK);
+  ellipse(ctx, 0, 1.6, 4.6, 4, "#3a2413");
+  if (honey) {
+    for (const [x, y, l] of [
+      [-14, -7, 11],
+      [-8, -15, 9],
+      [11, -10, 15],
+    ]) {
+      line(
+        ctx,
+        [
+          [x, y],
+          [x, y + l],
+        ],
+        "#f59f2b",
+        4.4,
+      );
+      circle(ctx, x, y + l, 3, "#f59f2b");
+      circle(ctx, x - 0.8, y + l - 0.6, 0.9, "#fff0c0");
+    }
+    blob(
+      ctx,
+      [
+        [17, 20],
+        [17, 9],
+        [29, 9],
+        [29, 20],
+      ],
+      "#f2a83b",
+      INK,
+      1.6,
+    );
+    blob(
+      ctx,
+      [
+        [16, 9],
+        [16, 5.5],
+        [30, 5.5],
+        [30, 9],
+      ],
+      "#b9584a",
+      INK,
+      1.4,
+    );
+  }
+  for (const [x, h] of [
+    [-29, 13],
+    [-25, 17],
+    [-21, 11],
+    ...(honey
+      ? []
+      : [
+          [25, 14],
+          [29, 10],
+        ]),
+  ]) {
+    line(
+      ctx,
+      [
+        [x, 23],
+        [x + 1, 23 - h],
+      ],
+      "#5d8a56",
+      1.6,
+    );
+    ellipse(ctx, x + 1, 21 - h, 2.1, 4.4, "#a98bd6");
+  }
+}
+
 // Finished buildings are stamped from cached sprites when the town repaints.
 const stamps = new Map();
 function stampBuilding(ctx, type, x, y, branch) {
@@ -1001,7 +1135,7 @@ export function drawBuilding(ctx, type, x, y, scale = 1, branch = null) {
   ctx.translate(x, y);
   ctx.scale(scale, scale);
   ellipse(ctx, 4, 18, type === "lantern" ? 15 : 30, 8, "#0f1f1a66");
-  ({ farm, wall, tower, lantern, bell, lodge })[type](ctx, branch);
+  ({ farm, wall, tower, lantern, bell, lodge, skep })[type](ctx, branch);
   ctx.restore();
 }
 

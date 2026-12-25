@@ -237,7 +237,7 @@ export function Village() {
         });
         return;
       }
-      const digit = /^Digit[1-6]$/.test(e.code) ? e.code.at(-1) : e.key;
+      const digit = /^Digit[1-7]$/.test(e.code) ? e.code.at(-1) : e.key;
       if (!r || settings || elsewhere || workshop) return;
       if (e.key === "Escape") {
         setCard(null);
@@ -305,7 +305,7 @@ export function Village() {
         setSelected(null);
         setPreview(null);
       }
-      if (r.phase === "day" && ["1", "2", "3", "4", "5", "6"].includes(digit)) {
+      if (r.phase === "day" && /^[1-7]$/.test(digit)) {
         const id = buildable(r)[Number(digit) - 1];
         if (!id) return;
         if (

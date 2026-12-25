@@ -1100,3 +1100,20 @@ function drawDog(ctx, act, n) {
   circle(ctx, 19, -5.6, 1.9, INK);
   ctx.restore();
 }
+
+// A small cloud of bees. Each keeps its own loop, so the cloud never pulses.
+export function paintBees(ctx, x, y, clock, count) {
+  for (let i = 0; i < count; i++) {
+    const a = clock * (2.6 + (i % 5) * 0.55) * (i % 2 ? 1 : -1) + i * 2.4,
+      far = 7 + ((i * 5) % 11);
+    const bx = x + Math.cos(a) * far,
+      by = y + Math.sin(a * 1.31 + i) * far * 0.72;
+    ctx.fillStyle = "#e9f6ffb0";
+    ctx.fillRect(bx - 2.4, by - 2.9, 4.8, 1.8);
+    ctx.fillStyle = "#1b1712";
+    ctx.fillRect(bx - 2.3, by - 1.5, 4.6, 3.2);
+    ctx.fillStyle = "#ffc93f";
+    ctx.fillRect(bx - 1.5, by - 1, 1.3, 2.2);
+    ctx.fillRect(bx + 0.6, by - 1, 1.2, 2.2);
+  }
+}

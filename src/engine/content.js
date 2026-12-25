@@ -141,6 +141,30 @@ BUILDINGS.lodge = {
   },
 };
 
+BUILDINGS.skep = {
+  name: "Bee skep",
+  cost: 18,
+  hp: 20,
+  range: 0.22,
+  color: "#e0b04e",
+  icon: "✺",
+  since: 13,
+  description:
+    "Its bees pick the toughest enemy near the skep and stay with it wherever it goes, stinging for 2 a second.",
+  branches: {
+    queen: {
+      name: "Old queen",
+      cost: 24,
+      detail: "Bees sting for 4 a second.",
+    },
+    honey: {
+      name: "Heavy combs",
+      cost: 18,
+      detail: "Honey on its feet: whoever they follow walks 35% slower.",
+    },
+  },
+};
+
 export const ENEMIES = {
   king: {
     name: "Antlered king",
@@ -1235,6 +1259,7 @@ export const CRAFT = {
   },
   bell: { haste: 0.7, detail: "Tolls 0.7 seconds sooner." },
   lodge: { hp: 6, detail: "Watchfolk have 6 more health." },
+  skep: { sting: 0.8, detail: "Bees sting for 0.8 more." },
 };
 // What the village calls a building that has proved itself.
 export const RENOWN = {
@@ -1263,6 +1288,7 @@ export const RENOWN = {
     ],
     bell: ["Loud Meg", "Hollow Tom", "The Scold", "Sweet Agnes"],
     lodge: ["The Late Shift", "Warm Boots", "The Open Door", "Two Cloaks"],
+    skep: ["Aunt Honey", "The Humming House", "Old Drowsy", "Mind Your Head"],
   },
 };
 // Whom a watchtower shoots when several enemies are in range.
@@ -1273,7 +1299,11 @@ export const AIMS = {
 };
 // The first town teaches four buildings; vigils from older rules had only those.
 // Towns that come before a building is known.
-const LATER = { bell: ["first"], lodge: ["first", "meadow"] };
+const LATER = {
+  bell: ["first"],
+  lodge: ["first", "meadow"],
+  skep: ["first", "meadow", "marsh"],
+};
 // The building a town is the first to know, if there is one.
 export function newcomer(town) {
   return Object.keys(LATER).find(
@@ -1284,6 +1314,7 @@ export function buildable(r) {
   return Object.keys(BUILDINGS).filter(
     (id) =>
       id !== OATHS[r.challenge]?.bans &&
+      !(BUILDINGS[id].since > Number(r.skies || 0)) &&
       (r.rules >= 5 ? !(LATER[id] || []).includes(r.town) : !(id in LATER)),
   );
 }
