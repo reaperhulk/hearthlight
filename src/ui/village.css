@@ -2696,3 +2696,13 @@ kbd {
     padding: 4px 0;
   }
 }
+.mend {
+  color: #bfe6c9;
+  border-color: #6d9a7a;
+  background: #2c4a3a;
+  white-space: nowrap;
+}
+.mend.wanted:not(:disabled) {
+  border-color: #d8ffe2;
+  box-shadow: 0 0 0 2px #bfe6c966;
+}

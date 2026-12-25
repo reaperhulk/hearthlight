@@ -314,6 +314,22 @@ describe("strays on harder tiers", () => {
   });
 });
 
+describe("mending by night", () => {
+  it("costs more each time and never overfills", () => {
+    let s = encounter("shade", [["0-0", "wall"]]);
+    s.round.glow = 20;
+    expect(command(s, { type: "mend", lane: 0 })).toBe(s);
+    const wall = () => s.round.slots.find((x) => x.id === "0-0").building;
+    wall().hp = 40;
+    s = command(s, { type: "mend", lane: 0 });
+    expect([wall().hp, s.round.glow]).toEqual([60, 14]);
+    s = command(s, { type: "mend", lane: 0 });
+    expect([wall().hp, s.round.glow]).toEqual([65, 4]);
+    wall().hp = 1;
+    expect(command(s, { type: "mend", lane: 0 })).toBe(s);
+  });
+});
+
 describe("finer work", () => {
   const rich = () => {
     const s = startGame(veteran(), "meadow", 9, true);

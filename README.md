@@ -47,7 +47,7 @@ separate music, effects, and ambience controls.
 
 Keyboard: **1–5** select a building, **Tab / Enter** choose a plot,
 **D** starts night. During combat, **1–4** guard roads and **Shift+1–4** flare
-those roads. **Space** pauses outside focused controls; focused buttons retain
+those roads. **Q W E R** mend them and **N** calls the next group early. **Space** pauses outside focused controls; focused buttons retain
 their normal keyboard behavior. **Escape** clears selection or
 closes Settings. Night also supports half speed. Settings include reduced
 motion, higher contrast, independent visual-effects intensity, save transfer, and optional local playtest recording.

@@ -209,6 +209,16 @@ export function Village() {
           );
         }
       }
+      const mend = ["q", "w", "e", "r"].indexOf(e.key.toLowerCase());
+      if (
+        r.phase === "night" &&
+        r.rules >= 5 &&
+        mend >= 0 &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey
+      )
+        act({ type: "mend", lane: mend });
       if (r.phase === "night" && e.key.toLowerCase() === "n")
         act({ type: "beckon" });
       if (r.phase === "day" && e.key.toLowerCase() === "d") {

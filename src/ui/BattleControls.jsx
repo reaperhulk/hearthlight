@@ -1,4 +1,11 @@
-import { currentEncounter, maxHp, wardenDamage } from "../engine/campaign.js";
+import {
+  MEND,
+  currentEncounter,
+  maxHp,
+  mendable,
+  mendCost,
+  wardenDamage,
+} from "../engine/campaign.js";
 import { RANKS, mapLanes, wardenRank } from "../engine/content.js";
 export function BattleControls({ r, act, onRoad }) {
   const cue = r.events
@@ -116,7 +123,7 @@ export function BattleControls({ r, act, onRoad }) {
                 aria-label={`Send Warden to ${lane.name}`}
                 aria-pressed={r.warden.deployed && r.warden.lane === lane.id}
               >
-                {r.rules >= 4 ? `Guard road ${lane.id + 1}` : "Send Warden →"}
+                {r.rules >= 4 ? `Guard ${lane.id + 1}` : "Send Warden →"}
               </button>
               <button
                 className="burst"
@@ -126,6 +133,19 @@ export function BattleControls({ r, act, onRoad }) {
               >
                 ✧ Flare <kbd>⇧{lane.id + 1}</kbd>
               </button>
+              {r.rules >= 5 && r.town !== "first" && (
+                <button
+                  className={`mend ${weakening ? "wanted" : ""}`}
+                  disabled={
+                    r.glow < mendCost(r) || !mendable(r, lane.id).length
+                  }
+                  onClick={() => act({ type: "mend", lane: lane.id })}
+                  aria-label={`Mend every building on ${lane.name} by ${MEND} health for ${mendCost(r)} Glow`}
+                  title={`Mend every building on this road by ${MEND} health. Costs more each time tonight.`}
+                >
+                  ✚ {mendCost(r)}
+                </button>
+              )}
             </div>
           </div>
         );

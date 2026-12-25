@@ -1191,6 +1191,18 @@ function applyCommand(state, action) {
       event(r, "rally", { ...pos, lane: lane.id, mode });
       return record();
     }
+    if (action.type === "mend" && lane) {
+      const cost = mendCost(r),
+        hurt = mendable(r, lane.id);
+      if (!hurt.length || r.glow < cost) return state;
+      r.glow -= cost;
+      r.tonight.mends = (r.tonight.mends || 0) + 1;
+      for (const s of hurt) {
+        s.building.hp = Math.min(maxHp(s.building, r), s.building.hp + MEND);
+        event(r, "repair", { x: s.x, y: s.y });
+      }
+      return record();
+    }
     if (action.type === "beckon") {
       const skip = beckonSkip(r);
       if (!skip) return state;
@@ -1238,6 +1250,18 @@ function applyCommand(state, action) {
   return state;
 }
 
+// Glow kept back at dusk can mend a road in the middle of the night. Each time
+// costs more, so it buys a moment rather than replacing the wall.
+export const MEND = 20;
+export function mendCost(r) {
+  return 6 + 4 * (r.tonight?.mends || 0);
+}
+export function mendable(r, lane) {
+  return r.slots.filter(
+    (s) =>
+      s.lane === lane && s.building && s.building.hp < maxHp(s.building, r),
+  );
+}
 // Calling the next group forward pays for the risk: 1 Glow per 4 seconds, at
 // dawn. The gap must be worth closing, and the group still takes a moment.
 export function beckonSkip(r) {
