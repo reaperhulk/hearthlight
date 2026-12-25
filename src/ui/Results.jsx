@@ -31,6 +31,14 @@ import { DEEDS, newDeeds } from "../engine/deeds.js";
 
 const count = (n, thing) => `${n} ${thing}${n === 1 ? "" : "s"}`;
 
+/** What the walk between towns does for the Hearth. */
+function onTheWay(r) {
+  const heals = Math.min(restOf(r.road), 100 - Math.ceil(r.heart));
+  if (heals > 0) return `, and recovers ${heals} on the way`;
+  return Math.ceil(r.heart) >= 100
+    ? ", as bright as ever"
+    : ", with no time to rest";
+}
 export function Results({
   r,
   state,
@@ -106,7 +114,7 @@ export function Results({
             ? walked
               ? "Five towns, and a light behind you in every one. Somebody has already set a place for you at home."
               : r.road
-                ? `They would like you to stay. The Hearth goes with you${restOf(r.road) ? `, and recovers ${restOf(r.road)} on the way` : ", with no time to rest"}.`
+                ? `They would like you to stay. The Hearth goes with you${onTheWay(r)}.`
                 : TOWNS[r.town].epilogue
             : r.lastLoss || "You banked the fire before the next assault."}
         </p>

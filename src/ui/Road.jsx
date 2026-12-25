@@ -201,12 +201,14 @@ export function Road({ state, act, onSetOut, onWalk }) {
             <strong>{TOWNS[way.town].name}</strong>
             <span>{TOWNS[way.town].twist}</span>
             <span className="road-crowns">
-              {crownsOf(way.town).map((id) => (
+              {crownsOf(way.town).map((id, i) => (
                 <span key={id}>
                   <EnemyIcon type={id} dark={!state.book[id]} />
                   {state.book[id]
                     ? `The ${ENEMIES[id].name}`
-                    : "Something crowned"}
+                    : i
+                      ? "And another"
+                      : "Something crowned"}
                 </span>
               ))}
             </span>
