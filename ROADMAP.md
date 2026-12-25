@@ -62,6 +62,8 @@
       nights each. The Hearth, blessings and the Warden’s rank are carried;
       buildings are not. `src/engine/road.js` holds its pace. A plain script
       finishes about half of its roads, which says nothing about a person’s odds.
+- [x] The village dresses up for midwinter, midsummer and All Hallows. The
+  calendar only reaches paint (`src/ui/art/festival.js`).
 - [x] Three later seasons for the long road, each opened by finishing the one
       before. The veteran script holds 4.6, 3.9, 3.1 and 2.1 towns of five on
       average, summer to midwinter (10 to 16 matched seeds each).

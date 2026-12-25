@@ -7,6 +7,7 @@ import {
   paintGround,
   paintLight,
 } from "./village-draw.js";
+import { festival } from "./art/festival.js";
 import { HERO, paintHero, paintHeroFire } from "./art/hero.js";
 
 export function HeroScene({ saved, motion, burning }) {
@@ -47,6 +48,9 @@ export function HeroScene({ saved, motion, burning }) {
       <div className="hero-canvas">
         <canvas ref={back} />
         <canvas ref={fire} className="hero-fire" />
+        {festival() === "midwinter" && (
+          <div className={`hero-snow ${motion ? "" : "still"}`} />
+        )}
       </div>
     </div>
   );

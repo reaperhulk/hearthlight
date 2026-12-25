@@ -9,9 +9,18 @@ import {
   radial,
 } from "./shapes.js";
 import { flame } from "./fire.js";
+import { dressHero, festival } from "./festival.js";
 
 // The title horizon: one painted night, one small animated fire.
 export const HERO = { width: 1600, height: 560, fire: { x: 800, y: 452 } };
+const HOUSES = [
+  [496, 450, 62, 34, 0],
+  [585, 444, 74, 42, 1],
+  [672, 440, 60, 34, 1],
+  [935, 440, 68, 38, 1],
+  [1022, 445, 76, 44, 1],
+  [1112, 452, 60, 32, 0],
+];
 function ridge(ctx, base, height, step, seed, color) {
   const points = [[-20, HERO.height + 10]];
   for (let x = -20; x <= HERO.width + step; x += step) {
@@ -67,6 +76,19 @@ function house(ctx, x, y, w, h, lit) {
     ],
     roof,
   );
+  if (festival() === "midwinter")
+    path(
+      ctx,
+      [
+        [x - w * 0.6, y - h * 1.08],
+        [x - w * 0.18, y - h * 2.02],
+        [x + w * 0.24, y - h * 2.02],
+        [x + w * 0.6, y - h * 1.08],
+        [x + w * 0.2, y - h * 1.6],
+        [x - w * 0.16, y - h * 1.62],
+      ],
+      "#c9d8da",
+    );
   ctx.fillStyle = roof;
   ctx.fillRect(x + w * 0.05, y - h * 2.35, w * 0.13, h * 0.6);
   // The side nearest the fire catches its light.
@@ -197,15 +219,12 @@ export function paintHero(ctx, saved = 0, spread = 1) {
   ctx.lineTo(width + 10, height);
   ctx.lineTo(-10, height);
   ctx.fill();
-  for (const [x, y, w, h, lit] of [
-    [496, 450, 62, 34, 0],
-    [585, 444, 74, 42, 1],
-    [672, 440, 60, 34, 1],
-    [935, 440, 68, 38, 1],
-    [1022, 445, 76, 44, 1],
-    [1112, 452, 60, 32, 0],
-  ])
-    house(ctx, x, y, w, h, lit);
+  if (festival() === "midwinter") {
+    ctx.fillStyle = "#cfe0e63d";
+    ctx.fill();
+  }
+  for (const [x, y, w, h, lit] of HOUSES) house(ctx, x, y, w, h, lit);
+  dressHero(ctx, HOUSES);
   for (let i = 0; i < 34; i++) {
     const edge = i % 2 ? hash(i + 60) * 470 : width - hash(i + 60) * 470;
     pine(ctx, edge, 492 + hash(i + 61) * 56, 36 + hash(i + 62) * 40, "#0b1717");

@@ -16,6 +16,7 @@ import { DEEDS } from "../engine/deeds.js";
 import { EnemyIcon } from "./EnemyIcon.jsx";
 import { HeroScene, TownScene } from "./Scenes.jsx";
 import { flameColor } from "./art/fire.js";
+import { FESTIVALS, festival } from "./art/festival.js";
 import { LEGS, roadOpen } from "../engine/road.js";
 import { Road } from "./Road.jsx";
 import { dailyVigil, weekOfVigils } from "./daily.js";
@@ -65,7 +66,9 @@ export function Home({
     <>
       <section className="welcome">
         <HeroScene saved={saved.length} motion={motion} burning={state.fire} />
-        <div className="eyebrow">BUILD BY DAY · DEFEND BY NIGHT</div>
+        <div className="eyebrow">
+          {FESTIVALS[festival()]?.says || "BUILD BY DAY · DEFEND BY NIGHT"}
+        </div>
         <h1>
           Give the dark
           <br />

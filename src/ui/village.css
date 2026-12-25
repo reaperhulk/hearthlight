@@ -1841,6 +1841,43 @@ kbd {
   width: 15%;
   height: auto;
 }
+/* Two sheets of flakes that never line up; the compositor does the falling. */
+.hero-snow,
+.hero-snow::after {
+  position: absolute;
+  inset: -290px -230px 0 0;
+  background-image:
+    radial-gradient(circle at 21px 37px, #f4f9fbb3 1.3px, transparent 2px),
+    radial-gradient(circle at 148px 92px, #f4f9fb80 1px, transparent 1.7px),
+    radial-gradient(circle at 83px 187px, #f4f9fb99 1.7px, transparent 2.4px),
+    radial-gradient(circle at 201px 251px, #f4f9fb66 1.1px, transparent 1.8px);
+  background-size: 230px 290px;
+  animation: snowfall 19s linear infinite;
+}
+.hero-snow {
+  opacity: 0.75;
+}
+.hero-snow::after {
+  content: "";
+  background-size: 173px 290px;
+  background-position: 57px 119px;
+  animation-duration: 31s;
+}
+.hero-snow.still,
+.hero-snow.still::after {
+  animation: none;
+}
+@keyframes snowfall {
+  to {
+    transform: translate(-230px, 290px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-snow,
+  .hero-snow::after {
+    animation: none;
+  }
+}
 .hearthlight:not(.in-game) .masthead {
   margin-bottom: 0;
   border-bottom-color: #ffffff14;

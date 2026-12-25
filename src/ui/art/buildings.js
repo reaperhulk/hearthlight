@@ -11,6 +11,7 @@ import {
   path,
   pt,
 } from "./shapes.js";
+import { dressSquare, festival } from "./festival.js";
 
 const INK = "#3a3026";
 const HOMES = [
@@ -95,6 +96,23 @@ function cottage(ctx, x, y, roof, scale = 0.62) {
       ],
       "#fff2c81f",
       1.5,
+    );
+  if (festival() === "midwinter")
+    path(
+      ctx,
+      [
+        [-26, -4],
+        [-8, -27],
+        [9, -27],
+        [27, -9],
+        [21, -11],
+        [8, -20],
+        [2, -14],
+        [-6, -17],
+        [-13, -9],
+        [-19, -10],
+      ],
+      "#eef3f1",
     );
   ctx.fillStyle = "#7d7162";
   ctx.fillRect(-4, -36, 7, 12);
@@ -1050,7 +1068,8 @@ export function paintBuildings(ctx, r, contrast = false) {
       3,
     );
   });
-  if (r.completed >= 3) {
+  dressSquare(ctx, HOMES.slice(0, 2 + r.completed));
+  if (r.completed >= 3 && !festival()) {
     ctx.strokeStyle = "#f0d295";
     ctx.lineWidth = 1.5;
     ctx.beginPath();
