@@ -19,6 +19,7 @@ let nextBeat = 0,
   foe = "king",
   harmony = [48, false],
   active = false,
+  dozing = false,
   voices = 0;
 let levels = { music: 0.35, effects: 0.65, ambience: 0.35 };
 const harmonics = {
@@ -495,7 +496,9 @@ export function unlockScore() {
     timer = setInterval(schedule, 100);
   }
   active = true;
-  if (ctx.state === "suspended")
+  dozing = false;
+  // Not only "suspended": a phone call leaves an iPhone "interrupted".
+  if (ctx.state !== "running")
     ctx
       .resume()
       .then(() => {
@@ -555,9 +558,15 @@ export function setMood(value, place = "first", weather = null, boss = null) {
   town = place;
   if (!ctx) harmony = themeFor(place).chords[0];
 }
-export function suspendScore() {
+/** With `doze`, the next look at the page brings the music back. */
+export function suspendScore(doze = false) {
+  dozing = doze && (active || dozing);
   active = false;
   if (ctx?.state === "running") ctx.suspend().catch(() => {});
+}
+/** Start on the first touch, and again after the page or the phone fell quiet. */
+export function wakeScore() {
+  if (!ctx || dozing || (active && ctx.state !== "running")) unlockScore();
 }
 export function disposeScore() {
   clearInterval(timer);

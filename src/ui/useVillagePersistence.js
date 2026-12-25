@@ -73,7 +73,7 @@ export function useVillagePersistence() {
             ? command(s, { type: "pause" })
             : s,
         );
-        suspendScore();
+        suspendScore(true);
         save();
       }
     };

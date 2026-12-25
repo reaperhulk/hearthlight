@@ -73,6 +73,7 @@ import {
   soundEvent,
   unlockScore,
   suspendScore,
+  wakeScore,
 } from "./score.js";
 
 // The design tools are rarely opened, so they load only when they are.
@@ -148,13 +149,17 @@ export function Village() {
   // The title has music too. Browsers allow it from the first touch or key.
   useEffect(() => {
     const wake = () => {
-      if (document.visibilityState === "visible") unlockScore();
+      if (document.visibilityState === "visible") wakeScore();
+    };
+    const back = () => {
+      if (navigator.userActivation?.hasBeenActive) wake();
     };
     const kinds = ["pointerup", "keydown"];
-    for (const kind of kinds)
-      window.addEventListener(kind, wake, { once: true });
+    for (const kind of kinds) window.addEventListener(kind, wake);
+    document.addEventListener("visibilitychange", back);
     return () => {
       for (const kind of kinds) window.removeEventListener(kind, wake);
+      document.removeEventListener("visibilitychange", back);
     };
   }, []);
   const act = useCallback(

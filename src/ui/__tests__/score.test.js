@@ -118,6 +118,21 @@ it("signals danger from a breached approach before Hearth damage", () => {
   expect(s.round.heart).toBe(100);
   expect(score.scoreMood(s.round)).toBe("danger");
 });
+it("comes back after the page was hidden or a call took the sound", () => {
+  score.unlockScore();
+  score.suspendScore(true);
+  expect(audio.state).toBe("suspended");
+  score.wakeScore();
+  expect(audio.state).toBe("running");
+  audio.state = "interrupted";
+  score.wakeScore();
+  expect(audio.state).toBe("running");
+  // Silenced on purpose, and then hidden: a stray touch must not wake it.
+  score.suspendScore();
+  score.suspendScore(true);
+  score.wakeScore();
+  expect(audio.state).toBe("suspended");
+});
 it("bounds overlapping voices and coalesces repeated breach warnings", () => {
   score.unlockScore();
   const before = audio.starts;
