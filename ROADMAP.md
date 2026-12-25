@@ -44,6 +44,11 @@
 - [x] Dare a friend: a link that hands on a finished vigil, roads, kit, keepsakes
       and result. It says nothing about the player, and waits at the title until
       the town it needs is open.
+- [x] Slow connections see an ember while the game arrives, and a way to try
+      again if it never does.
+- [x] Checked, no change needed: five fully refined villages (towers, bells,
+      lodges, skeps, thorns) hold 17 to 34 nights of an endless watch, so none
+      stands out. Every number in the game’s text matches its rule.
 - [x] Postcards: any finished vigil can be kept as a picture of the village.
 - [x] High tide: twice a night the marsh covers its outer roads. Enemies wade
       at half pace, and whatever stands on plot 1 loses 8 health.

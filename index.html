@@ -20,10 +20,39 @@
     <meta property="og:image:alt" content="A small village around a fire at night, with a hooded Warden facing horned and crowned shades at the edge of the trees." />
     <meta name="twitter:card" content="summary_large_image" />
     <title>Hearthlight</title>
+    <script>
+      // A game that never comes would otherwise leave the ember up for ever.
+      addEventListener("error", (e) => {
+        if (e.target.tagName === "SCRIPT") document.documentElement.dataset.lost = "";
+      }, true);
+    </script>
+    <style>
+      /* Only seen when the game itself is slow to arrive. */
+      .kindling { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; color: #c9bf9d; font: italic 1.05rem/1.5 Georgia, serif; text-align: center; opacity: 0; animation: kindle 0.8s 0.5s forwards; }
+      .kindling svg { width: 54px; overflow: visible; }
+      .kindling path { transform-origin: 20px 52px; animation: breathe 1.7s ease-in-out infinite alternate; }
+      html:not([data-lost]) .kindling .lost, [data-lost] .kindling .soon { display: none; }
+      .kindling a { color: #f3cf87; }
+      @keyframes kindle { to { opacity: 1; } }
+      @keyframes breathe { to { transform: scale(1.06, 0.88); } }
+      @media (prefers-reduced-motion: reduce) { .kindling path { animation: none; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="kindling">
+        <svg viewBox="0 0 40 56" aria-hidden="true">
+          <path fill="#e08a3f" d="M20 2q18 21 15 36-4 14-15 14T5 38Q2 23 20 2z" />
+          <path fill="#ffe3a0" d="M20 24q9 12 6 20-3 6-6 6t-6-6q-3-8 6-20z" />
+        </svg>
+        <div role="status">
+          <span class="soon">Finding the matches</span>
+          <span class="lost">The game could not be fetched.<br /><a href="">Try again</a></span>
+        </div>
+      </div>
+    </div>
     <noscript>
+      <style>.kindling { display: none; }</style>
       <p style="max-width: 32em; margin: 30vh auto; padding: 0 1em; color: #e8e0bd; font: 1.1em/1.6 Georgia, serif; text-align: center">
         Hearthlight is a game, and needs JavaScript to run.
       </p>
