@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Village } from "../Village.jsx";
 import { dawnLine } from "../dawns.js";
-import { TOWNS } from "../../engine/content.js";
+import { BLESSINGS, TOWNS } from "../../engine/content.js";
 import { postcardLines } from "../postcard.js";
 import { planDay, nightAction } from "../../../scripts/campaign-balance.js";
 import {
@@ -381,4 +381,18 @@ it("sets out on the long road, holds a town and walks on", async () => {
   await click(button("End this road for good?"));
   expect(window.__game.getState().road).toBe(null);
   expect(button("Set out")).toBeTruthy();
+});
+
+it("says what is wanted before dusk and leads back to the gift", async () => {
+  const state = startGame(freshGame(), "first", 42);
+  state.round.offers = Object.keys(BLESSINGS)
+    .filter((id) => !BLESSINGS[id].teaching)
+    .slice(0, 2);
+  await mount(state);
+  expect(button("Start Night")).toBeFalsy();
+  await click(button("Dawn & story"));
+  await click(button("Choose a gift first"));
+  await click(document.querySelector(".gift"));
+  expect(window.__game.getState().round.offers).toEqual([]);
+  expect(button("Start Night")).toBeTruthy();
 });

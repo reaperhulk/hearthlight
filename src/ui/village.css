@@ -1251,8 +1251,8 @@ textarea {
   ),
 .command-panel.inspecting
   :is(.build-panel, .dawn-summary, .stranger, .kit-summary, .town-intro),
-.command-panel.inspecting:not(.choosing-blessing) .visitor,
-.command-panel.choosing-blessing :is(.build-panel, .inspector) {
+.command-panel.inspecting .blessings,
+.command-panel.choosing-blessing .build-panel {
   display: none;
 }
 .story-panel p {

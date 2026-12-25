@@ -888,19 +888,33 @@ export function Village() {
                   >
                     ↶ Undo last change
                   </button>
-                  <button
-                    className="primary"
-                    disabled={r.offers.length > 0}
-                    onClick={() => {
-                      act({ type: "start" });
-                      setCard(null);
-                      setSelected(null);
-                      setPreview(null);
-                      setMoving(null);
-                    }}
-                  >
-                    Start Night {r.night} <span>→</span>
-                  </button>
+                  {r.offers.length > 0 ? (
+                    <button
+                      className="to-gift"
+                      onClick={() => {
+                        setView("build");
+                        setSelected(null);
+                        if (panel.current) panel.current.scrollTop = 0;
+                      }}
+                    >
+                      {BLESSINGS[r.offers[0]].teaching
+                        ? "Choose a lesson first"
+                        : "Choose a gift first"}
+                    </button>
+                  ) : (
+                    <button
+                      className="primary"
+                      onClick={() => {
+                        act({ type: "start" });
+                        setCard(null);
+                        setSelected(null);
+                        setPreview(null);
+                        setMoving(null);
+                      }}
+                    >
+                      Start Night {r.night} <span>→</span>
+                    </button>
+                  )}
                 </div>
               )}
             </aside>
