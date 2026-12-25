@@ -503,7 +503,7 @@ export function Planning({
             {r.scenario?.lesson || currentEncounter(r).lesson}
           </p>
         )}
-        {r.rules >= 5 && TOWNS[r.town].twist && (
+        {r.rules >= 5 && !r.scenario && TOWNS[r.town].twist && (
           <p className="town-twist">{TOWNS[r.town].twist}</p>
         )}
         <details>

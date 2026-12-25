@@ -184,7 +184,7 @@ export function Village() {
     const r = state.round;
     if (!r) {
       soundCursor.current = { seed: null, event: 0 };
-      setMood("day");
+      setMood("day", state.road ? "road" : "first");
       return;
     }
     setMood(scoreMood(r), r.town, r.rules >= 5 ? skyOf(r) : null, crowned(r));

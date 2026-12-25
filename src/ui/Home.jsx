@@ -16,7 +16,7 @@ import { DEEDS } from "../engine/deeds.js";
 import { EnemyIcon } from "./EnemyIcon.jsx";
 import { HeroScene, TownScene } from "./Scenes.jsx";
 import { flameColor } from "./art/fire.js";
-import { roadOpen } from "../engine/road.js";
+import { LEGS, roadOpen } from "../engine/road.js";
 import { Road } from "./Road.jsx";
 import { dailyVigil, weekOfVigils } from "./daily.js";
 
@@ -76,22 +76,42 @@ export function Home({
           <br />
           Raise a defense. Hold the roads. Bring back the dawn.
         </p>
-        <button
-          className="primary begin"
-          onClick={() => begin(nextTown, { tier: nextTier })}
-        >
-          {state.wins.first
-            ? `${complete ? "Return" : finished ? "Follow the footprints" : "Continue"} to ${TOWNS[nextTown].name}`
-            : "Light the first fire"}{" "}
-          <span>→</span>
-        </button>
-        <small>
-          {state.wins.first
-            ? complete
-              ? `Told as “${TIERS[nextTier].name}”. ${TIERS[nextTier].bonus}× Embers.`
-              : `${nightsText(TOWNS[nextTown].nights)} to restore the beacon.`
-            : "A guided three-night story. Plan at your own pace."}
-        </small>
+        {state.road ? (
+          <>
+            <button
+              className="primary begin"
+              onClick={() =>
+                document
+                  .querySelector(".road")
+                  ?.scrollIntoView({ behavior: motion ? "smooth" : "auto" })
+              }
+            >
+              Back to the long road <span>→</span>
+            </button>
+            <small>
+              {state.road.leg} of {LEGS} towns held.
+            </small>
+          </>
+        ) : (
+          <>
+            <button
+              className="primary begin"
+              onClick={() => begin(nextTown, { tier: nextTier })}
+            >
+              {state.wins.first
+                ? `${complete ? "Return" : finished ? "Follow the footprints" : "Continue"} to ${TOWNS[nextTown].name}`
+                : "Light the first fire"}{" "}
+              <span>→</span>
+            </button>
+            <small>
+              {state.wins.first
+                ? complete
+                  ? `Told as “${TIERS[nextTier].name}”. ${TIERS[nextTier].bonus}× Embers.`
+                  : `${nightsText(TOWNS[nextTown].nights)} to restore the beacon.`
+                : "A guided three-night story. Plan at your own pace."}
+            </small>
+          </>
+        )}
       </section>
       {state.road && <Road state={state} act={act} onWalk={onWalk} />}
       {firstPurchase && (

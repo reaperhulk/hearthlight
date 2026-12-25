@@ -48,6 +48,14 @@ export const MUSIC = {
     night: 0.44,
     lead: ["flute", "lute", "bell", "flute"],
   },
+  // Between towns on the long road: a walking tune, with a hand drum.
+  road: {
+    chords: [M(55), M(53), M(48), M(55), m(52), M(48), M(50), M(55)],
+    day: 0.34,
+    night: 0.34,
+    lead: ["lute", "flute", "lute", "flute"],
+    drum: true,
+  },
 };
 export const themeFor = (town) => MUSIC[town] || MUSIC.meadow;
 // Four 32-pulse sentences, with rests for the world to be heard through.

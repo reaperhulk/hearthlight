@@ -170,6 +170,15 @@ function schedule() {
           at,
           0.28,
         );
+      if (theme.drum && [0, 3, 4, 6].includes(inBar))
+        percussion(
+          0.13,
+          inBar === 0 ? 190 : 420,
+          (inBar === 0 ? 0.24 : 0.11) * weight,
+          "music",
+          at,
+          0.2,
+        );
       // Spare answer phrase in the upper register, leaving the melody room.
       if (!night && section === 3 && [6, 14, 22].includes(n))
         note(
