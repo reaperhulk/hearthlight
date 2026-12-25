@@ -11,6 +11,7 @@ import {
   path,
   pt,
 } from "./shapes.js";
+import { neighborsOf } from "../../engine/neighbors.js";
 import { dressSquare, festival } from "./festival.js";
 
 const INK = "#3a3026";
@@ -1161,6 +1162,41 @@ export function candles(r) {
     };
   });
 }
+// A cord of small flags between two buildings that get on.
+function garland(ctx, a, b) {
+  const sag = 13,
+    at = (f) => [
+      a.x + (b.x - a.x) * f,
+      a.y + (b.y - a.y) * f + 4 + 4 * sag * f * (1 - f),
+    ];
+  const cord = Array.from({ length: 13 }, (_, i) => at(i / 12));
+  ctx.lineJoin = "round";
+  for (const [width, color] of [
+    [3, "#1c262080"],
+    [1.4, "#f0d9a0"],
+  ]) {
+    ctx.beginPath();
+    cord.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.lineWidth = width;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+  }
+  const flags = Math.max(3, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 13));
+  for (let i = 0; i < flags; i++) {
+    const [x, y] = at((i + 0.5) / flags);
+    path(
+      ctx,
+      [
+        [x - 3.6, y],
+        [x + 3.6, y],
+        [x, y + 8],
+      ],
+      ["#e2836a", "#f2d58e", "#8fc4a8"][i % 3],
+      INK,
+      0.9,
+    );
+  }
+}
 export function paintBuildings(ctx, r, contrast = false) {
   if (r.town === "first" || r.town === "meadow")
     windmillBody(ctx, MILL.x, MILL.y);
@@ -1241,6 +1277,9 @@ export function paintBuildings(ctx, r, contrast = false) {
     circle(ctx, p.x - 6, p.y + 6, 2, "#e08a4d");
     circle(ctx, p.x + 9, p.y + 9, 1.6, "#e08a4d");
   }
+  for (const slot of r.slots)
+    for (const { slot: other } of neighborsOf(r, slot))
+      if (other.index > slot.index) garland(ctx, pt(slot), pt(other));
   // Farther roofs first: overlapping silhouettes keep their depth.
   for (const slot of [...r.slots].sort((a, b) => a.y - b.y)) {
     const b = slot.building;

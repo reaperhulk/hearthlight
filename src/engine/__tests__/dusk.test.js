@@ -888,7 +888,7 @@ describe("strays on harder tiers", () => {
   });
   it("replay exactly", () => {
     const end = playTier("meadow", 1, 9).round;
-    expect(end.skies).toBe(14);
+    expect(end.skies).toBe(15);
     const again = replayRound(end).round;
     expect([again.phase, again.heart, again.time]).toEqual([
       end.phase,

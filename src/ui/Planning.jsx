@@ -4,6 +4,7 @@ import { Visitor } from "./art/Visitor.jsx";
 import {
   currentEncounter,
   farmIncome,
+  plotIncome,
   craftCost,
   hasFutureDawn,
   skyOf,
@@ -33,9 +34,27 @@ import {
   newcomer,
   buildCost,
 } from "../engine/content.js";
+import { NEIGHBORS, friendsOf, neighborsOf } from "../engine/neighbors.js";
 import { nightsOf } from "../engine/road.js";
 import { BuildingIcon } from "./BuildingIcon.jsx";
 import { EnemyIcon } from "./EnemyIcon.jsx";
+function Friends({ list }) {
+  if (!list.length) return null;
+  return (
+    <details className="friends">
+      <summary>
+        Gets on with a{" "}
+        {list.map((f) => BUILDINGS[f.friend].name.toLowerCase()).join(" or a ")}{" "}
+        next door
+      </summary>
+      {list.map((f) => (
+        <p key={f.id}>
+          <strong>{f.name}.</strong> {f.detail}
+        </p>
+      ))}
+    </details>
+  );
+}
 // Spelled out where there is room. Elsewhere it waits to be asked, so that it
 // does not push the buildings off the screen.
 function Stranger({ kind = "", alone, icon, when, title, text }) {
@@ -103,6 +122,8 @@ export function Planning({
       )
     : [];
   const due = worn(r);
+  const spot = r.slots.find((s) => s.id === selected);
+  const beside = b ? neighborsOf(r, spot) : [];
   const best = r.visitor === "smith" ? storied(r) : null;
   const news = book && r.night === 1 && fresh && newcomer(r.town);
   const farm = b?.type === "farm" ? b : { type: "farm" };
@@ -295,7 +316,7 @@ export function Planning({
               <span>{b.borne} harm borne</span>
             )}
             {b.type === "farm" && (
-              <span>+{farmIncome(b, r.kit)} Glow at dawn</span>
+              <span>+{plotIncome(r, spot)} Glow at dawn</span>
             )}
           </div>
           {b.type === "farm" && (
@@ -384,6 +405,17 @@ export function Planning({
                 </button>
               ))}
             </fieldset>
+          )}
+          {beside.length > 0 ? (
+            <ul className="friends">
+              {[...new Set(beside.map((n) => n.id))].map((id) => (
+                <li key={id}>
+                  <strong>{NEIGHBORS[id].name}.</strong> {NEIGHBORS[id].detail}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <Friends list={friendsOf(r, b.type)} />
           )}
           <div className="button-row">
             <button
@@ -506,6 +538,14 @@ export function Planning({
               : `${dawns} paying dawns remain: up to ${dawns * income} Glow.`}{" "}
             Skitters leave the road to raid farms before the next wall.
           </p>
+        )}
+        {(card || moving) && (
+          <Friends
+            list={friendsOf(
+              r,
+              card || r.slots.find((s) => s.id === moving)?.building?.type,
+            )}
+          />
         )}
         <p className="card-description">
           {card

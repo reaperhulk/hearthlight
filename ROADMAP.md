@@ -20,7 +20,7 @@
       function of town, night and seed (`skyFor`), shown in the plan first.
 - [x] Strays on harder tiers and past the end of an endless watch. Bots were
       untouched until the finale and then wiped out; pressure now climbs.
-      `round.skies` dates a vigil (absent, true, 2 to 14) so older ones keep the
+      `round.skies` dates a vigil (absent, true, 2 to 15) so older ones keep the
       weather, waves, callers and crowns they began with.
 - [x] Finer work: five more levels per specialized building. Glow had gone
       unspent from the tenth night of an endless watch.
@@ -66,6 +66,8 @@
       village that already has the building they help.
 - [x] Four more dawn callers: a smith, a mapmaker, a goat, and a pedlar with a
       sealed box whose contents the seed decides.
+- [x] Good neighbours: five pairs of buildings that help each other on adjoining
+      plots of a road (`src/engine/neighbors.js`), shown by a garland on the map.
 - [x] One button at dawn repairs every badly worn building the Glow allows.
 - [x] Five cloaks for the Warden, bought with Embers and only for the look of it.
 - [x] Today’s vigil lends a kit and a keepsake, bought or not, drawn from the

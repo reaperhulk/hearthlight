@@ -1,3 +1,4 @@
+import { NEIGHBORS, neighborsOf } from "../engine/neighbors.js";
 import { soundEvent } from "./score.js";
 import { dawnLine } from "./dawns.js";
 import { useEffect, useRef } from "react";
@@ -369,6 +370,13 @@ export function VillageMap({
                 : card === "wall"
                   ? "Blocks this road"
                   : `+${round.kit === "gardener" ? 17 : 12} Glow at dawn`}
+              {[
+                ...new Set(
+                  neighborsOf(round, candidate, card).map(
+                    ({ id }) => ` · ${NEIGHBORS[id].name}`,
+                  ),
+                ),
+              ]}
             </span>
           </div>
         )}
@@ -384,7 +392,7 @@ export function VillageMap({
           {round.slots.map((slot) => (
             <button
               key={slot.id}
-              className={`plot ${recommended === slot.id ? "recommended" : ""} ${selected === slot.id ? "selected" : ""} ${slot.building ? "built" : ""}`}
+              className={`plot ${recommended === slot.id ? "recommended" : ""} ${selected === slot.id ? "selected" : ""} ${slot.building ? "built" : ""} ${card && !slot.building && neighborsOf(round, slot, card).length ? "friendly" : ""}`}
               style={{ left: `${slot.x * 100}%`, top: `${slot.y * 100}%` }}
               onPointerDown={(e) => {
                 touchInput.current = e.pointerType === "touch";
@@ -394,7 +402,17 @@ export function VillageMap({
               onFocus={() => onPreview?.(slot.id)}
               onBlur={() => onPreview?.(null)}
               onClick={() => onSlot(slot, touchInput.current)}
-              aria-label={`${mapLanes(round.town)[slot.lane].name}, plot ${slot.index + 1}${slot.building ? `, ${slot.building.name ? `${slot.building.name}, ` : ""}${BUILDINGS[slot.building.type].name}, ${Math.ceil(slot.building.hp)} health` : `, empty${card ? `, build ${BUILDINGS[card].name}` : ""}`}`}
+              aria-label={`${mapLanes(round.town)[slot.lane].name}, plot ${slot.index + 1}${
+                slot.building
+                  ? `, ${slot.building.name ? `${slot.building.name}, ` : ""}${BUILDINGS[slot.building.type].name}, ${Math.ceil(slot.building.hp)} health`
+                  : `, empty${
+                      card
+                        ? `${neighborsOf(round, slot, card)
+                            .map((n) => `, ${NEIGHBORS[n.id].name}`)
+                            .join("")}, build ${BUILDINGS[card].name}`
+                        : ""
+                    }`
+              }`}
               aria-describedby={
                 recommended === slot.id ? "plot-recommendation" : undefined
               }

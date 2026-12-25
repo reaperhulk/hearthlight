@@ -3983,3 +3983,28 @@ kbd {
   color: #ecd9a8;
   font-weight: 500;
 }
+
+/* A plot where the chosen building would have a friend next door. */
+.placing .plot.friendly:not(.built) {
+  border: 2px solid #a9e0a0;
+  background: #a9e0a02e;
+}
+.friends {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-left: 2px solid #8fc4a8;
+  background: #2b413280;
+  font-size: 12px;
+  line-height: 1.6;
+  list-style: none;
+}
+.friends p {
+  margin: 6px 0 0;
+}
+.friends summary {
+  cursor: pointer;
+}
+.friends strong {
+  color: #cfe8bf;
+  font-weight: 500;
+}

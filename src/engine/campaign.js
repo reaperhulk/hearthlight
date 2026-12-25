@@ -58,6 +58,7 @@ import {
   wardenRank,
 } from "./content.js";
 import { DEEDS, newDeeds } from "./deeds.js";
+import { CLOVER, gains } from "./neighbors.js";
 import {
   LEGS,
   SEASONS,
@@ -789,7 +790,7 @@ export function startGame(
   endless = false,
   challenge = "standard",
   tier = 0,
-  skies = 14,
+  skies = 15,
 ) {
   if (
     state.round ||
@@ -991,16 +992,18 @@ export function farmIncome(building, kit) {
         CRAFT.farm.glow * (building.craft || 0)
     : 0;
 }
+// What a farm pays where it stands, clover and all.
+export function plotIncome(r, slot) {
+  return slot.building
+    ? farmIncome(slot.building, r.kit) + (gains(r, slot, "clover") ? CLOVER : 0)
+    : 0;
+}
 export function dawnIncome(r) {
   return (
     TOWNS[r.town].income -
     (r.tier >= 2 ? 5 : 0) +
     (r.blessings.includes("gleaning") ? 9 : 0) +
-    r.slots.reduce(
-      (sum, slot) =>
-        sum + (slot.building ? farmIncome(slot.building, r.kit) : 0),
-      0,
-    )
+    r.slots.reduce((sum, slot) => sum + plotIncome(r, slot), 0)
   );
 }
 export function buildingRange(b, r, site = null) {
@@ -2256,6 +2259,7 @@ function simulate(r) {
       BUILDINGS.tower.interval *
       (r.blessings.includes("watch") ? 0.8 : 1) *
       (r.tonight.arrows ? 0.7 : 1) *
+      (gains(r, slot, "called") ? 0.88 : 1) *
       (sky.haste || 1);
   }
   w.cooldown = Math.max(0, w.cooldown - STEP);
@@ -2305,7 +2309,7 @@ function simulate(r) {
     }
     r.tonight.twins = twins;
   }
-  const held = keepWatch(r, positions, hurt);
+  const { held, backs, soon } = keepWatch(r, positions, hurt);
   const sticky = swarm(r, positions, hurt);
   const born = [];
   for (const enemy of r.enemies) {
@@ -2510,7 +2514,7 @@ function simulate(r) {
     enemy.warned = false;
     if (keeper) {
       if (keeper.hp <= 0) continue;
-      keeper.hp -= damage;
+      keeper.hp -= backs.has(keeper) ? Math.ceil((damage * 2) / 3) : damage;
       event(r, "bite", {
         x: keeper.x,
         y: keeper.y,
@@ -2519,7 +2523,10 @@ function simulate(r) {
         lane: enemy.lane,
       });
       if (keeper.hp <= 0) {
-        keeper.rest = learned("muster") ? 4 : WATCH_REST;
+        keeper.rest = Math.max(
+          1,
+          (learned("muster") ? 4 : WATCH_REST) - (soon.has(keeper) ? 4 : 0),
+        );
         event(r, "fallback", { x: keeper.x, y: keeper.y, lane: enemy.lane });
       }
     } else if (target) {
@@ -2627,7 +2634,7 @@ function simulate(r) {
           : dawnIncome(r) + beckonGlow(r) + hiveGlow(r) + rowGlow(r),
       farms: r.slots
         .filter((s) => s.building?.type === "farm")
-        .reduce((sum, s) => sum + farmIncome(s.building, r.kit), 0),
+        .reduce((sum, s) => sum + plotIncome(r, s), 0),
       kills: r.stats.kills - (r.nightStart?.kills || 0),
       lost: r.stats.lost - (r.nightStart?.lost || 0),
       damage: r.stats.damage - (r.nightStart?.damage || 0),
@@ -2710,10 +2717,18 @@ function watchPost(r, slot, i) {
 function keepWatch(r, positions, hurt) {
   const held = new Map();
   const muster = r.blessings.includes("muster");
+  const backs = new Set(),
+    soon = new Set();
   for (const slot of r.slots) {
     const b = slot.building;
     if (!b?.watch) continue;
     const range = buildingRange(b, r);
+    const strike =
+      (b.branch === "spears" ? 7 : 3) +
+      (muster ? 3 : 0) +
+      (gains(r, slot, "window") ? 1 : 0);
+    if (gains(r, slot, "backs")) b.watch.forEach((one) => backs.add(one));
+    if (gains(r, slot, "stroke")) b.watch.forEach((one) => soon.add(one));
     b.watch.forEach((one, i) => {
       const home = watchPost(r, slot, i);
       one.cooldown = Math.max(0, one.cooldown - STEP);
@@ -2748,13 +2763,7 @@ function keepWatch(r, positions, hurt) {
         held.set(foe.id, one);
         if (one.cooldown < 1e-8) {
           const from = { x: one.x, y: one.y };
-          hurt(
-            foe,
-            (b.branch === "spears" ? 7 : 3) + (muster ? 3 : 0),
-            "watch",
-            from,
-            slot,
-          );
+          hurt(foe, strike, "watch", from, slot);
           one.cooldown = 1;
         }
       } else if (!foe && b.branch === "carpenters") {
@@ -2774,7 +2783,7 @@ function keepWatch(r, positions, hurt) {
       }
     });
   }
-  return held;
+  return { held, backs, soon };
 }
 // Bees chase one enemy each, past the reach of their skep, until it falls or
 // goes under water. Returns whoever is walking with honey on its feet.
@@ -2924,7 +2933,9 @@ export function replayRound(record) {
           record.endless,
           record.challenge || "standard",
           record.tier || 0,
-          [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].includes(record.skies)
+          [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].includes(
+            record.skies,
+          )
             ? record.skies
             : Boolean(record.skies),
         );
