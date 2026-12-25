@@ -3334,3 +3334,14 @@ kbd {
   background: radial-gradient(#fff 25%, #aef3ff 45%, #aef3ff00 72%);
   transform: translateX(-50%);
 }
+.wave-line s {
+  position: absolute;
+  max-width: 24%;
+  top: 0;
+  bottom: 0;
+  background: #4fb3b8;
+  opacity: 0.55;
+}
+.night-hud em.tide {
+  color: #a8f0ea;
+}

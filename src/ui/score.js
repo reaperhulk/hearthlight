@@ -660,6 +660,11 @@ export function soundEvent(event) {
         note(n, 0.7, 0.07, "effects", "bell", ctx.currentTime + i * 0.09),
       );
       break;
+    case "tide":
+      percussion(2.4, 520, 0.3);
+      percussion(1.6, 1500, 0.1, "effects", ctx.currentTime + 0.4);
+      note(43, 1.8, 0.05, "effects", "sine");
+      break;
     case "vent":
       percussion(0.7, 420, 0.4);
       percussion(0.35, 2600, 0.12, "effects", ctx.currentTime + 0.05);

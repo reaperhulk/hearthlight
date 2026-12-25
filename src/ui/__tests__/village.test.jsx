@@ -281,6 +281,8 @@ it("keeps workshop drafts and replay inspection separate from the campaign", asy
   const campaign = window.__game.getState().round;
   await click(labelled("Open settings"));
   await click(button("Open encounter workshop"));
+  // The workshop arrives in a chunk of its own.
+  await act(() => import("../Workbench.jsx"));
   expect(document.querySelector(".workshop")).not.toBeNull();
   await click(button("Timber wall"));
   await click(document.querySelector('[aria-label^="North road, plot 1"]'));

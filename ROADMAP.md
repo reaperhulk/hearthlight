@@ -20,7 +20,7 @@
       function of town, night and seed (`skyFor`), shown in the plan first.
 - [x] Strays on harder tiers and past the end of an endless watch. Bots were
       untouched until the finale and then wiped out; pressure now climbs.
-      `round.skies` dates a vigil (absent, true, 2, 3, 4, 5, 6) so older ones keep the
+      `round.skies` dates a vigil (absent, true, 2, 3, 4, 5, 6, 7) so older ones keep the
       weather, waves, callers and crowns they began with.
 - [x] Finer work: five more levels per specialized building. Glow had gone
       unspent from the tenth night of an endless watch.
@@ -31,6 +31,8 @@
 - [x] Layouts for the sizes phones and tablets really have: 390×664 with the
       browser's bars showing, a phone on its side, and an upright tablet. The
       browser gate checks every plot and control at each.
+- [x] High tide: twice a night the marsh covers its outer roads. Enemies wade
+      at half pace, and whatever stands on plot 1 loses 8 health.
 - [x] Cinder vents: two of the ridge’s roads burst every twelve seconds. A wall
       on plot 2 holds enemies over them; one on plot 1 keeps them away.
 - [x] Buildings that banish or bear enough earn a name and a pennant, keep

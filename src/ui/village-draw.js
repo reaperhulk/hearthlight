@@ -13,6 +13,7 @@ import {
   watchHp,
   WATCH_REST,
   WISP_TIME,
+  TIDE,
   VENT,
   ventIn,
   ventsOf,
@@ -261,6 +262,59 @@ function arrange(r, lanes, placed, effects, dt) {
   }
 }
 
+// The marsh comes up over the outer roads, foam first, and drains away again.
+function paintTide(ctx, r, lanes, clock, lively) {
+  if (r.town !== "marsh" || !(r.skies >= 7) || r.scenario) return;
+  const level = Math.max(
+    0,
+    ...TIDE.at.map((at) =>
+      Math.min(
+        1,
+        (r.waveTime - at + 3) / 3,
+        (at + TIDE.lasts + 1.5 - r.waveTime) / 1.5,
+      ),
+    ),
+  );
+  if (level <= 0) return;
+  const drift = lively ? clock * 9 : 0;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  for (const lane of lanes) {
+    const shore = TIDE.reach * (0.35 + 0.65 * level);
+    const start = pt(routePoint(lane, 0, r.town, r.rules || 2, r.layout));
+    const next = pt(routePoint(lane, 0.05, r.town, r.rules || 2, r.layout));
+    const water = (width, color, dash = [], dx = 0, dy = 0) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.setLineDash(dash);
+      ctx.lineDashOffset = -drift - dx * 3;
+      ctx.beginPath();
+      // It runs on past the square, wherever the scenery does.
+      ctx.moveTo(
+        start.x * 13 - next.x * 12 + dx,
+        start.y * 13 - next.y * 12 + dy,
+      );
+      for (let i = 0; i <= 10; i++) {
+        const p = pt(
+          routePoint(lane, (i / 10) * shore, r.town, r.rules || 2, r.layout),
+        );
+        ctx.lineTo(p.x + dx, p.y + 4 + dy);
+      }
+      ctx.stroke();
+    };
+    ctx.globalAlpha = level * 0.72;
+    water(74, "#7fbdb52e");
+    water(66, "#17505c");
+    water(44, "#1f6570");
+    ctx.globalAlpha = level * 0.6;
+    water(1.8, "#bdeee6", [13, 34], -13, -7);
+    water(1.8, "#bdeee6", [10, 41], 2, 1);
+    water(1.8, "#bdeee6", [15, 37], 15, 8);
+  }
+  ctx.setLineDash([]);
+  ctx.lineDashOffset = 0;
+  ctx.globalAlpha = 1;
+}
 // A crack in the road: dull by day, and brighter as the next burst nears.
 function paintVent(ctx, r, vent, clock, lively) {
   const { x, y } = pt(vent);
@@ -421,6 +475,7 @@ export function paintLiving(
   placed.sort((a, b) => a.y - b.y);
   effects?.remember(placed);
   for (const vent of ventsOf(r)) paintVent(ctx, r, vent, clock, lively);
+  if (night) paintTide(ctx, r, lanes, clock, lively);
   // Where the scenery runs on beside the square, they are seen coming.
   const entering = bleed > 40 ? 0.55 : 0.15;
   if (night && bleed > 40) {

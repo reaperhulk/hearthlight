@@ -22,6 +22,7 @@ export function BattleControls({ r, act, onRoad }) {
           "dive",
           "crack",
           "drop",
+          "tide",
         ].includes(e.type) && r.time - e.time < 4,
     )
     .at(-1);
@@ -39,6 +40,7 @@ export function BattleControls({ r, act, onRoad }) {
         call: `The Pale mother calls moths onto ${roadName}. A flare or a bell delays her.`,
         dive: `The Drowned queen slips under on ${roadName}. A flare or a bell brings her up.`,
         crack: `The colossus is cracked open on ${roadName}. Everything hurts it now.`,
+        tide: "High tide. Enemies on the outer roads slow down for ten seconds.",
         drop: `A wisp lingers on ${roadName}. Press F to send the Warden for ${WISP_GLOW} Glow.`,
         windup: `Heavy strike preparing on ${roadName}. A flare can interrupt.`,
         heart: `The Hearth is taking damage from ${roadName}.`,

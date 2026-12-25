@@ -16,7 +16,7 @@ import { createEffects } from "./art/effects.js";
 
 // Shared by every map in this visit, so a slow device is measured only once.
 let detail = 1;
-const BLEED = 100;
+const BLEED = 210;
 export function VillageMap({
   round,
   selected,

@@ -696,7 +696,7 @@ export function startGame(
   endless = false,
   challenge = "standard",
   tier = 0,
-  skies = 6,
+  skies = 7,
 ) {
   if (
     state.round ||
@@ -1622,6 +1622,15 @@ export function ventIn(vent, time) {
     ? vent.next - time
     : (VENT.every - ((time - vent.next) % VENT.every)) % VENT.every;
 }
+// Twice a night the marsh comes over its own roads.
+export const TIDE = { at: [14, 40], lasts: 10, reach: 0.28, toll: 8 };
+export function tideOf(r) {
+  if (r.town !== "marsh" || !(r.skies >= 7) || r.scenario) return null;
+  const at = TIDE.at.find((t) => r.waveTime < t + TIDE.lasts);
+  return at === undefined
+    ? null
+    : { in: Math.max(0, at - r.waveTime), up: r.waveTime >= at - 1e-8 };
+}
 // Seconds the Drowned queen stays under, and what each blow does to a crust.
 export const DIVE = 5;
 const CRACKS = { warden: 1, twins: 1, thorns: 2 };
@@ -1744,6 +1753,14 @@ function simulate(r) {
       if (building?.type === "wall")
         building.hp = Math.min(maxHp(building, r), building.hp + 1.2 * STEP);
   for (const slot of r.slots) toll(r, slot, positions, hurt);
+  const tide = tideOf(r);
+  if (tide?.up && TIDE.at.some((at) => Math.abs(r.waveTime - at) < STEP / 2)) {
+    event(r, "tide", { x: 0.5, y: 0.5 });
+    // It wears at what stands there, but never carries it off.
+    for (const { building, index } of r.slots)
+      if (building && index === 0)
+        building.hp = Math.max(1, building.hp - TIDE.toll);
+  }
   for (const vent of ventsOf(r)) {
     const since = r.waveTime - vent.next;
     if (since < -1e-8 || Math.round(since / STEP) % (VENT.every / STEP))
@@ -2000,6 +2017,9 @@ function simulate(r) {
               STEP *
               (0.405 / routeLength(r.town, enemy.lane, r.layout)) *
               (lamp ? (lamp.building.branch === "reach" ? 0.5 : 0.7) : 1) *
+              (tide?.up && !flies && !under && enemy.progress < TIDE.reach
+                ? 0.5
+                : 1) *
               (learned("stand") &&
               w.deployed &&
               distance(w, positions.get(enemy.id)) < wardenReach(r)
@@ -2383,7 +2403,7 @@ export function replayRound(record) {
         record.endless,
         record.challenge || "standard",
         record.tier || 0,
-        [2, 3, 4, 5, 6].includes(record.skies)
+        [2, 3, 4, 5, 6, 7].includes(record.skies)
           ? record.skies
           : Boolean(record.skies),
       );

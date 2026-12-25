@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   advance,
   command,
@@ -30,7 +37,6 @@ import { VillageMap } from "./VillageMap.jsx";
 import { Settings } from "./Settings.jsx";
 import { Planning } from "./Planning.jsx";
 import { BattleControls } from "./BattleControls.jsx";
-import { Workbench } from "./Workbench.jsx";
 import { AnimatedNumber } from "./AnimatedNumber.jsx";
 import { Home } from "./Home.jsx";
 import { NightHud } from "./NightHud.jsx";
@@ -47,6 +53,10 @@ import {
   suspendScore,
 } from "./score.js";
 
+// The design tools are rarely opened, so they load only when they are.
+const Workbench = lazy(() =>
+  import("./Workbench.jsx").then((module) => ({ default: module.Workbench })),
+);
 const SPEEDS = [0.5, 1, 2, 3];
 const finished = (state) => Object.keys(TOWNS).every((id) => state.wins[id]);
 const freshSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
@@ -372,11 +382,13 @@ export function Village() {
   const defeat = r?.phase === "lost" ? defeatExplanation(r) : null;
   if (workshop)
     return (
-      <Workbench
-        onClose={() => setWorkshop(false)}
-        record={state.round || state.lastPlaytestRound}
-        settings={state.settings}
-      />
+      <Suspense fallback={null}>
+        <Workbench
+          onClose={() => setWorkshop(false)}
+          record={state.round || state.lastPlaytestRound}
+          settings={state.settings}
+        />
+      </Suspense>
     );
   return (
     <main

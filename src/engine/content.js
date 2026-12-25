@@ -317,6 +317,8 @@ export const TOWNS = {
     reward: 22,
     theme: "marsh",
     requires: "meadow",
+    twist:
+      "High tide: twice a night the water covers the outer roads for ten seconds. Enemies there wade at half pace, and whatever stands on plot 1 loses 8 health.",
   },
   ridge: {
     name: "Cinder Ridge",

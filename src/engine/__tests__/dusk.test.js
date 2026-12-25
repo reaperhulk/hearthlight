@@ -7,6 +7,8 @@ import {
   buildingRange,
   CALL,
   WATCH_REST,
+  TIDE,
+  tideOf,
   VENT,
   ventIn,
   ventsOf,
@@ -499,6 +501,38 @@ describe("buildings that earn a name", () => {
   });
 });
 
+describe("the marsh tide", () => {
+  it("halves the pace of whoever wades, wets plot 1, and never fells it", () => {
+    const night = (skies) => {
+      let s = startGame(veteran(), "marsh", 4, false, "standard", 0, skies);
+      for (const [id, hp] of [
+        ["0-0", 40],
+        ["1-0", 3],
+        ["1-1", 40],
+      ])
+        s.round.slots.find((x) => x.id === id).building = {
+          type: "wall",
+          branch: null,
+          hp,
+          cooldown: 0,
+        };
+      s = command(s, { type: "start" });
+      s.round.wave = [
+        { ...s.round.wave[0], type: "brute", lane: 2, at: TIDE.at[0] },
+        { ...s.round.wave[0], id: "x", type: "brute", lane: 2, at: 500 },
+      ];
+      return run(s, TIDE.at[0] + 4).round;
+    };
+    const wet = night(7),
+      dry = night(6);
+    expect(tideOf(wet).up).toBe(true);
+    expect(tideOf(dry)).toBe(null);
+    expect(wet.enemies[0].progress).toBeCloseTo(dry.enemies[0].progress / 2, 2);
+    const hp = (id) => wet.slots.find((x) => x.id === id).building.hp;
+    expect([hp("0-0"), hp("1-0"), hp("1-1")]).toEqual([40 - TIDE.toll, 1, 40]);
+  });
+});
+
 describe("the ridge's vents", () => {
   const vigil = (skies) =>
     startGame(veteran(), "ridge", 4, false, "standard", 0, skies);
@@ -647,7 +681,7 @@ describe("strays on harder tiers", () => {
   });
   it("replay exactly", () => {
     const end = playTier("meadow", 1, 9).round;
-    expect(end.skies).toBe(6);
+    expect(end.skies).toBe(7);
     const again = replayRound(end).round;
     expect([again.phase, again.heart, again.time]).toEqual([
       end.phase,
