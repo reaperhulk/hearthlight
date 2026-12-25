@@ -5,7 +5,9 @@ beacon before the dark takes the Hearth.
 
 [Play Hearthlight](https://langui.sh/hearthlight/)
 
-## The new loop
+![The last night at Farlight: a lighthouse beam sweeps the roads while the First keeper walks in](docs/farlight.jpg)
+
+## How it plays
 
 - **Plan without a clock.** Spend a dawn budget on farms, walls, watchtowers,
   lanterns, bell towers and watch lodges, whose two watchfolk hold enemies on
@@ -21,7 +23,7 @@ beacon before the dark takes the Hearth.
   where they fall; send the Warden within twelve seconds and it is worth
   5 Glow, if the road can spare a pair of hands.
 - **Teach the Warden.** At his two highest ranks he learns one thing: a wide
-  arc, standing fast, or a lamp of his own.
+  arc, standing fast, a lamp of his own, or a longer stride.
 - **Make a build.** Each building has two exclusive specializations, then
   five levels of finer work for whoever has Glow to spare.
   Every second dawn offers a choice of blessings. Different enemy roles
