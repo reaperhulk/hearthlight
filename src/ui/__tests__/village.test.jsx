@@ -58,7 +58,9 @@ beforeEach(() => {
       get: (_, key) =>
         ["createRadialGradient", "createLinearGradient"].includes(key)
           ? () => ({ addColorStop() {} })
-          : () => {},
+          : key === "getImageData"
+            ? () => ({ data: [], width: 0, height: 0 })
+            : () => {},
     },
   );
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context);

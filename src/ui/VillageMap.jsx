@@ -327,14 +327,21 @@ export function VillageMap({
   // Tonight's creatures are drawn ahead of time, in the pauses while planning.
   const expected = [...new Set(round.wave.map((e) => e.type))].join();
   useEffect(() => {
-    if (!window.requestIdleCallback) return;
+    // Safari has no idle callback, so there it takes short turns on a timer.
+    const idles = Boolean(window.requestIdleCallback);
     let id;
-    const work = (idle) => {
-      if (!warmPoses(expected.split(","), () => idle.timeRemaining() > 6))
-        id = requestIdleCallback(work);
+    const wait = () => {
+      id = idles ? requestIdleCallback(work) : setTimeout(work, 80);
     };
-    id = requestIdleCallback(work);
-    return () => cancelIdleCallback(id);
+    const work = (idle) => {
+      const until = performance.now() + 4;
+      const spare = idles
+        ? () => idle.timeRemaining() > 6
+        : () => performance.now() < until;
+      if (!warmPoses(expected.split(","), spare)) wait();
+    };
+    wait();
+    return () => (idles ? cancelIdleCallback(id) : clearTimeout(id));
   }, [expected]);
   const labels = roadLabels(round.town, round.rules || 2, round.layout);
   const dark = ["night", "lost"].includes(round.phase);
