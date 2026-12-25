@@ -1,5 +1,6 @@
 import { wear } from "./art/cloak.js";
 import { buzz } from "./buzz.js";
+import { useWakeLock } from "./useWakeLock.js";
 import { HeldBlessings } from "./HeldBlessings.jsx";
 import {
   lazy,
@@ -447,6 +448,7 @@ export function Village() {
   }, [selected]);
   const selectedSlot = r?.slots.find((s) => s.id === selected),
     b = selectedSlot?.building;
+  useWakeLock(r?.phase === "night" && !r.paused);
   const lesson = r && state.settings.guide ? introduction(r) : null;
   const tip = r && !lesson ? tipFor(state) : null;
   const watchToBeat = r?.endless ? longestWatch(state, r.town) : 0;

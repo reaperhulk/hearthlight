@@ -458,3 +458,20 @@ it("opens a save from a file, and can bring back what was there", async () => {
   await click(button("Bring back the save before that"));
   expect(window.__game.getState().embers).toBe(7);
 });
+
+it("keeps the screen awake through a night, and lets go of it after", async () => {
+  const release = vi.fn(async () => {});
+  const request = vi.fn(async () => ({ release }));
+  Object.defineProperty(navigator, "wakeLock", {
+    configurable: true,
+    value: { request },
+  });
+  const day = startGame({ ...freshGame(), wins: { first: 1 } }, "meadow", 7);
+  await mount(day);
+  expect(request).not.toHaveBeenCalled();
+  await click(button("Start Night"));
+  expect(request).toHaveBeenCalledTimes(1);
+  await click(button("Pause"));
+  expect(release).toHaveBeenCalledTimes(1);
+  delete navigator.wakeLock;
+});
