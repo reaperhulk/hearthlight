@@ -7,6 +7,7 @@ import {
   CALL,
   WATCH_REST,
   WISP_GLOW,
+  teachings,
   WISP_TIME,
   command,
   freshGame,
@@ -24,6 +25,7 @@ import {
 } from "../campaign.js";
 import {
   BLESSINGS,
+  RANKS,
   BUILDINGS,
   skyFor,
   ENEMIES,
@@ -378,6 +380,65 @@ describe("deeds and the book", () => {
     expect(
       newDeeds(s, { ...s.round, phase: "won", scenario: { town: "meadow" } }),
     ).toEqual([]);
+  });
+});
+
+describe("what the Warden learns", () => {
+  const steadfast = (kills = RANKS[2].kills) => {
+    const s = startGame(veteran(), "marsh", 4);
+    s.round.stats.wardenKills = kills;
+    return s;
+  };
+  it("is owed once for each of his higher ranks, and only in new vigils", () => {
+    const { round } = steadfast();
+    expect(teachings(steadfast(RANKS[1].kills).round)).toEqual([]);
+    expect(teachings(round)).toEqual(["arc", "stand", "lamp"]);
+    expect(teachings({ ...round, skies: 4 })).toEqual([]);
+    expect(teachings({ ...round, blessings: ["arc"] })).toEqual([]);
+    round.stats.wardenKills = RANKS[3].kills;
+    expect(teachings({ ...round, blessings: ["arc"] })).toEqual([
+      "stand",
+      "lamp",
+    ]);
+  });
+  it("follows a blessing, survives a reload, and is never drawn as one", () => {
+    let s = steadfast();
+    expect(blessingOffers(s.round).some((id) => BLESSINGS[id].teaching)).toBe(
+      false,
+    );
+    s.round.offers = ["steady", "shelter"];
+    s = command(s, { type: "blessing", id: "steady" });
+    expect(s.round.offers).toEqual(["arc", "stand", "lamp"]);
+    s = migrateGame(JSON.parse(JSON.stringify(s)));
+    expect(s.round.offers).toEqual(["arc", "stand", "lamp"]);
+    s = command(s, { type: "blessing", id: "stand" });
+    expect(s.round.offers).toEqual([]);
+    expect(command(s, { type: "start" }).round.phase).toBe("night");
+  });
+  const fight = (blessing) => {
+    let s = startGame(veteran(), "marsh", 4);
+    if (blessing) s.round.blessings.push(blessing);
+    s = command(s, { type: "start" });
+    s.round.wave = s.round.wave.map((e, i) => ({
+      ...e,
+      type: "brute",
+      lane: 0,
+      at: i < 2 ? 2 : 500,
+    }));
+    s = command(s, { type: "rally", lane: 0, progress: 0.3, mode: "hold" });
+    return run(s, 12).round;
+  };
+  const wounds = (r) => r.enemies.map((e) => e.maxHp - e.hp);
+  it("cuts wide, holds ground, or lights his own way", () => {
+    const plain = fight(null);
+    expect(wounds(plain).filter((n) => n > 0)).toHaveLength(1);
+    expect(wounds(fight("arc")).every((n) => n > 0)).toBe(true);
+    expect(fight("stand").enemies[0].progress).toBeLessThan(
+      plain.enemies[0].progress,
+    );
+    expect(Math.max(...wounds(fight("lamp")))).toBeGreaterThan(
+      Math.max(...wounds(plain)),
+    );
   });
 });
 

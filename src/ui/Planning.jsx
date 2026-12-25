@@ -13,6 +13,8 @@ import {
   CRAFT,
   counted,
   BLESSINGS,
+  RANKS,
+  wardenRank,
   SKIES,
   nameSky,
   BUILDINGS,
@@ -80,8 +82,24 @@ export function Planning({
       )}
       {r.offers.length > 0 && (
         <section className="panel blessings">
-          <h2>A gift of the dawn</h2>
-          <p>Choose one blessing for the rest of this vigil.</p>
+          {BLESSINGS[r.offers[0]].teaching ? (
+            <>
+              <h2>The Warden has learned something</h2>
+              <p>
+                He is{" "}
+                {RANKS[wardenRank(r.stats.wardenKills)].name.replace(
+                  " Warden",
+                  "",
+                )}{" "}
+                now. Choose what he carries into the dark.
+              </p>
+            </>
+          ) : (
+            <>
+              <h2>A gift of the dawn</h2>
+              <p>Choose one blessing for the rest of this vigil.</p>
+            </>
+          )}
           {r.offers.map((id) => (
             <button key={id} onClick={() => act({ type: "blessing", id })}>
               <strong>{BLESSINGS[id].name}</strong>

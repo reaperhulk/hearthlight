@@ -74,7 +74,7 @@ export function NightHud({ r }) {
           </em>
         )}
         {next
-          ? `Next: ${ENEMIES[next.type].name} · ${lanes[next.lane].name} · ${Math.max(0, Math.ceil(next.at - r.waveTime))}s`
+          ? `Next: ${ENEMIES[next.type].name} · ${lanes[next.lane].name}\u00a0·\u00a0${Math.max(0, Math.ceil(next.at - r.waveTime))}s`
           : r.enemies.length
             ? "The last of them are here. Hold on."
             : "The roads are quiet."}

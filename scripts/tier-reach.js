@@ -27,6 +27,9 @@ const PRIORITY = {
   reach: 3,
   salvage: 3,
   last: 3,
+  arc: 9,
+  stand: 8,
+  lamp: 7,
 };
 const GREETING = {
   mason: "trade",

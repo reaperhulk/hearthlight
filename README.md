@@ -20,6 +20,8 @@ beacon before the dark takes the Hearth.
 - **Fetch what was taken.** A few enemies carry a wisp. It hangs in the air
   where they fall; send the Warden within twelve seconds and it is worth
   5 Glow, if the road can spare a pair of hands.
+- **Teach the Warden.** At his two highest ranks he learns one thing: a wide
+  arc, standing fast, or a lamp of his own.
 - **Make a build.** Each building has two exclusive specializations, then
   five levels of finer work for whoever has Glow to spare.
   Every second dawn offers a choice of blessings. Different enemy roles

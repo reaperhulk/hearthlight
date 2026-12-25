@@ -41,7 +41,8 @@ export function scene(name) {
   const town = TOWNS[place] ? place : "first";
   const last = TOWNS[town].nights;
   state.wins = allTowns();
-  state = startGame(state, town, 42);
+  // This ridge finale crowds the roads; on most seeds a taught Warden thins it.
+  state = startGame(state, town, town === "ridge" ? 45 : 42);
   for (let i = 0; i < 9000; i++) {
     const r = state.round;
     if (name === "victory" && r.phase === "won") return state;

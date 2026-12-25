@@ -31,6 +31,8 @@
 - [x] Layouts for the sizes phones and tablets really have: 390×664 with the
       browser's bars showing, a phone on its side, and an upright tablet. The
       browser gate checks every plot and control at each.
+- [x] Teachings: the Steadfast and Radiant Warden each learn one of three
+      things at the next dawn. They sit beside the blessings.
 - [x] Wisps: which enemies carry one is settled with the wave. Fetching one
       takes the Warden off the road for 5 Glow.
 - [x] Four oaths for towns already saved. A script that swaps the banned

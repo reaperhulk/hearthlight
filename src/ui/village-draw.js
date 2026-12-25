@@ -611,6 +611,10 @@ export function paintLiving(
       1.2,
     );
     glow(ctx, w.x, w.y - 8, 52, "#ffe2a0", 0.24);
+    if (r.blessings.includes("lamp"))
+      glow(ctx, w.x, w.y - 10, 84, "#ffcf7a", 0.42);
+    if (r.blessings.includes("stand"))
+      circle(ctx, w.x, w.y, wardenReach(r) * SIZE, "#8fe6d614");
     ring(
       ctx,
       w.x,

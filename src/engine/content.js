@@ -735,6 +735,26 @@ export const BLESSINGS = {
       "Once each vigil, when the Hearth falls below 40, every enemy is thrown back and stunned for 4 seconds.",
   },
 };
+// What the Warden can learn once his rank is high enough. Kept with the
+// blessings, but never drawn among them.
+const TEACHINGS = {
+  arc: {
+    name: "The wide arc",
+    detail:
+      "His strike also cuts everything close around its target, for 40% of the blow.",
+  },
+  stand: {
+    name: "Stand fast",
+    detail: "Enemies within his reach walk 25% slower.",
+  },
+  lamp: {
+    name: "A lamp of his own",
+    detail:
+      "He always strikes as if standing in lantern light, and the cold cannot slow him.",
+  },
+};
+for (const [id, def] of Object.entries(TEACHINGS))
+  BLESSINGS[id] = { ...def, teaching: true };
 BLESSINGS.chain.lantern = true;
 BLESSINGS.kindle.flare = BLESSINGS.reserves.flare = true;
 BLESSINGS.shelter.economy = BLESSINGS.salvage.economy = true;

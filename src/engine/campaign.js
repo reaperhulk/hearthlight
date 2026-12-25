@@ -316,7 +316,9 @@ export function migrateGame(saved) {
       ? saved.round.challenge
       : "standard";
     if (state.round.phase === "day" && state.round.offers.length)
-      state.round.offers = blessingOffers(state.round);
+      state.round.offers = BLESSINGS[state.round.offers[0]].teaching
+        ? teachings(state.round)
+        : blessingOffers(state.round);
     if (state.round.phase === "night" && !state.round.paused)
       return command(state, { type: "pause" });
     state.round.paused = true;
@@ -615,12 +617,21 @@ export function hasFutureDawn(r) {
   return r.endless || r.night < TOWNS[r.town].nights;
 }
 
+// The Steadfast Warden learns one thing at the next dawn, the Radiant another.
+export function teachings(r) {
+  if (!(r.skies >= 5) || r.scenario) return [];
+  const all = Object.keys(BLESSINGS).filter((id) => BLESSINGS[id].teaching);
+  const left = all.filter((id) => !r.blessings.includes(id));
+  const due = wardenRank(r.stats.wardenKills) - 1;
+  return all.length - left.length < due ? left : [];
+}
 export function blessingOffers(r) {
   const finalNight = !hasFutureDawn(r);
   const hasLantern = r.slots.some((s) => s.building?.type === "lantern");
   const available = Object.keys(BLESSINGS).filter((id) => {
     const def = BLESSINGS[id];
     return (
+      !def.teaching &&
       !r.blessings.includes(id) &&
       (r.challenge !== "no-bursts" || !def.flare) &&
       (!def.building || OATHS[r.challenge]?.bans !== def.building) &&
@@ -857,7 +868,8 @@ export function buildingRange(b, r, site = null) {
 export function wardenReach(r) {
   return 0.14 * (r.blessings.includes("reach") ? 1.35 : 1);
 }
-export function wardenDamage(r, lamp = null) {
+export function wardenDamage(r, lit = null) {
+  const lamp = lit || (r.blessings.includes("lamp") && OWN_LAMP);
   return (
     6 +
     (r.kit === "ranger" ? 2 : 0) +
@@ -1200,7 +1212,7 @@ function applyCommand(state, action) {
     }
     if (action.type === "blessing" && r.offers.includes(action.id)) {
       r.blessings.push(action.id);
-      r.offers = [];
+      r.offers = BLESSINGS[action.id].teaching ? [] : teachings(r);
       event(r, "blessing");
       return record();
     }
@@ -1564,6 +1576,9 @@ const HEAVY = ["brute", "king", "mother", "queen", "slag"];
 export const DIVE = 5;
 const CRACKS = { warden: 1, twins: 1, thorns: 2 };
 const BELL_CRACK = 3;
+// How far the wide arc carries, and the light he brings himself.
+const ARC = 0.08;
+const OWN_LAMP = { building: { branch: null, craft: 0 } };
 function crack(r, enemy, n) {
   if (!(enemy.shell > 0)) return;
   enemy.shell = Math.max(0, enemy.shell - n);
@@ -1620,8 +1635,12 @@ function simulate(r) {
     lanterns.find(
       (s) => s.building && distance(s, point) <= buildingRange(s.building, r),
     );
+  const learned = (id) => r.blessings.includes(id);
   const cold =
-    r.town === "frost" && distance(w, { x: 0.5, y: 0.5 }) > 0.16 && !litBy(w);
+    r.town === "frost" &&
+    distance(w, { x: 0.5, y: 0.5 }) > 0.16 &&
+    !learned("lamp") &&
+    !litBy(w);
   const travel =
     0.19 *
     STEP *
@@ -1732,11 +1751,20 @@ function simulate(r) {
     .sort((a, b) => b.progress - a.progress);
   w.targetEnemy = w.deployed ? (threats[0]?.id ?? null) : null;
   if (w.deployed && w.cooldown < 1e-8 && threats.length) {
-    const lamp = litBy(w),
+    const lamp = litBy(w) || (learned("lamp") && OWN_LAMP),
       damage = wardenDamage(r, lamp);
     hurt(threats[0], damage, "warden", { x: w.x, y: w.y });
     if (lamp && r.blessings.includes("chain") && threats[1])
       hurt(threats[1], damage, "warden", { x: w.x, y: w.y });
+    if (learned("arc")) {
+      const heart = positions.get(threats[0].id);
+      for (const enemy of r.enemies)
+        if (
+          enemy !== threats[0] &&
+          distance(heart, positions.get(enemy.id)) < ARC
+        )
+          hurt(enemy, damage * 0.4, "warden", heart);
+    }
     w.cooldown = r.blessings.includes("steady") ? 0.85 : 1.1;
   }
   const post = twinsPost(r);
@@ -1907,6 +1935,11 @@ function simulate(r) {
               STEP *
               (0.405 / routeLength(r.town, enemy.lane, r.layout)) *
               (lamp ? (lamp.building.branch === "reach" ? 0.5 : 0.7) : 1) *
+              (learned("stand") &&
+              w.deployed &&
+              distance(w, positions.get(enemy.id)) < wardenReach(r)
+                ? 0.75
+                : 1) *
               (near("herald", enemy) ? 1.45 : 1) *
               (under ? 1.4 : 1) *
               (enemy.type === "slag" && enemy.enraged ? 1.35 : 1) *
@@ -2098,9 +2131,7 @@ function simulate(r) {
       r.skies >= 2 ? stirring(r) : 0,
       Number(r.skies || 0),
     );
-    if (r.completed % 2 === 0) {
-      r.offers = blessingOffers(r);
-    }
+    r.offers = r.completed % 2 === 0 ? blessingOffers(r) : teachings(r);
     r.visitor = visitorAt(r);
     event(r, "dawn");
     tale(
