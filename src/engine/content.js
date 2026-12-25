@@ -475,6 +475,87 @@ export const VISITORS = {
     },
   },
 };
+// Newer callers, met only in vigils begun since they took to the road.
+Object.assign(VISITORS, {
+  beekeeper: {
+    since: 3,
+    name: "A beekeeper, humming",
+    text: "“They like it here. They would like it better with clover.”",
+    options: {
+      hives: {
+        name: "Set her hives in your fields",
+        detail: "Every farm standing at dawn pays 7 extra Glow.",
+      },
+      honey: {
+        name: "Buy honey for the Hearth-side · 8 Glow",
+        cost: 8,
+        detail: "The Hearth recovers 25.",
+      },
+    },
+  },
+  lamplighter: {
+    since: 3,
+    name: "A lamplighter off the coast road",
+    text: "“Good glass. Poor oil. I can fix one of those before dark.”",
+    options: {
+      oil: {
+        name: "Fill the lanterns · 7 Glow",
+        cost: 7,
+        detail: "Lantern light reaches 25% farther tonight.",
+      },
+      ladder: { name: "Lend him a ladder and a bed", detail: "Gain 7 Glow." },
+    },
+  },
+  twins: {
+    since: 3,
+    name: "Two old wardens, retired",
+    text: "“We only came for the soup.” They have brought their staffs.",
+    options: {
+      stand: {
+        name: "Ask them to stand one more night · 14 Glow",
+        cost: 14,
+        detail:
+          "They hold the middle of tonight’s busiest road, striking for 5.",
+      },
+      soup: {
+        name: "Give them soup",
+        detail: "They leave a purse. Gain 8 Glow.",
+      },
+    },
+  },
+  child: {
+    since: 3,
+    name: "A child with a paper lantern",
+    text: "“I walked here by myself. I was only a bit scared.”",
+    options: {
+      home: {
+        name: "Have the Warden walk her home",
+        detail:
+          "Word spreads. Counts as five banished toward the Warden’s rank.",
+      },
+      candle: {
+        name: "Let her light a candle here",
+        detail: "The Hearth recovers 10.",
+      },
+    },
+  },
+  tinker: {
+    since: 3,
+    name: "A tinker who buys odd things",
+    text: "“Bottled starlight, is it? I’ll take one off your hands.”",
+    options: {
+      flare: {
+        name: "Sell one of tonight’s flares",
+        detail: "Gain 16 Glow. One less Hearth flare tonight.",
+      },
+      polish: {
+        name: "Have the bells and arrowheads polished · 9 Glow",
+        cost: 9,
+        detail: "Towers and bells deal 2 extra damage tonight.",
+      },
+    },
+  },
+});
 // Orders of merit within one vigil, earned by the Warden's own hand.
 export const RANKS = [
   { name: "Warden", kills: 0 },

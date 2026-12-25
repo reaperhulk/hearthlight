@@ -712,6 +712,8 @@ const CLOAKS = [
   ["#2f7f95", "#74c3d6", "#3c93aa", "#f3cf80"],
   ["#4b5fa8", "#93a8e6", "#5a70bd", "#ffd98a"],
   ["#d9b45e", "#fff0bd", "#e8c878", "#ffffff"],
+  // The two old wardens wear what the road has left them.
+  ["#7d6a58", "#b39d83", "#8f7b66", "#d8c9a3"],
 ];
 export function paintWarden(
   ctx,

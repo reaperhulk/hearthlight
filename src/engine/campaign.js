@@ -318,6 +318,9 @@ function validRound(r) {
     !r.tonight ||
     typeof r.tonight !== "object" ||
     Array.isArray(r.tonight) ||
+    (r.tonight.twins &&
+      (!mapLanes(r.town)[r.tonight.twins.lane] ||
+        !Number.isFinite(r.tonight.twins.cooldown))) ||
     !Array.isArray(r.projectiles) ||
     r.projectiles.length > 96 ||
     !Array.isArray(r.ruins) ||
@@ -580,12 +583,19 @@ export function blessingOffers(r) {
 export function visitorAt(r) {
   if (r.town === "first" || r.scenario || r.completed % 2 === 0) return null;
   const order = drawOrder(
-    Object.keys(VISITORS),
+    Object.keys(VISITORS).filter(
+      (id) => (VISITORS[id].since || 0) <= Number(r.skies || 0),
+    ),
     r.seed + Math.floor(r.completed / 12) * 6151 + 17,
   );
   const callers = order.filter(
     (id) =>
-      (id !== "chandler" || r.challenge !== "no-bursts") &&
+      (!["chandler", "tinker"].includes(id) || r.challenge !== "no-bursts") &&
+      (id !== "beekeeper" ||
+        (hasFutureDawn(r) &&
+          r.slots.some((s) => s.building?.type === "farm"))) &&
+      (id !== "lamplighter" ||
+        r.slots.some((s) => s.building?.type === "lantern")) &&
       (id !== "crow" || hasFutureDawn(r)),
   );
   return callers[((r.completed - 1) / 2) % callers.length];
@@ -611,7 +621,7 @@ export function startGame(
   endless = false,
   challenge = "standard",
   tier = 0,
-  skies = 2,
+  skies = 3,
 ) {
   if (
     state.round ||
@@ -770,7 +780,9 @@ export function buildingRange(b, r, site = null) {
   if (b.type === "bell") return BUILDINGS.bell.range * (sky.peal || 1);
   if (b.type === "lantern")
     return (
-      (b.branch === "reach" ? 0.33 : BUILDINGS.lantern.range) * (sky.glow || 1)
+      (b.branch === "reach" ? 0.33 : BUILDINGS.lantern.range) *
+      (sky.glow || 1) *
+      (r?.tonight?.oil ? 1.25 : 1)
     );
   if (b.type !== "tower") return 0;
   const dim =
@@ -1142,7 +1154,7 @@ function applyCommand(state, action) {
           ? 0
           : flareCharges(r.kit, r.keepsakes) +
             (r.blessings.includes("reserves") ? 1 : 0) +
-            (r.tonight.flare ? 1 : 0) +
+            Number(r.tonight.flare || 0) +
             (weather(r).flare || 0);
       r.visitor = null;
       r.assault = 1;
@@ -1256,6 +1268,12 @@ export const MEND = 20;
 export function mendCost(r) {
   return 6 + 4 * (r.tonight?.mends || 0);
 }
+// Hives pay for every farm that is still there at dawn.
+function hiveGlow(r) {
+  return r.tonight.hives
+    ? 7 * r.slots.filter((s) => s.building?.type === "farm").length
+    : 0;
+}
 export function mendable(r, lane) {
   return r.slots.filter(
     (s) =>
@@ -1278,6 +1296,19 @@ export function beckonGlow(r) {
 }
 // Seconds between the Pale mother's calls.
 export const CALL = 9;
+function busiest(r) {
+  const load = mapLanes(r.town).map(
+    (lane) => r.wave.filter((e) => e.lane === lane.id).length,
+  );
+  return load.indexOf(Math.max(...load));
+}
+// Where the two old wardens make their stand.
+export function twinsPost(r) {
+  const twins = r.tonight?.twins;
+  return twins
+    ? routePoint(mapLanes(r.town)[twins.lane], 0.56, r.town, RULES, r.layout)
+    : null;
+}
 function welcome(r, id) {
   const { options, name } = VISITORS[r.visitor];
   if (!known(options, id) || r.glow < (options[id].cost || 0)) return false;
@@ -1314,6 +1345,24 @@ function welcome(r, id) {
     feed: () => (r.glow += 5),
     drill: () => (r.tonight.drill = true),
     story: () => heal(8),
+    hives: () => (r.tonight.hives = true),
+    honey: () => heal(25),
+    oil: () => (r.tonight.oil = true),
+    ladder: () => (r.glow += 7),
+    stand: () => (r.tonight.twins = { lane: busiest(r), cooldown: 0 }),
+    soup: () => (r.glow += 8),
+    home: () => {
+      const rank = wardenRank(r.stats.wardenKills);
+      r.stats.wardenKills += 5;
+      if (wardenRank(r.stats.wardenKills) > rank)
+        tale(r, `Your Warden is now a ${RANKS[rank + 1].name}.`);
+    },
+    candle: () => heal(10),
+    flare: () => {
+      r.glow += 16;
+      r.tonight.flare = -1;
+    },
+    polish: () => (r.tonight.polish = true),
   };
   effects[id]();
   r.visitor = null;
@@ -1494,8 +1543,9 @@ function simulate(r) {
         near("mist", enemy) || (enemy.type === "mist" && enemy.stun <= 0);
       const damage =
         (b.branch === "pierce" ? 10 : BUILDINGS.tower.damage) *
-        (1 + CRAFT.tower.damage * (b.craft || 0)) *
-        (mist && b.branch !== "pierce" ? 0.65 : 1);
+          (1 + CRAFT.tower.damage * (b.craft || 0)) *
+          (mist && b.branch !== "pierce" ? 0.65 : 1) +
+        (r.tonight.polish ? 2 : 0);
       const from = { x: slot.x, y: slot.y };
       r.projectiles.push({ target: enemy.id, damage, from, ttl: 0.15 });
       event(r, "shot", {
@@ -1525,6 +1575,21 @@ function simulate(r) {
     if (lamp && r.blessings.includes("chain") && threats[1])
       hurt(threats[1], damage, "warden", { x: w.x, y: w.y });
     w.cooldown = r.blessings.includes("steady") ? 0.85 : 1.1;
+  }
+  const post = twinsPost(r);
+  if (post) {
+    const twins = { ...r.tonight.twins };
+    twins.cooldown = Math.max(0, twins.cooldown - STEP);
+    const foe =
+      twins.cooldown < 1e-8 &&
+      r.enemies
+        .filter((e) => e.hp > 0 && distance(post, positions.get(e.id)) < 0.12)
+        .sort((a, b) => b.progress - a.progress)[0];
+    if (foe) {
+      hurt(foe, 5, "twins", post);
+      twins.cooldown = 0.9;
+    }
+    r.tonight.twins = twins;
   }
   const born = [];
   for (const enemy of r.enemies) {
@@ -1771,7 +1836,7 @@ function simulate(r) {
       income:
         !r.endless && r.completed >= TOWNS[r.town].nights
           ? 0
-          : dawnIncome(r) + beckonGlow(r),
+          : dawnIncome(r) + beckonGlow(r) + hiveGlow(r),
       farms: r.slots
         .filter((s) => s.building?.type === "farm")
         .reduce((sum, s) => sum + farmIncome(s.building, r.kit), 0),
@@ -1789,7 +1854,7 @@ function simulate(r) {
       tale(r, "The beacon is whole. The village will see another spring.");
       return;
     }
-    r.glow += dawnIncome(r) + beckonGlow(r);
+    r.glow += dawnIncome(r) + beckonGlow(r) + hiveGlow(r);
     if (r.tonight.wager === r.stats.damage) {
       r.glow += 28;
       tale(r, "The crow returns, and leaves two coins and then some.");
@@ -1842,7 +1907,8 @@ function toll(r, slot, positions, hurt) {
     (weather(r).tolls || BUILDINGS.bell.interval) -
     CRAFT.bell.haste * (b.craft || 0);
   for (const enemy of heard) {
-    if (b.branch === "toll") hurt(enemy, 5, "bell", { x: slot.x, y: slot.y });
+    const strike = (b.branch === "toll" ? 5 : 0) + (r.tonight.polish ? 2 : 0);
+    if (strike) hurt(enemy, strike, "bell", { x: slot.x, y: slot.y });
     if (enemy.deaf > 0 || enemy.hp <= 0) continue;
     if (enemy.warned) {
       r.stats.interrupts++;
@@ -1920,7 +1986,7 @@ export function replayRound(record) {
         record.endless,
         record.challenge || "standard",
         record.tier || 0,
-        record.skies === 2 ? 2 : Boolean(record.skies),
+        [2, 3].includes(record.skies) ? record.skies : Boolean(record.skies),
       );
   for (const action of record.commands) {
     if (

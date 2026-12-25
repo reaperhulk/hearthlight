@@ -35,6 +35,11 @@ const GREETING = {
   fletcher: "arrows",
   crow: "wager",
   drummer: "drill",
+  beekeeper: "hives",
+  lamplighter: "ladder",
+  twins: "stand",
+  child: "home",
+  tinker: "polish",
 };
 export function veteranDay(state) {
   let s = state;

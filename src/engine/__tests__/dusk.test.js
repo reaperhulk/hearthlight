@@ -304,13 +304,60 @@ describe("strays on harder tiers", () => {
   });
   it("replay exactly", () => {
     const end = playTier("meadow", 1, 9).round;
-    expect(end.skies).toBe(2);
+    expect(end.skies).toBe(3);
     const again = replayRound(end).round;
     expect([again.phase, again.heart, again.time]).toEqual([
       end.phase,
       end.heart,
       end.time,
     ]);
+  });
+});
+
+describe("newer callers", () => {
+  const visited = (visitor, id, change = (r) => r) => {
+    const s = startGame(veteran(), "meadow", 4);
+    const round = change({
+      ...s.round,
+      night: 2,
+      completed: 1,
+      visitor,
+      glow: 40,
+    });
+    return command({ ...s, round }, { type: "visitor", id });
+  };
+  it("stay off the roads of older vigils", () => {
+    const names = new Set();
+    for (let seed = 0; seed < 60; seed++) {
+      const { round } = startGame(veteran(), "meadow", seed);
+      names.add(visitorAt({ ...round, completed: 1, skies: 2 }));
+    }
+    for (const id of names) expect(VISITORS[id].since).toBeUndefined();
+  });
+  it("trade a flare for Glow", () => {
+    let s = visited("tinker", "flare");
+    expect(s.round.glow).toBe(56);
+    s = command(s, { type: "start" });
+    expect(s.round.bursts).toBe(2);
+  });
+  it("send two old wardens to the busiest road", () => {
+    let s = visited("twins", "stand");
+    s = command(s, { type: "start" });
+    s = advance(s, 30);
+    expect(
+      s.round.events.some((e) => e.type === "hit" && e.source === "twins") ||
+        s.round.stats.kills > 0,
+    ).toBe(true);
+    const saved = JSON.parse(JSON.stringify(s));
+    expect(migrateGame(saved).round.tonight.twins.lane).toBeTypeOf("number");
+    saved.round.tonight.twins.lane = 44;
+    expect(migrateGame(saved).round).toBeNull();
+  });
+  it("lengthen lantern light for a night", () => {
+    const { round } = visited("lamplighter", "oil");
+    expect(buildingRange({ type: "lantern" }, round)).toBeCloseTo(
+      buildingRange({ type: "lantern" }, { ...round, tonight: {} }) * 1.25,
+    );
   });
 });
 

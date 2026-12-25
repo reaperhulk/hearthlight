@@ -9,6 +9,7 @@ import {
 import {
   buildingRange,
   enemyPosition,
+  twinsPost,
   wardenReach,
 } from "../engine/campaign.js";
 import {
@@ -587,6 +588,24 @@ export function paintLiving(
     rank: r.rules >= 5 ? wardenRank(r.stats.wardenKills) : 0,
   });
 
+  const post = night && r.rules >= 5 && twinsPost(r);
+  if (post) {
+    const { x, y } = pt(post);
+    const blow = r.events.findLast(
+      (e) => e.type === "hit" && e.source === "twins",
+    );
+    const swing = blow ? Math.max(0, 1 - (r.time - blow.time) / 0.25) : 0;
+    for (const [i, dx, dy] of [
+      [0, -13, -5],
+      [1, 12, 5],
+    ])
+      paintWarden(ctx, x + dx, y + dy, clock + i, {
+        left: blow ? blow.to.x < post.x : i === 0,
+        moving: false,
+        strike: swing,
+        rank: 4,
+      });
+  }
   for (const e of r.events) {
     const age = effectTimes
       ? clock - (effectTimes.get(e.id) ?? clock)
