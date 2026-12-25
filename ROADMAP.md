@@ -37,6 +37,7 @@
 - [x] Salts that colour the Hearth, so Embers still buy something late on.
 - [x] Daylife: gardeners hoe, somebody mends the worst wall and walkers go as far
       as the last standing building. Paint only, and none of it under reduced motion.
+      Sheep, goats, a heron, skaters and gulls keep to their own towns.
 - [x] Two of the Warden’s four lessons lagged. Given one lesson each, a script at
       Cold ashes won 69 of 96 with the wide arc, 54 with the lamp, but 15–21
       standing fast and 10–14 with the long stride. Standing fast now pays for

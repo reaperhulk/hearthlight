@@ -100,6 +100,140 @@ function flock(ctx, clock) {
     );
   }
 }
+// Each place keeps its own company by day.
+const loop = (clock, i, [x, y, rx, ry]) => {
+  // A lazy figure of eight that stays well inside the edge of the ice.
+  const a = clock * (0.42 + i * 0.07) + i * 2.4;
+  return [x + Math.sin(a) * rx * 0.62, y + Math.sin(a * 2) * ry * 0.42];
+};
+function skaters(ctx, clock) {
+  const lakes = [
+    [588, 236, 92, 66],
+    [588, 236, 92, 66],
+    [140, 262, 74, 48],
+  ];
+  lakes.forEach((lake, i) => {
+    const trail = Array.from({ length: 9 }, (_, j) =>
+      loop(clock - j * 0.16, i, lake),
+    );
+    line(
+      ctx,
+      trail.map(([x, y]) => [x, y + 8]),
+      "#ffffff70",
+      1.2,
+    );
+    const [x, y] = trail[0];
+    villager(ctx, x, y, i + 2, { left: trail[1][0] > x });
+  });
+}
+function heron(ctx, clock) {
+  const x = 178,
+    y = 306,
+    f = (clock % 9) / 9,
+    dip = f > 0.8 ? Math.sin(((f - 0.8) / 0.2) * Math.PI) : 0;
+  const head = [x + 11 + dip * 6, y - 21 + dip * 24];
+  line(
+    ctx,
+    [
+      [x, y],
+      [x - 1, y + 14],
+    ],
+    "#4a4436",
+    1.6,
+  );
+  ellipse(ctx, x - 2, y - 3, 10, 5.5, "#b9c6cc", -0.35);
+  ellipse(ctx, x - 7, y - 1, 6, 3, "#6d7f8c", -0.5);
+  line(
+    ctx,
+    [[x + 5, y - 6], [x + 5 + dip * 5, y - 14 + dip * 9], head],
+    "#d6dfe0",
+    2.8,
+  );
+  circle(ctx, ...head, 2.6, "#e6ebe8");
+  line(ctx, [head, [head[0] + 8, head[1] + 1 + dip * 5]], "#d9a04e", 1.8);
+  if (f > 0.9) {
+    const spread = (f - 0.9) * 10;
+    ctx.strokeStyle = `rgba(205,232,226,${(1 - spread) * 0.7})`;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.ellipse(x + 20, y + 12, 4 + spread * 12, 2 + spread * 5, 0, 0, TAU);
+    ctx.stroke();
+  }
+}
+function grazers(ctx, clock, spots, coat, face) {
+  spots.forEach(([x, y], i) => {
+    // Each looks up now and then, and none at the same moment.
+    const up = Math.sin(clock * 0.5 + i * 2.3) > 0.55 ? 1 : 0,
+      left = i % 2 ? -1 : 1,
+      chew = up ? 0 : Math.sin(clock * 5 + i) * 0.8;
+    ellipse(ctx, x, y + 9, 12, 3, "#10201a50");
+    for (const dx of [-6, -3, 4, 7])
+      line(
+        ctx,
+        [
+          [x + dx, y + 3],
+          [x + dx, y + 9],
+        ],
+        face,
+        1.8,
+      );
+    ellipse(ctx, x, y, 11, 7, coat);
+    circle(ctx, x - 5, y - 4, 4, coat);
+    circle(ctx, x + 3, y - 4.5, 4.5, coat);
+    ellipse(ctx, x + left * 13, y + (up ? -5 : 4) + chew, 4, 3, face);
+  });
+}
+function gulls(ctx, clock) {
+  [
+    [572, 214],
+    [556, 236],
+    [604, 452],
+  ].forEach(([x, y], i) => {
+    const hop = Math.max(0, Math.sin(clock * 1.1 + i * 2)) ** 12 * 5,
+      left = i % 2 ? -1 : 1;
+    ellipse(ctx, x, y + 5, 6, 2, "#10201a40");
+    ellipse(ctx, x, y - hop, 6.5, 4, "#f3f1e6", -0.2 * left);
+    ellipse(ctx, x - left * 3.5, y - 1 - hop, 5, 2.2, "#9aa7ae", -0.2 * left);
+    circle(ctx, x + left * 5, y - 5 - hop, 2.7, "#f8f6ec");
+    line(
+      ctx,
+      [
+        [x + left * 7, y - 5 - hop],
+        [x + left * 10.5, y - 4.3 - hop],
+      ],
+      "#e2a13f",
+      1.7,
+    );
+  });
+}
+const COMPANY = {
+  meadow: (ctx, clock) =>
+    grazers(
+      ctx,
+      clock,
+      [
+        [236, 560],
+        [268, 582],
+        [212, 590],
+      ],
+      "#ece7d6",
+      "#3c3733",
+    ),
+  ridge: (ctx, clock) =>
+    grazers(
+      ctx,
+      clock,
+      [
+        [214, 178],
+        [246, 196],
+      ],
+      "#c4b69c",
+      "#594d43",
+    ),
+  marsh: heron,
+  frost: skaters,
+  shore: gulls,
+};
 export function paintDaylife(ctx, r, lanes, clock) {
   for (let i = 0; i < Math.min(4, 2 + r.completed); i++) {
     const a = clock * (i % 2 ? -0.16 : 0.13) + i * 1.9;
@@ -111,6 +245,7 @@ export function paintDaylife(ctx, r, lanes, clock) {
       { step: clock * 6 + i, left: Math.sin(a) * (i % 2 ? -1 : 1) > 0 },
     );
   }
+  COMPANY[r.town]?.(ctx, clock);
   lanes.forEach((lane, i) => walker(ctx, r, lane, clock, i));
   const worst = r.slots
     .filter((s) => s.building && s.building.hp < maxHp(s.building, r) * 0.75)
