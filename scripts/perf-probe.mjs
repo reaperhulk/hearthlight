@@ -10,15 +10,16 @@ const arg = (flag, fallback) => {
 const throttle = arg("--throttle", 4),
   seconds = arg("--seconds", 4),
   repeats = arg("--repeat", 3);
-if (
-  !(
-    throttle >= 1 &&
-    seconds >= 1 &&
-    seconds <= 8 &&
-    repeats >= 1 &&
-    repeats <= 10
-  )
-)
+// --only ridge-battle,full-battle narrows a local comparison; CI runs all scenes.
+const onlyFlag = process.argv.indexOf("--only");
+const only = onlyFlag < 0 ? null : process.argv[onlyFlag + 1].split(",");
+if (!(
+  throttle >= 1 &&
+  seconds >= 1 &&
+  seconds <= 8 &&
+  repeats >= 1 &&
+  repeats <= 10
+))
   throw new Error("Use throttle >= 1, seconds 1–8 and repeat 1–10.");
 const percentile = (values, p) =>
   [...values].sort((a, b) => a - b)[
@@ -48,6 +49,7 @@ try {
     "audio-start",
     "sustained-battle",
   ]) {
+    if (only && !only.includes(name)) continue;
     const fixtureName = ["cold-start", "placement", "audio-start"].includes(
       name,
     )

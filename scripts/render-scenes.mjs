@@ -8,6 +8,7 @@ import {
   SIZE,
   paintGround,
   paintBuildings,
+  paintLight,
   paintLiving,
 } from "../src/ui/village-draw.js";
 globalThis.document = { createElement: () => createCanvas(60, 72) };
@@ -16,25 +17,20 @@ mkdirSync(out, { recursive: true });
 const draw = (name, state) => {
   const final = createCanvas(SIZE, SIZE),
     ctx = final.getContext("2d");
-  const ground = createCanvas(SIZE, SIZE),
+  const light = createCanvas(SIZE, SIZE),
+    ground = createCanvas(SIZE, SIZE),
     town = createCanvas(SIZE, SIZE),
     live = createCanvas(SIZE, SIZE);
-  paintGround(
-    ground.getContext("2d"),
-    state.round.town,
-    state.round.phase === "night",
-  );
+  paintGround(ground.getContext("2d"), state.round.town);
+  paintLight(light.getContext("2d"), state.round);
   paintBuildings(town.getContext("2d"), state.round);
-  paintLiving(
-    live.getContext("2d"),
-    state.round,
-    state.round,
-    1,
-    "0-1",
-    true,
-    state.round.time,
-  );
-  for (const layer of [ground, town, live]) ctx.drawImage(layer, 0, 0);
+  paintLiving(live.getContext("2d"), state.round, state.round, 1, {
+    selected: "0-1",
+    clock: state.round.time,
+  });
+  const night = state.round.phase === "night";
+  for (const layer of [ground, town, ...(night ? [light] : []), live])
+    ctx.drawImage(layer, 0, 0);
   writeFileSync(`${out}/${name}.png`, final.toBuffer("image/png"));
 };
 let state = startGame(freshGame(), "first", 42);

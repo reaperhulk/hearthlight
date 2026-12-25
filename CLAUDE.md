@@ -20,6 +20,10 @@ criteria.
 - `src/ui/useVillagePersistence.js`: autosave, recovery and tab arbitration.
 - `src/ui/Workbench.jsx`, `src/engine/replay-view.js`: separate local editor and indexed replay.
 - `src/ui/VillageMap.jsx`, `village-draw.js`: layered Canvas2D battlefield.
+  Scenery, buildings and (once dusk settles) shadows share one static canvas;
+  the living canvas lowers its own resolution on a slow device.
+- `src/ui/art/`: terrain, buildings, creatures, night light and particles.
+  Particles and queue spacing are cosmetic and never feed the simulation.
 - `src/ui/score.js`: original procedural music, effects, ambience buses.
 - `scripts/campaign-balance.js`: explicit scripted policies and balance gate.
 - `scripts/scenes.mjs`: reachable production-map fixtures.

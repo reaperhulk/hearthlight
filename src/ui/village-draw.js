@@ -1,641 +1,243 @@
+import { ENEMIES, TOWNS, mapLanes, routePoint } from "../engine/content.js";
+import { buildingRange, enemyPosition } from "../engine/campaign.js";
 import {
-  BUILDINGS,
-  ENEMIES,
-  TOWNS,
-  createMap,
-  mapLanes,
-  routePoint,
-} from "../engine/content.js";
-import { buildingRange, maxHp, enemyPosition } from "../engine/campaign.js";
+  SIZE,
+  TAU,
+  blob,
+  circle,
+  ellipse,
+  line,
+  path,
+  glow,
+  pt,
+} from "./art/shapes.js";
+import { MILL, paintSails } from "./art/buildings.js";
+import { HEAD, paintCreature, paintWarden } from "./art/creatures.js";
+import { boltStyle } from "./art/effects.js";
 
-export const SIZE = 720;
-const hash = (n) => {
-  const v = Math.sin(n * 73.13 + 17.2) * 4327.2;
-  return v - Math.floor(v);
-};
-const pt = (p) => ({ x: p.x * SIZE, y: p.y * SIZE });
-const circle = (ctx, x, y, r, fill) => {
-  ctx.fillStyle = fill;
+export { SIZE };
+export { paintGround } from "./art/ground.js";
+export { paintLight } from "./art/light.js";
+export { drawBuilding, paintBuildings } from "./art/buildings.js";
+
+function roadLine(ctx, r, lane, color, width, steps = 24) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
   ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.fill();
-};
-function path(ctx, points, fill, stroke, width = 1) {
-  ctx.beginPath();
-  points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-  ctx.closePath();
-  if (fill) {
-    ctx.fillStyle = fill;
-    ctx.fill();
+  for (let i = 0; i <= steps; i++) {
+    const p = pt(routePoint(lane, i / steps, r.town, r.rules || 2, r.layout));
+    if (i) ctx.lineTo(p.x, p.y);
+    else ctx.moveTo(p.x, p.y);
   }
-  if (stroke) {
-    ctx.strokeStyle = stroke;
-    ctx.lineWidth = width;
-    ctx.stroke();
-  }
+  ctx.stroke();
 }
-function tree(ctx, x, y, s, tone) {
-  ctx.fillStyle = "#343c32";
-  ctx.fillRect(x - s * 0.08, y, s * 0.16, s * 0.65);
-  path(
-    ctx,
-    [
-      [x, y - s],
-      [x - s * 0.58, y + s * 0.3],
-      [x + s * 0.58, y + s * 0.3],
-    ],
-    tone,
-  );
-  path(
-    ctx,
-    [
-      [x, y - s],
-      [x, y + s * 0.3],
-      [x + s * 0.58, y + s * 0.3],
-    ],
-    "#132c29",
-  );
+function ring(ctx, x, y, radius, color, width, from = 0, to = TAU) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, from, to);
+  ctx.stroke();
+}
+function tag(ctx, text, x, y, color, back = "#1b1620e6") {
+  ctx.font = "700 11px system-ui";
+  ctx.textAlign = "center";
+  const half = text.length * 3.7 + 7;
+  ctx.fillStyle = back;
+  ctx.fillRect(x - half, y - 11, half * 2, 15);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
 }
 
-export function paintGround(ctx, town, dark = false, rules = 4, layout = null) {
-  ctx.clearRect(0, 0, SIZE, SIZE);
-  ctx.fillStyle = dark ? "#142528" : "#263f36";
-  ctx.fillRect(0, 0, SIZE, SIZE);
-  const ground = ctx.createRadialGradient(360, 360, 40, 360, 360, 355);
-  ground.addColorStop(0, dark ? "#33423a" : "#718064");
-  ground.addColorStop(0.65, dark ? "#223b33" : "#415f44");
-  ground.addColorStop(1, dark ? "#12282b" : "#203c33");
-  ctx.fillStyle = ground;
-  ctx.fillRect(0, 0, SIZE, SIZE);
-  if (town === "marsh") {
-    ctx.strokeStyle = dark ? "#1b454a" : "#49736b";
-    ctx.lineWidth = 70;
-    ctx.beginPath();
-    ctx.moveTo(10, 480);
-    ctx.bezierCurveTo(230, 160, 450, 650, 740, 210);
-    ctx.stroke();
-  }
-  for (let i = 0; i < 100; i++) {
-    const x = hash(i) * SIZE,
-      y = hash(i + 100) * SIZE;
-    circle(ctx, x, y, 0.7 + hash(i + 200) * 1.8, dark ? "#45615a" : "#85936b");
-  }
-  const { lanes, slots } = createMap(town, rules, layout);
-  for (const lane of lanes) {
-    for (const [width, color] of [
-      [34, "#253b31"],
-      [27, dark ? "#5a6250" : "#aa9b72"],
-      [20, dark ? "#666b55" : "#c1b184"],
-    ]) {
-      ctx.strokeStyle = color;
-      ctx.lineWidth = width;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      for (let i = 0; i <= 30; i++) {
-        const p = pt(routePoint(lane, i / 30, town, rules, layout));
-        if (!i) ctx.moveTo(p.x, p.y);
-        else ctx.lineTo(p.x, p.y);
-      }
-      ctx.stroke();
-    }
-    for (let i = 0; i < 20; i++) {
-      const p = pt(routePoint(lane, i / 20, town, rules, layout));
-      circle(
-        ctx,
-        p.x + hash(i + lane.id * 50) * 10 - 5,
-        p.y + 3,
-        1.8,
-        "#746d52",
-      );
-    }
-    const p = pt(routePoint(lane, 0.035, town, rules, layout));
+// The protective veil is one cached image: its soft edge and dashed rim are
+// among the most expensive shapes on the map.
+let veilImage = null;
+function veil() {
+  if (veilImage) return veilImage;
+  veilImage = document.createElement("canvas");
+  veilImage.width = veilImage.height = 416;
+  const ctx = veilImage.getContext("2d");
+  ctx.scale(2, 2);
+  glow(ctx, 104, 104, 0.14 * SIZE, "#a9ecea", 0.19, 0.75);
+  ctx.setLineDash([5, 7]);
+  ring(ctx, 104, 104, 0.14 * SIZE, "#a9ecea88", 1.5);
+  return veilImage;
+}
+
+// The Hearth's flame grows with each night held and gutters as it is hurt.
+function hearth(ctx, r, clock, lively) {
+  for (const a of [0.35, -0.35]) {
     ctx.save();
-    ctx.translate(p.x, p.y);
-    ctx.rotate(lane.angle + Math.PI);
-    path(
-      ctx,
-      [
-        [-7, -7],
-        [4, 0],
-        [-7, 7],
-      ],
-      null,
-      "#ede0ad",
-      2,
-    );
+    ctx.translate(360, 362);
+    ctx.rotate(a);
+    ctx.fillStyle = "#4c3626";
+    ctx.fillRect(-17, -3.5, 34, 7);
+    ctx.fillStyle = "#7a5638";
+    ctx.fillRect(-17, -3.5, 34, 2.4);
     ctx.restore();
   }
-  for (let i = 0; i < 74; i++) {
-    const angle = hash(i + 300) * Math.PI * 2,
-      radius = 285 + hash(i + 400) * 100;
-    const x = 360 + Math.cos(angle) * radius,
-      y = 360 + Math.sin(angle) * radius;
-    const nearRoad = lanes.some((lane) => {
-      const p = pt(routePoint(lane, 0.1, town, rules, layout));
-      return Math.hypot(x - p.x, y - p.y) < 49;
-    });
-    if (!nearRoad)
-      tree(
-        ctx,
-        x,
-        y,
-        20 + hash(i + 500) * 23,
-        dark ? "#26443c" : town === "ridge" ? "#52604a" : "#365b42",
-      );
+  if (r.phase === "lost") {
+    for (let i = 0; i < 4; i++) circle(ctx, 348 + i * 8, 359, 2, "#b8573688");
+    return;
   }
-  for (const slot of slots) {
-    const p = pt(slot);
-    circle(ctx, p.x, p.y + 5, 24, "#152d2580");
-    circle(ctx, p.x, p.y, 23, dark ? "#4b5b45" : "#85916c");
-    ctx.strokeStyle = dark ? "#80907680" : "#b8c096";
-    ctx.lineWidth = 1.2;
-    ctx.setLineDash([3, 5]);
+  const size = (0.72 + 0.3 * (r.heart / 100)) * (1 + r.completed * 0.035);
+  const t = lively ? clock : 0;
+  const halo = 48 * size + (lively ? Math.sin(clock * 7) * 2 : 0);
+  glow(ctx, 360, 344, halo, "#ffc070", 0.46);
+  for (const [w, h, color, speed, offset] of [
+    [15, 46, "#df6b36", 5.1, 0],
+    [11, 36, "#f5a04d", 6.7, 1.6],
+    [7.4, 25, "#ffd278", 8.3, 3.1],
+    [3.8, 14, "#fff6d2", 9.7, 4.4],
+  ]) {
+    const sway = Math.sin(t * speed + offset) * w * 0.32,
+      tall = h * size * (1 + Math.sin(t * speed * 1.37 + offset) * 0.09),
+      half = w * size;
+    ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, 19, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
-  circle(ctx, 360, 360, 55, dark ? "#526353" : "#a2a580");
-  circle(ctx, 360, 360, 47, dark ? "#344138" : "#6e7659");
-  for (let i = 0; i < 15; i++) {
-    const a = (i * Math.PI * 2) / 15;
-    circle(ctx, 360 + Math.cos(a) * 50, 360 + Math.sin(a) * 50, 4, "#c0b590");
-  }
-  // Permanent landmarks give each town a different silhouette.
-  if (town === "marsh") {
-    for (let i = 0; i < 9; i++) {
-      ctx.fillStyle = dark ? "#77725b" : "#c5aa7b";
-      ctx.fillRect(490 + i * 5, 407 - i * 3, 4, 37);
-    }
-    ctx.strokeStyle = "#bdab84";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(488, 406);
-    ctx.lineTo(535, 379);
-    ctx.stroke();
-  } else if (town === "ridge") {
-    for (const [x, y] of [
-      [285, 311],
-      [425, 417],
-      [271, 423],
-    ])
-      path(
-        ctx,
-        [
-          [x - 14, y + 12],
-          [x - 5, y - 22],
-          [x + 9, y - 18],
-          [x + 18, y + 13],
-        ],
-        dark ? "#596662" : "#a2a78a",
-        "#394d44",
-        2,
-      );
-  } else {
-    ctx.fillStyle = "#af9270";
-    ctx.fillRect(445, 398, 16, 30);
-    path(
-      ctx,
-      [
-        [441, 400],
-        [453, 382],
-        [465, 400],
-      ],
-      "#83513d",
-      "#493d30",
-      2,
+    ctx.moveTo(360, 364);
+    ctx.bezierCurveTo(
+      360 - half * 1.7,
+      362,
+      360 - half,
+      364 - tall * 0.55,
+      360 + sway,
+      364 - tall,
     );
-    ctx.strokeStyle = "#dfd1a3";
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.moveTo(437, 383);
-    ctx.lineTo(467, 413);
-    ctx.moveTo(437, 413);
-    ctx.lineTo(467, 383);
-    ctx.stroke();
+    ctx.bezierCurveTo(
+      360 + half * 0.7,
+      364 - tall * 0.6,
+      360 + half * 1.8,
+      360,
+      360,
+      364,
+    );
+    ctx.fill();
   }
 }
-
-function cottage(ctx, x, y, scale = 1) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(scale, scale);
-  path(
-    ctx,
-    [
-      [-20, -6],
-      [17, -6],
-      [17, 21],
-      [-20, 21],
-    ],
-    "#d7c08b",
-    "#433e32",
-    2,
-  );
-  path(
-    ctx,
-    [
-      [-26, -5],
-      [-2, -26],
-      [25, -5],
-    ],
-    "#a96046",
-    "#503c32",
-    2,
-  );
-  ctx.fillStyle = "#553f33";
-  ctx.fillRect(-3, 4, 9, 17);
-  ctx.fillStyle = "#ffd88a";
-  ctx.fillRect(-14, 3, 7, 8);
-  ctx.fillRect(9, 1, 5, 7);
-  ctx.restore();
-}
-
-export function drawBuilding(ctx, type, x, y, scale = 1, branch = null) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(scale, scale);
-  ctx.fillStyle = "#13251d66";
-  ctx.beginPath();
-  ctx.ellipse(2, 16, 24, 8, 0, 0, Math.PI * 2);
-  ctx.fill();
-  if (type === "farm") {
+function beacon(ctx, r, clock, lively) {
+  if (r.phase !== "won") return;
+  const pulse = lively ? Math.sin(clock * 1.7) * 0.06 : 0;
+  const beam = ctx.createLinearGradient(0, 350, 0, 0);
+  beam.addColorStop(0, `rgba(255,232,165,${0.5 + pulse})`);
+  beam.addColorStop(1, "rgba(255,232,165,0)");
+  for (const w of [12, 26, 44]) {
+    ctx.globalAlpha = 0.45;
     path(
       ctx,
       [
-        [-25, -10],
-        [21, -10],
-        [25, 18],
-        [-22, 18],
+        [360 - w * 0.4, 350],
+        [360 - w * 1.5, 0],
+        [360 + w * 1.5, 0],
+        [360 + w * 0.4, 350],
       ],
-      "#594838",
-      "#a39763",
-      1,
+      beam,
     );
-    for (let row = 0; row < 3; row++)
-      for (let col = 0; col < 5; col++) {
-        const px = -18 + col * 8 + row,
-          py = -5 + row * 8;
-        ctx.strokeStyle = "#b4c776";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(px, py + 4);
-        ctx.lineTo(px, py - 4);
-        ctx.stroke();
-        path(
-          ctx,
-          [
-            [px, py],
-            [px - 4, py - 4],
-            [px - 3, py + 1],
-          ],
-          branch === "harvest" ? "#e8c96e" : "#8bb16b",
-        );
-        path(
-          ctx,
-          [
-            [px, py],
-            [px + 4, py - 5],
-            [px + 3, py + 1],
-          ],
-          "#b6cc7c",
-        );
-      }
-    if (branch === "supplies") {
-      ctx.fillStyle = "#d4be91";
-      ctx.fillRect(13, 6, 15, 12);
-      ctx.strokeStyle = "#86684c";
-      ctx.strokeRect(13, 6, 15, 12);
-    }
-  } else if (type === "wall") {
-    for (let i = 0; i < 6; i++) {
-      const px = -25 + i * 9;
-      path(
-        ctx,
-        [
-          [px, 18],
-          [px, -13],
-          [px + 4, -20],
-          [px + 8, -13],
-          [px + 8, 18],
-        ],
-        branch === "stone" ? "#a1aaa1" : "#ad885a",
-        "#544a36",
-        1.5,
-      );
-    }
-    ctx.fillStyle = branch === "stone" ? "#777f78" : "#705538";
-    ctx.fillRect(-27, -2, 56, 5);
-    ctx.fillRect(-27, 10, 56, 5);
-    if (branch === "thorns")
-      for (let i = 0; i < 5; i++)
-        path(
-          ctx,
-          [
-            [-24 + i * 12, 15],
-            [-29 + i * 12, -5],
-            [-17 + i * 12, 13],
-          ],
-          "#dae0bf",
-          "#667255",
-          1,
-        );
-  } else if (type === "tower") {
-    path(
-      ctx,
-      [
-        [-17, 20],
-        [-12, -24],
-        [13, -24],
-        [19, 20],
-      ],
-      "#cbbd93",
-      "#594f3e",
-      2,
-    );
-    ctx.fillStyle = "#a09171";
-    ctx.fillRect(-14, -8, 29, 5);
-    ctx.fillRect(-16, 7, 33, 4);
-    path(
-      ctx,
-      [
-        [-23, -23],
-        [0, -41],
-        [24, -23],
-      ],
-      branch === "volley" ? "#678e85" : "#af6445",
-      "#654d37",
-      2,
-    );
-    ctx.fillStyle = "#344b45";
-    ctx.fillRect(-5, -18, 10, 14);
-    ctx.strokeStyle = "#efd193";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(-12, -23);
-    ctx.lineTo(15, -33);
-    ctx.stroke();
-    if (branch === "pierce") {
-      ctx.fillStyle = "#efd18a";
-      ctx.fillRect(-2, -42, 4, 14);
-    }
-  } else {
-    ctx.strokeStyle = "#675139";
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.moveTo(0, 18);
-    ctx.lineTo(0, -26);
-    ctx.lineTo(13, -26);
-    ctx.stroke();
-    path(
-      ctx,
-      [
-        [8, -26],
-        [18, -26],
-        [21, -18],
-        [16, -7],
-        [9, -8],
-        [6, -18],
-      ],
-      branch === "courage" ? "#91dece" : "#f2d182",
-      "#755e3f",
-      2,
-    );
-    circle(ctx, 13, -17, 4, "#fff5be");
-    circle(ctx, 0, 20, 7, "#84947b");
   }
-  if (branch) {
-    circle(ctx, 21, 17, 5, "#e8cf8c");
-    circle(ctx, 21, 17, 2, "#53694d");
-  }
-  ctx.restore();
+  ctx.globalAlpha = 1;
 }
-
-export function paintBuildings(ctx, r, contrast = false) {
-  ctx.clearRect(0, 0, SIZE, SIZE);
-  // The square fills with repaired roofs as the vigil progresses.
-  const homes = [
-    [323, 385],
-    [402, 374],
-    [365, 410],
-    [314, 417],
-    [416, 408],
-    [341, 438],
-  ];
-  for (let i = 0; i < homes.length; i++) {
-    const [x, y] = homes[i];
-    if (i < 2 + r.completed) cottage(ctx, x, y, 0.6);
+let flameImage = null;
+function flameSprite() {
+  if (flameImage) return flameImage;
+  flameImage = document.createElement("canvas");
+  flameImage.width = 40;
+  flameImage.height = 48;
+  const ctx = flameImage.getContext("2d");
+  ctx.scale(2, 2);
+  glow(ctx, 10, 13, 10, "#ffce70", 0.6);
+  ellipse(ctx, 10, 14, 2.8, 6, "#ffb257");
+  ellipse(ctx, 10, 15.5, 1.4, 3.2, "#fff4c9");
+  return flameImage;
+}
+// One candle for each night to hold; they light as dawns are earned.
+function candles(ctx, r, clock, lively) {
+  const total = Math.max(TOWNS[r.town].nights, 1),
+    lit = r.endless
+      ? r.completed % total || (r.completed ? total : 0)
+      : r.completed;
+  for (let i = 0; i < total; i++) {
+    const a = -Math.PI / 2 + ((i + 0.5) * TAU) / total;
+    const x = 360 + Math.cos(a) * 45,
+      y = 360 + Math.sin(a) * 45;
+    circle(ctx, x, y, 4.8, "#c3bb99");
+    if (i >= lit) circle(ctx, x, y, 2.4, "#3b3a30");
     else {
-      ctx.strokeStyle = "#a59b78";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(x - 10, y - 3, 20, 14);
-      ctx.fillStyle = "#5c634d";
-      ctx.fillRect(x - 9, y + 5, 18, 4);
+      const h = lively ? Math.sin(clock * 9 + i * 2) * 2 : 0;
+      ctx.drawImage(flameSprite(), x - 10, y - 20 - h, 20, 24 + h);
     }
   }
-  if (r.completed >= 3) {
-    ctx.strokeStyle = "#f0d295";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(310, 372);
-    ctx.quadraticCurveTo(365, 414, 420, 363);
-    ctx.stroke();
-    for (let i = 0; i < 7; i++) {
-      const x = 318 + i * 14,
-        y = 380 + Math.sin((i / 6) * Math.PI) * 10;
-      path(
-        ctx,
-        [
-          [x, y],
-          [x + 7, y],
-          [x + 3, y + 9],
-        ],
-        i % 2 ? "#d08c65" : "#b6cfa0",
-      );
-    }
-  }
-  for (const ruin of r.ruins || []) {
-    const slot = r.slots.find((s) => s.id === ruin.slot);
-    if (!slot || slot.building) continue;
-    const p = pt(slot);
-    for (let i = 0; i < 5; i++) {
-      ctx.save();
-      ctx.translate(p.x + (i - 2) * 7, p.y + hash(i) * 10);
-      ctx.rotate(i * 0.8);
-      ctx.fillStyle = ruin.type === "wall" ? "#887664" : "#7a6653";
-      ctx.fillRect(-6, -3, 12, 6);
-      ctx.restore();
-    }
-  }
-  for (const slot of r.slots)
-    if (slot.building) {
-      const p = pt(slot);
-      if (slot.building.type === "wall" && r.rules >= 4) {
-        const road = pt(
-          routePoint(
-            mapLanes(r.town)[slot.lane],
-            slot.progress,
-            r.town,
-            4,
-            r.layout,
-          ),
-        );
-        ctx.strokeStyle =
-          slot.building.branch === "stone" ? "#a9ada0" : "#bc9169";
-        ctx.lineWidth = 9;
-        ctx.beginPath();
-        ctx.moveTo(p.x, p.y);
-        ctx.lineTo(
-          road.x + (road.x - p.x) * 0.3,
-          road.y + (road.y - p.y) * 0.3,
-        );
-        ctx.stroke();
-      }
-      drawBuilding(
-        ctx,
-        slot.building.type,
-        p.x,
-        p.y,
-        1.12,
-        slot.building.branch,
-      );
-      const hp = slot.building.hp / maxHp(slot.building, r.kit);
-      if (contrast) {
-        ctx.strokeStyle = "#fff4c9";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(p.x - 27, p.y - 26, 54, 51);
-      }
-      if (hp < 0.65) {
-        path(
-          ctx,
-          [
-            [p.x - 4, p.y - 18],
-            [p.x + 2, p.y - 9],
-            [p.x - 3, p.y],
-            [p.x + 5, p.y + 14],
-          ],
-          null,
-          "#322d29",
-          3,
-        );
-      }
-      if (hp < 0.98) {
-        ctx.fillStyle = "#182923";
-        ctx.fillRect(p.x - 19, p.y + 25, 38, 4);
-        ctx.fillStyle = hp < 0.3 ? "#e19174" : "#a5c29b";
-        ctx.fillRect(p.x - 19, p.y + 25, 38 * hp, 4);
-      }
-    }
 }
 
-const sprites = new Map();
-function enemySprite(type) {
-  if (sprites.has(type)) return sprites.get(type);
-  const canvas = document.createElement("canvas");
-  canvas.width = 60;
-  canvas.height = 72;
-  const ctx = canvas.getContext("2d");
-  const size =
-    type === "king" ? 22 : type === "brute" ? 19 : type === "runner" ? 10 : 13;
-  const x = 30,
-    y = 34;
-  circle(ctx, x, y, size + 7, `${ENEMIES[type].color}15`);
-  path(
+function villager(ctx, x, y, tone, clock, i, left) {
+  const bob = Math.abs(Math.sin(clock * 6 + i)) * 1.6;
+  ellipse(ctx, x, y + 8, 6, 2.2, "#10201a55");
+  blob(
     ctx,
     [
-      [x - size, y + size],
-      [x - size * 0.8, y - 4],
-      [x - size * 0.5, y - size],
-      [x + size * 0.5, y - size],
-      [x + size, y],
-      [x + size * 0.8, y + size],
-      [x + 4, y + size - 5],
-      [x - 3, y + size + 3],
+      [x - 5, y + 7 - bob],
+      [x - 3, y - 3 - bob],
+      [x + 3, y - 3 - bob],
+      [x + 5, y + 7 - bob],
     ],
-    ENEMIES[type].color,
-    "#272b3b",
-    2,
+    tone,
+    "#2b2a28",
+    1,
   );
-  if (type === "brute") {
-    path(
+  circle(ctx, x, y - 6 - bob, 3, "#edc79a");
+  ctx.fillStyle = i % 2 ? "#6b4a32" : "#c9a25c";
+  ctx.fillRect(x - 3.5, y - 10 - bob, 7, 3);
+  if (i === 1)
+    line(
       ctx,
       [
-        [x - 16, y - 8],
-        [x - 24, y - 20],
-        [x - 8, y - 16],
+        [x + (left ? -5 : 5), y + 2 - bob],
+        [x + (left ? -10 : 10), y - 8 - bob],
       ],
-      "#dbb6b1",
+      "#8a6742",
+      1.6,
     );
-    path(
-      ctx,
-      [
-        [x + 16, y - 8],
-        [x + 24, y - 20],
-        [x + 8, y - 16],
-      ],
-      "#dbb6b1",
+}
+
+function arrange(r, lanes, placed, effects, dt) {
+  const walls = r.slots.filter((s) => s.building?.type === "wall");
+  const queues = lanes.map(() => []);
+  for (const p of placed) {
+    const { enemy } = p;
+    if (enemy.raid) continue;
+    const n = Number(String(enemy.id).split("-").at(-1)) || 0;
+    const blocked = walls.some(
+      (s) =>
+        s.lane === enemy.lane && Math.abs(s.progress - enemy.progress) < 0.006,
     );
+    const ahead = queues[enemy.lane].filter(
+      (q) => Math.abs(q - enemy.progress) < 0.012,
+    ).length;
+    queues[enemy.lane].push(enemy.progress);
+    const wanted = Math.min(70, (blocked ? 24 : 0) + ahead * 15);
+    const back = effects ? effects.stance(enemy.id, wanted, dt) : wanted;
+    const lane = lanes[enemy.lane];
+    const at = pt(
+        routePoint(lane, enemy.progress, r.town, r.rules || 2, r.layout),
+      ),
+      behind = pt(
+        routePoint(
+          lane,
+          Math.max(0, enemy.progress - 0.05),
+          r.town,
+          r.rules || 2,
+          r.layout,
+        ),
+      );
+    const d = Math.hypot(behind.x - at.x, behind.y - at.y);
+    if (d < 0.5) continue;
+    const ux = (behind.x - at.x) / d,
+      uy = (behind.y - at.y) / d,
+      side = enemy.type === "king" ? 0 : ((n * 2) % 5) - 2;
+    p.x += ux * back - uy * side * 3.6;
+    p.y += uy * back + ux * side * 3.6;
+    p.left = Math.abs(ux) > 0.15 ? ux > 0 : p.x > 380;
   }
-  if (type === "king") {
-    path(
-      ctx,
-      [
-        [10, 21],
-        [5, 7],
-        [15, 12],
-        [19, 2],
-        [29, 14],
-        [41, 2],
-        [45, 12],
-        [55, 7],
-        [50, 21],
-      ],
-      null,
-      "#f1c78c",
-      3,
-    );
-    path(
-      ctx,
-      [
-        [17, 28],
-        [30, 24],
-        [43, 28],
-        [40, 44],
-        [30, 49],
-        [20, 44],
-      ],
-      "#302d37",
-      "#d9ac78",
-      2,
-    );
-    circle(ctx, 30, 17, 4, "#f5d696");
-  }
-  if (type === "runner") {
-    path(
-      ctx,
-      [
-        [19, 39],
-        [7, 43],
-        [18, 34],
-        [32, 38],
-        [49, 46],
-        [40, 48],
-        [29, 42],
-      ],
-      "#c393af",
-    );
-  }
-  if (type === "mist") {
-    ctx.strokeStyle = "#94dbda";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.ellipse(x, y + 2, 23, 9, -0.3, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-  circle(ctx, x - 4, y - 3, 2, "#fff5d6");
-  circle(ctx, x + 4, y - 3, 2, "#fff5d6");
-  sprites.set(type, canvas);
-  return canvas;
 }
 
 export function paintLiving(
@@ -643,460 +245,460 @@ export function paintLiving(
   r,
   previous,
   mix,
-  selected,
-  motion,
-  clock,
-  effectTimes = null,
-  intensity = 1,
-  contrast = false,
+  {
+    selected = null,
+    motion = true,
+    clock = 0,
+    effectTimes = null,
+    intensity = 1,
+    contrast = false,
+    effects = null,
+    dt = 0.016,
+  } = {},
 ) {
   ctx.clearRect(0, 0, SIZE, SIZE);
   const lanes = mapLanes(r.town);
-  const decorative = motion && intensity > 0;
-  const activeRoad =
-    r.phase === "night"
-      ? r.warden.deployed
-        ? r.warden.lane
-        : null
-      : r.slots.find((s) => s.id === selected)?.lane;
-  if (Number.isInteger(activeRoad) && lanes[activeRoad]) {
-    ctx.strokeStyle = contrast ? "#adffdc" : "#a4eed673";
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    for (let i = 0; i <= 24; i++) {
-      const p = pt(
-        routePoint(lanes[activeRoad], i / 24, r.town, r.rules || 2, r.layout),
-      );
-      if (i) ctx.lineTo(p.x, p.y);
-      else ctx.moveTo(p.x, p.y);
-    }
-    ctx.stroke();
-  }
+  const lively = motion && intensity > 0;
+  const night = r.phase === "night";
+  const activeRoad = night
+    ? r.warden.deployed
+      ? r.warden.lane
+      : null
+    : r.slots.find((s) => s.id === selected)?.lane;
   if (contrast)
-    for (const lane of lanes) {
-      ctx.strokeStyle = "#f4e8ba88";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      for (let i = 0; i <= 24; i++) {
-        const p = pt(routePoint(lane, i / 24, r.town, r.rules || 2, r.layout));
-        if (i) ctx.lineTo(p.x, p.y);
-        else ctx.moveTo(p.x, p.y);
-      }
-      ctx.stroke();
+    for (const lane of lanes) roadLine(ctx, r, lane, "#f4e8ba88", 3);
+  if (Number.isInteger(activeRoad) && lanes[activeRoad]) {
+    if (lively) {
+      ctx.setLineDash([14, 16]);
+      ctx.lineDashOffset = -clock * 26;
     }
-  if (selected) {
-    const slot = r.slots.find((s) => s.id === selected);
-    if (slot) {
-      const p = pt(slot);
-      const range = slot.building && buildingRange(slot.building);
-      if (range) {
-        circle(ctx, p.x, p.y, range * SIZE, "#e4d7990c");
-        ctx.strokeStyle = "#e4d79977";
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, range * SIZE, 0, Math.PI * 2);
-        ctx.stroke();
+    roadLine(ctx, r, lanes[activeRoad], contrast ? "#adffdc" : "#a4eed68c", 4);
+    ctx.setLineDash([]);
+    ctx.lineDashOffset = 0;
+  }
+  const chosen = selected && r.slots.find((s) => s.id === selected);
+  if (chosen) {
+    const p = pt(chosen);
+    const range = chosen.building && buildingRange(chosen.building);
+    if (range) {
+      circle(ctx, p.x, p.y, range * SIZE, "#ffe9a21a");
+      ring(ctx, p.x, p.y, range * SIZE, "#ffe9a2a8", 1.8);
+    }
+    ring(ctx, p.x, p.y, 31, "#fff1bb", 2.4);
+  }
+  // Tie lines show which towers stand inside a lantern's field.
+  if (chosen?.building?.type === "lantern" || contrast)
+    for (const lamp of r.slots.filter(
+      (s) => s.building?.type === "lantern" && (contrast || s.id === selected),
+    ))
+      for (const tower of r.slots.filter(
+        (s) =>
+          s.building?.type === "tower" &&
+          Math.hypot(s.x - lamp.x, s.y - lamp.y) <=
+            buildingRange(lamp.building),
+      )) {
+        ctx.setLineDash([3, 7]);
+        line(
+          ctx,
+          [
+            [lamp.x * SIZE, lamp.y * SIZE],
+            [tower.x * SIZE, tower.y * SIZE],
+          ],
+          "#ffe59b",
+          2,
+        );
+        ctx.setLineDash([]);
       }
-      ctx.strokeStyle = "#fff1bb";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 29, 0, Math.PI * 2);
-      ctx.stroke();
+  if (r.town === "first" || r.town === "meadow")
+    paintSails(ctx, lively ? clock * (night ? 0.9 : 0.55) : 0.5);
+  if (lively && !["night", "lost"].includes(r.phase)) {
+    const tones = ["#7e9f94", "#c48f6a", "#a58bb0", "#8ba35e"];
+    for (let i = 0; i < Math.min(4, 2 + r.completed); i++) {
+      const a = clock * (i % 2 ? -0.16 : 0.13) + i * 1.9;
+      const x = 360 + Math.cos(a) * (62 + i * 5),
+        y = 366 + Math.sin(a) * (54 + i * 4);
+      villager(
+        ctx,
+        x,
+        y,
+        tones[i],
+        clock,
+        i,
+        Math.sin(a) * (i % 2 ? -1 : 1) > 0,
+      );
+    }
+    for (const [i, [x, y]] of [
+      [0, [320, 362]],
+      [1, [399, 351]],
+      [2, [362, 389]],
+    ])
+      for (let j = 0; j < 4; j++) {
+        const f = (clock * 0.22 + j * 0.25 + i * 0.1) % 1;
+        circle(
+          ctx,
+          x + Math.sin(f * 5 + i) * 5 + f * 8,
+          y - f * 34,
+          2.5 + f * 6,
+          `rgba(235,235,220,${(1 - f) * 0.2})`,
+        );
+      }
+  }
+  hearth(ctx, r, clock, lively);
+  candles(ctx, r, clock, lively);
+  beacon(ctx, r, clock, lively);
+
+  const before = new Map(previous?.enemies.map((e) => [e.id, e]) || []);
+  const placed = r.enemies
+    .map((enemy) => {
+      const old = before.get(enemy.id);
+      const at = enemyPosition(r, enemy),
+        from = old ? enemyPosition(r, old) : at;
+      return {
+        enemy,
+        moving:
+          motion &&
+          !r.paused &&
+          enemy.stun <= 0 &&
+          Math.hypot(at.x - from.x, at.y - from.y) > 1e-5,
+        left: from.x > at.x + 1e-6 || (from.x === at.x && at.x > 0.53),
+        ...pt({
+          x: from.x + (at.x - from.x) * mix,
+          y: from.y + (at.y - from.y) * mix,
+        }),
+      };
+    })
+    .sort((a, b) => b.enemy.progress - a.enemy.progress);
+  arrange(r, lanes, placed, effects, dt);
+  placed.sort((a, b) => a.y - b.y);
+  effects?.remember(placed);
+  for (const p of placed) {
+    const { enemy } = p;
+    if (enemy.type === "mist" && enemy.stun <= 0) {
+      ctx.drawImage(veil(), p.x - 104, p.y - 104, 208, 208);
+      if (contrast) ring(ctx, p.x, p.y, 0.14 * SIZE, "#e2ffff", 1.5);
     }
   }
-  for (const slot of r.slots)
-    if (slot.building?.type === "lantern") {
-      const p = pt(slot);
-      circle(ctx, p.x, p.y, buildingRange(slot.building) * SIZE, "#f4d9950b");
-    }
-  // Connections show which defenses actually benefit from lantern light.
-  for (const lamp of r.slots.filter((s) => s.building?.type === "lantern"))
-    for (const tower of r.slots.filter(
-      (s) =>
-        s.building?.type === "tower" &&
-        Math.hypot(s.x - lamp.x, s.y - lamp.y) <= buildingRange(lamp.building),
-    )) {
-      ctx.strokeStyle = contrast ? "#ffe59b" : "#ffe59b55";
-      ctx.lineWidth = 2;
-      ctx.setLineDash([3, 7]);
-      ctx.beginPath();
-      ctx.moveTo(lamp.x * SIZE, lamp.y * SIZE);
-      ctx.lineTo(tower.x * SIZE, tower.y * SIZE);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-  // A small bounded glow; terrain and town never repaint for flame motion.
-  const glow = ctx.createRadialGradient(360, 348, 4, 360, 350, 66);
-  glow.addColorStop(0, "#ffce8a44");
-  glow.addColorStop(1, "#ffce8a00");
-  ctx.fillStyle = glow;
-  ctx.fillRect(294, 284, 132, 132);
-  const flicker = decorative ? Math.sin(clock * 4) * 3 : 0;
-  path(
-    ctx,
-    [
-      [348, 362],
-      [343, 350],
-      [350, 332],
-      [359, 318 + flicker],
-      [365, 334],
-      [374, 343],
-      [372, 358],
-      [363, 365],
-    ],
-    "#eaa45e",
-  );
-  path(
-    ctx,
-    [
-      [353, 358],
-      [353, 345],
-      [360, 333 + flicker],
-      [367, 351],
-      [364, 361],
-    ],
-    "#ffe7a6",
-  );
-  const total = TOWNS[r.town].nights;
-  for (let i = 0; i < total; i++) {
-    const a = -Math.PI / 2 + (i * Math.PI * 2) / total;
-    circle(
-      ctx,
-      360 + Math.cos(a) * 40,
-      353 + Math.sin(a) * 40,
-      4,
-      i < r.completed ? "#ffda83" : "#a6aa7970",
-    );
-  }
-  const previousEnemies = new Map(
-    previous?.enemies.map((e) => [e.id, e]) || [],
-  );
-  for (const enemy of r.enemies) {
-    const old = previousEnemies.get(enemy.id);
-    const at = enemyPosition(r, enemy),
-      before = old ? enemyPosition(r, old) : at;
-    const p = pt({
-      x: before.x + (at.x - before.x) * mix,
-      y: before.y + (at.y - before.y) * mix,
-    });
-    const bob =
-      decorative && enemy.stun <= 0 ? Math.sin(clock * 5 + enemy.lane) * 2 : 0;
+  for (const p of placed) {
+    const { enemy } = p,
+      top = p.y - HEAD[enemy.type];
     if (enemy.raid) {
       const farm = r.slots.find((s) => s.id === enemy.raid);
       if (farm) {
-        ctx.strokeStyle = "#ffa88d";
-        ctx.lineWidth = 2;
         ctx.setLineDash([4, 4]);
-        ctx.beginPath();
-        ctx.moveTo(p.x, p.y);
-        ctx.lineTo(farm.x * SIZE, farm.y * SIZE);
-        ctx.stroke();
+        line(
+          ctx,
+          [
+            [p.x, p.y],
+            [farm.x * SIZE, farm.y * SIZE],
+          ],
+          "#ffa88d",
+          2,
+        );
+        ctx.strokeRect(farm.x * SIZE - 30, farm.y * SIZE - 27, 60, 53);
         ctx.setLineDash([]);
-        ctx.strokeRect(farm.x * SIZE - 26, farm.y * SIZE - 27, 52, 53);
       }
     }
-    ctx.drawImage(enemySprite(enemy.type), p.x - 30, p.y - 37 + bob);
-    if (enemy.warned && enemy.stun <= 0) {
-      ctx.strokeStyle = "#ffd19f";
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 29, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.fillStyle = "#241e26";
-      ctx.fillRect(p.x - 25, p.y + 30, 50, 15);
-      ctx.fillStyle = "#ffe5b6";
-      ctx.font = "bold 10px system-ui";
-      ctx.textAlign = "center";
-      ctx.fillText("STRIKE", p.x, p.y + 41);
-    }
-    if (enemy.type === "king") {
-      ctx.fillStyle = "#ffe4a1";
-      ctx.font = "bold 11px system-ui";
-      ctx.textAlign = "center";
-      ctx.fillText(
-        enemy.enraged ? "ENRAGED KING" : "ANTLERED KING",
-        p.x,
-        p.y - 45,
-      );
-    }
-
-    if (contrast) {
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, enemy.type === "brute" ? 25 : 19, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    if (enemy.id === r.warden.targetEnemy) {
-      ctx.strokeStyle = "#9ff5e0";
-      ctx.lineWidth = 3;
+    paintCreature(ctx, enemy, p.x, p.y, clock, {
+      left: p.left,
+      moving: p.moving,
+      fade: Math.min(1, 0.15 + enemy.progress / 0.045),
+    });
+    if (contrast)
+      ring(ctx, p.x, p.y, enemy.type === "brute" ? 27 : 21, "#ffffff", 2);
+    if (enemy.id === r.warden.targetEnemy)
       path(
         ctx,
         [
-          [p.x - 9, p.y - 34],
-          [p.x, p.y - 29],
-          [p.x + 9, p.y - 34],
+          [p.x - 8, top - 13],
+          [p.x, top - 6],
+          [p.x + 8, top - 13],
         ],
         null,
         "#9ff5e0",
         3,
+        false,
       );
-    }
-    if (enemy.type === "mist" && enemy.stun <= 0) {
-      ctx.strokeStyle = contrast ? "#e2ffff" : "#97dcd677";
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([5, 7]);
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 0.14 * SIZE, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-    if (enemy.hp < enemy.maxHp) {
-      ctx.fillStyle = "#172729";
-      ctx.fillRect(p.x - 12, p.y - 27, 24, 3);
-      ctx.fillStyle = "#e5a199";
-      ctx.fillRect(p.x - 12, p.y - 27, (24 * enemy.hp) / enemy.maxHp, 3);
+    if (enemy.burn > 0)
+      for (let i = 0; i < 3; i++)
+        ellipse(
+          ctx,
+          p.x - 8 + i * 8,
+          p.y + 4 - ((clock * 26 + i * 7) % 16),
+          2.6,
+          5,
+          "#ffad5c",
+        );
+    if (enemy.hp < enemy.maxHp && enemy.type !== "king") {
+      const w = enemy.type === "brute" ? 36 : 24;
+      ctx.fillStyle = "#12100f";
+      ctx.fillRect(p.x - w / 2 - 1, top - 4, w + 2, 5);
+      ctx.fillStyle = "#f08f7f";
+      ctx.fillRect(p.x - w / 2, top - 3, (w * enemy.hp) / enemy.maxHp, 3);
     }
     if (enemy.stun > 0) {
-      ctx.strokeStyle = "#b5ebda";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 22, 0, Math.PI * 2);
-      ctx.stroke();
-    } else if (enemy.windup < ENEMIES[enemy.type].interval - 0.05) {
-      ctx.strokeStyle = "#f6b195";
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(
+      for (let i = 0; i < 3; i++) {
+        const a = (lively ? clock * 4 : 0) + (i * TAU) / 3;
+        circle(
+          ctx,
+          p.x + Math.cos(a) * 14,
+          top + 2 + Math.sin(a) * 4,
+          2.6,
+          "#d2fff0",
+        );
+      }
+    } else if (enemy.warned) {
+      const def = ENEMIES[enemy.type];
+      const f = 1 - Math.max(0, enemy.windup) / Math.min(1.1, def.interval);
+      ring(ctx, p.x, p.y, 34, "#2a1512b0", 7);
+      ring(
+        ctx,
         p.x,
         p.y,
-        22,
+        34,
+        "#ffc67d",
+        5,
         -Math.PI / 2,
-        -Math.PI / 2 +
-          (1 - enemy.windup / ENEMIES[enemy.type].interval) * Math.PI * 2,
+        -Math.PI / 2 + f * TAU,
       );
-      ctx.stroke();
-    }
+      tag(ctx, "STRIKE", p.x, p.y + 46, "#ffe5b6");
+    } else if (enemy.windup < ENEMIES[enemy.type].interval - 0.05)
+      ring(
+        ctx,
+        p.x,
+        p.y,
+        23,
+        "#f6b195b0",
+        2.2,
+        -Math.PI / 2,
+        -Math.PI / 2 + (1 - enemy.windup / ENEMIES[enemy.type].interval) * TAU,
+      );
   }
+
   const old = previous?.warden ?? r.warden;
   const w = {
     x: (old.x + (r.warden.x - old.x) * mix) * SIZE,
     y: (old.y + (r.warden.y - old.y) * mix) * SIZE,
   };
-  if (r.warden.deployed) {
+  // Before the first order he waits by the fire rather than in it.
+  if (Math.hypot(w.x - 360, w.y - 367) < 30 && !r.warden.deployed) {
+    w.x = 402;
+    w.y = 338;
+  }
+  // Standing beside a foe, not on top of it, keeps both silhouettes readable.
+  const foe = placed.find((p) => p.enemy.id === r.warden.targetEnemy);
+  const gap = foe ? Math.hypot(foe.x - w.x, foe.y - w.y) : 99;
+  const reach = foe?.enemy.type === "king" ? 46 : 32;
+  if (foe && gap < reach) {
+    const toHearth = Math.atan2(362 - foe.y, 360 - foe.x) - 0.55;
+    const push = reach - gap;
+    w.x += Math.cos(toHearth) * push;
+    w.y += Math.sin(toHearth) * push;
+  }
+  const travelling =
+    motion &&
+    !r.paused &&
+    night &&
+    Math.hypot(r.warden.x - old.x, r.warden.y - old.y) > 1e-4;
+  if (r.warden.deployed && night) {
     const target = pt({ x: r.warden.targetX, y: r.warden.targetY });
-    ctx.strokeStyle = "#a1e7d8";
-    ctx.lineWidth = 2;
-    ctx.setLineDash([4, 6]);
-    ctx.beginPath();
-    ctx.moveTo(w.x, w.y);
-    ctx.lineTo(target.x, target.y);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = "#b6efdf";
-    ctx.fillRect(target.x, target.y - 17, 2, 18);
-    path(
+    if (Math.hypot(target.x - w.x, target.y - w.y) > 22) {
+      ctx.setLineDash([4, 6]);
+      line(
+        ctx,
+        [
+          [w.x, w.y],
+          [target.x, target.y],
+        ],
+        "#a1e7d8",
+        2,
+      );
+      ctx.setLineDash([]);
+      line(
+        ctx,
+        [
+          [target.x, target.y],
+          [target.x, target.y - 20],
+        ],
+        "#b6efdf",
+        2.4,
+      );
+      path(
+        ctx,
+        [
+          [target.x + 1, target.y - 20],
+          [target.x + 15, target.y - 15],
+          [target.x + 1, target.y - 10],
+        ],
+        "#7fd8c3",
+      );
+    }
+    ring(ctx, w.x, w.y, 0.14 * SIZE, contrast ? "#b6ffec" : "#a7ddd066", 1.2);
+    glow(ctx, w.x, w.y - 8, 52, "#ffe2a0", 0.24);
+    ring(
       ctx,
-      [
-        [target.x + 2, target.y - 17],
-        [target.x + 13, target.y - 13],
-        [target.x + 2, target.y - 8],
-      ],
-      "#b6efdf",
-    );
-    ctx.strokeStyle = contrast ? "#b6ffec" : "#a7ddd077";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(w.x, w.y, 0.14 * SIZE, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-  if (r.warden.deployed) {
-    ctx.strokeStyle = "#9ff5e0";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(
       w.x,
-      w.y,
-      20,
+      w.y + 2,
+      21,
+      "#9ff5e0",
+      2.4,
       -Math.PI / 2,
-      -Math.PI / 2 + Math.PI * 2 * Math.max(0, 1 - r.warden.cooldown / 1.1),
+      -Math.PI / 2 + TAU * Math.max(0, 1 - r.warden.cooldown / 1.1),
     );
-    ctx.stroke();
   }
-  circle(ctx, w.x, w.y + 9, 11, "#0c292b55");
-  path(
-    ctx,
-    [
-      [w.x - 10, w.y + 10],
-      [w.x - 7, w.y - 6],
-      [w.x, w.y - 12],
-      [w.x + 8, w.y - 5],
-      [w.x + 11, w.y + 11],
-    ],
-    "#87c7b8",
-    "#e0efce",
-    1.5,
-  );
-  circle(ctx, w.x, w.y - 12, 4, "#edc992");
-  ctx.strokeStyle = "#d5b079";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(w.x + 12, w.y + 10);
-  ctx.lineTo(w.x + 12, w.y - 13);
-  ctx.stroke();
-  circle(ctx, w.x + 12, w.y - 12, 4, "#fff0aa");
+  paintWarden(ctx, w.x, w.y, clock, {
+    left: foe ? foe.x < w.x : r.warden.targetX * SIZE < w.x - 1,
+    moving: travelling,
+    strike: effects?.strike() || 0,
+  });
+
   for (const e of r.events) {
     const age = effectTimes
       ? clock - (effectTimes.get(e.id) ?? clock)
       : r.time - e.time;
     if (age < 0 || age > 0.75) continue;
     ctx.globalAlpha = 1 - age / 0.75;
-    if (["hit", "shot"].includes(e.type) && e.from && e.to) {
-      const from = pt(e.from),
-        to = pt(e.to),
-        travel =
-          e.type === "shot"
-            ? 0.15
-            : r.rules >= 4
-              ? 0
-              : e.source === "tower"
-                ? 0.16
-                : 0.08;
-      const f = motion && travel > 0 ? Math.min(1, age / travel) : 1;
-      if (e.type === "shot" && f === 1) continue;
-      const x = from.x + (to.x - from.x) * f,
-        y = from.y + (to.y - from.y) * f;
-      ctx.strokeStyle = e.source === "tower" ? "#ffe2a0" : "#bdeddb";
-      ctx.lineWidth = e.source === "tower" ? 2 : 4;
-      if (f < 1) {
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x - (to.x - from.x) * 0.13, y - (to.y - from.y) * 0.13);
-        ctx.stroke();
-        circle(ctx, x, y, 2.5, "#fff4c4");
-      } else if (age < 0.45) {
-        ctx.beginPath();
-        ctx.arc(
-          to.x,
-          to.y,
-          7 + (decorative ? (age - travel) * 22 : 0),
-          0,
-          Math.PI * 2,
+    if (e.type === "shot" && e.from && e.to) {
+      const f = age / 0.15;
+      if (f < 1 || !motion)
+        bolt(ctx, r, e, motion ? f : 1, effects?.where(e.enemy));
+    } else if (e.type === "hit" && e.from && e.to && age < 0.45) {
+      const to = effects?.where(e.enemy) || pt(e.to),
+        from = pt(e.from);
+      const warden = e.source === "warden";
+      if (warden && age < 0.24) {
+        const a = Math.atan2(to.y - from.y, to.x - from.x);
+        ctx.globalAlpha = 1 - age / 0.24;
+        ring(
+          ctx,
+          to.x - Math.cos(a) * 14,
+          to.y - Math.sin(a) * 14,
+          24,
+          "#d8fff3",
+          5,
+          a - 0.9,
+          a - 0.9 + Math.min(1, age / 0.1) * 1.8,
         );
-        ctx.stroke();
-        if (!motion) {
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(from.x, from.y);
-          ctx.lineTo(to.x, to.y);
-          ctx.stroke();
-        }
-      }
-    }
-    if (["bite", "fall"].includes(e.type) && Number.isFinite(e.x)) {
+      } else if (!warden)
+        ring(ctx, to.x, to.y, 7 + (lively ? age * 24 : 0), "#ffe2a0", 2);
+      if (!motion)
+        line(
+          ctx,
+          [
+            [from.x, from.y],
+            [to.x, to.y],
+          ],
+          "#ffe2a0",
+          1,
+        );
+    } else if (["bite", "fall"].includes(e.type) && Number.isFinite(e.x)) {
       const p = pt(e);
-      ctx.strokeStyle = "#ffc0a4";
-      ctx.lineWidth = 3;
-      ctx.strokeRect(p.x - 26, p.y - 24, 52, 48);
-      if (e.type === "fall")
-        path(
+      ring(ctx, p.x, p.y, 30, "#ffc0a4", 3);
+      if (e.type === "fall") {
+        line(
           ctx,
           [
             [p.x - 12, p.y - 10],
             [p.x + 12, p.y + 10],
-            [p.x, p.y],
+          ],
+          "#ffc0a4",
+          4,
+        );
+        line(
+          ctx,
+          [
             [p.x + 12, p.y - 10],
             [p.x - 12, p.y + 10],
           ],
-          null,
           "#ffc0a4",
-          3,
+          4,
         );
-    }
-    if (e.type === "burst") {
-      ctx.strokeStyle = "#ffecb077";
-      ctx.lineWidth = decorative ? 10 : 3;
-      ctx.beginPath();
-      for (let i = 0; i <= 20; i++) {
-        const at = pt(
-          routePoint(lanes[e.lane], i / 20, r.town, r.rules || 2, r.layout),
-        );
-        if (i) ctx.lineTo(at.x, at.y);
-        else ctx.moveTo(at.x, at.y);
       }
-      ctx.stroke();
-      const p = pt(
-        routePoint(lanes[e.lane], 0.55, r.town, r.rules || 2, r.layout),
-      );
-      ctx.strokeStyle = "#ffecb0";
-      ctx.lineWidth = decorative ? 5 : 2;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 40 + (decorative ? age * 120 : 0), 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    if (
-      ["banish", "build", "repair", "upgrade"].includes(e.type) &&
+    } else if (e.type === "burst") flare(ctx, r, lanes[e.lane], age, lively);
+    else if (
+      ["build", "repair", "upgrade"].includes(e.type) &&
       Number.isFinite(e.x)
-    ) {
-      ctx.strokeStyle = e.type === "banish" ? "#c5ede0" : "#f3de9e";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(
+    )
+      ring(
+        ctx,
         e.x * SIZE,
         e.y * SIZE,
-        12 + (decorative ? age * 25 : 0),
-        0,
-        Math.PI * 2,
+        20 + (lively ? age * 26 : 0),
+        "#f3de9e",
+        2.4,
       );
-      ctx.stroke();
-    }
-    if (e.type === "heart") {
-      ctx.strokeStyle = "#f4a58a";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(360, 360, 58, 0, Math.PI * 2);
-      ctx.stroke();
-    }
+    else if (e.type === "heart")
+      ring(ctx, 360, 360, 58 + (lively ? age * 30 : 0), "#ff9d80", 5);
+    else if (e.type === "rally" && Number.isFinite(e.x))
+      ring(
+        ctx,
+        e.x * SIZE,
+        e.y * SIZE,
+        34 - (lively ? age * 26 : 0),
+        "#a1e7d8",
+        2.6,
+      );
     ctx.globalAlpha = 1;
   }
-  if (["day", "won"].includes(r.phase) && decorative) {
-    for (let i = 0; i < Math.ceil(intensity * 6); i++) {
-      const f = (clock * 0.3 + i * 0.2) % 1;
-      circle(
-        ctx,
-        323 + Math.sin(i + f) * 6,
-        370 - f * 30,
-        2 + f * 4,
-        `rgba(219,225,201,${(1 - f) * 0.14})`,
-      );
-    }
-  }
-  if (r.phase === "won") {
-    ctx.strokeStyle = "#ffe4a1";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(360, 353, 61, 0, Math.PI * 2);
-    ctx.stroke();
-    if (decorative)
-      for (let i = 0; i < Math.ceil(24 * intensity); i++) {
-        const a = i * 2.4,
-          radius = 65 + ((clock * 18 + i * 9) % 90);
-        circle(
-          ctx,
-          360 + Math.cos(a) * radius,
-          353 + Math.sin(a) * radius,
-          1.5,
-          "#ffe4a188",
-        );
-      }
-  }
-  if (["day", "won"].includes(r.phase) && decorative)
-    for (let i = 0; i < 3; i++) {
-      const a = clock * 0.2 + i * 2;
-      const x = 360 + Math.cos(a) * 68,
-        y = 360 + Math.sin(a) * 58;
-      circle(ctx, x, y, 3, "#e3cd9e");
-      ctx.fillStyle = "#718c86";
-      ctx.fillRect(x - 2, y + 2, 4, 5);
-    }
 }
+function bolt(ctx, r, e, f, shown) {
+  const from = pt(e.from),
+    to = shown || pt(e.to);
+  const y0 = from.y - 26;
+  const x = from.x + (to.x - from.x) * f,
+    y = y0 + (to.y - y0) * f;
+  const dx = to.x - from.x,
+    dy = to.y - y0,
+    d = Math.hypot(dx, dy) || 1;
+  const style = boltStyle(r, e);
+  if (style === "pierce") {
+    line(
+      ctx,
+      [
+        [from.x, y0],
+        [x, y],
+      ],
+      "#ffe9a555",
+      7,
+    );
+    line(
+      ctx,
+      [
+        [from.x, y0],
+        [x, y],
+      ],
+      "#fff7d6",
+      2.4,
+    );
+    circle(ctx, x, y, 5, "#fffbe6");
+    return;
+  }
+  const tail = style === "volley" ? 13 : 19;
+  line(
+    ctx,
+    [
+      [x - (dx / d) * tail, y - (dy / d) * tail],
+      [x, y],
+    ],
+    style === "volley" ? "#bff0dd" : "#ffe2a0",
+    2.6,
+  );
+  circle(ctx, x, y, 2.6, "#fff4c4");
+}
+// A flare rolls outward from the Hearth along the whole road.
+function flare(ctx, r, lane, age, lively) {
+  if (!lane) return;
+  const reach = lively ? Math.min(1, age / 0.34) : 1;
+  const points = [];
+  for (let i = 0; i <= 24; i++) {
+    const at = 1 - (i / 24) * reach;
+    const p = pt(routePoint(lane, at, r.town, r.rules || 2, r.layout));
+    points.push([p.x, p.y]);
+  }
+  line(ctx, points, "#ffb95c40", lively ? 46 : 14);
+  line(ctx, points, "#ffe3a080", lively ? 24 : 8);
+  line(ctx, points, "#fffbe4", lively ? 7 : 3);
+  const [x, y] = points.at(-1);
+  circle(ctx, x, y, lively ? 26 : 10, "#fff6d0a0");
+  ring(ctx, 360, 355, 40 + (lively ? age * 90 : 0), "#ffecb0", 4);
+}
+export { MILL };

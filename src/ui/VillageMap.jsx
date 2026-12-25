@@ -1,12 +1,19 @@
 import { useEffect, useRef } from "react";
-import { BUILDINGS, ENEMIES, mapLanes, routePoint } from "../engine/content.js";
+import { BUILDINGS, ENEMIES, mapLanes } from "../engine/content.js";
+import { setSpriteScale } from "./art/creatures.js";
 import {
   SIZE,
   paintGround,
   paintBuildings,
+  paintLight,
   paintLiving,
 } from "./village-draw.js";
+import { maxHp } from "../engine/campaign.js";
+import { roadLabels } from "./map-labels.js";
+import { createEffects } from "./art/effects.js";
 
+// Shared by every map in this visit, so a slow device is measured only once.
+let detail = 1;
 export function VillageMap({
   round,
   selected,
@@ -25,8 +32,8 @@ export function VillageMap({
   const candidate =
     card && round.slots.find((s) => s.id === preview && !s.building);
   const range = candidate && (BUILDINGS[card].range || 0);
-  const groundRef = useRef(null),
-    nightRef = useRef(null),
+  const frameRef = useRef(null),
+    lightRef = useRef(null),
     townRef = useRef(null),
     liveRef = useRef(null);
   const data = useRef({
@@ -51,45 +58,85 @@ export function VillageMap({
     };
   }, [round, selected, motion, contrast, intensity]);
   useEffect(() => {
-    const ground = groundRef.current,
-      night = nightRef.current,
+    const light = lightRef.current,
       town = townRef.current,
       live = liveRef.current;
-    const canvases = [ground, night, town, live];
+    // The village is stamped onto the scenery, so the browser composites one
+    // static picture instead of two.
+    const ground = document.createElement("canvas");
+    const effects = createEffects();
     let townKey = "",
+      lightKey = "",
       painted = null,
+      margin = 0,
+      dimensions = "",
+      shaken = false,
       frame,
       running = true;
+    // On a slow device the moving layer gives up sharpness before smoothness.
+    let resolution = 1,
+      slow = 0,
+      samples = 0;
+    const sizeLiving = () => {
+      const scale = resolution * detail;
+      setSpriteScale(scale);
+      live.width = live.height = Math.round(SIZE * scale);
+      live.getContext("2d").setTransform(scale, 0, 0, scale, 0, 0);
+    };
+    const adapt = (interval) => {
+      if (interval > 200) return;
+      samples++;
+      if (interval > 21) slow++;
+      if (samples < 20) return;
+      if (slow > 3 && detail > 0.6) {
+        detail = detail === 1 ? 0.78 : 0.6;
+        sizeLiving();
+      }
+      samples = slow = 0;
+    };
+    // Once night has settled its shadows are stamped into the scenery.
+    let baked = false,
+      darkSince = null;
+    // Scenery fills the frame beside the square map; play stays inside it.
     const size = () => {
       const width = live.getBoundingClientRect().width;
+      const frameWidth = frameRef.current.getBoundingClientRect().width;
       const scale = Math.min(
         2,
         Math.max(0.75, (width * (window.devicePixelRatio || 1)) / SIZE),
       );
-      for (const canvas of canvases) {
-        canvas.width = Math.round(SIZE * scale);
+      margin = width
+        ? Math.max(0, Math.ceil((((frameWidth / width - 1) * SIZE) / 2) * 1.01))
+        : 0;
+      const next = `${scale}:${margin}`;
+      if (next === dimensions) return;
+      dimensions = next;
+      resolution = scale;
+      sizeLiving();
+      const spread = SIZE + margin * 2;
+      for (const canvas of [ground, light, town]) {
+        canvas.width = Math.round(spread * scale);
         canvas.height = Math.round(SIZE * scale);
-        canvas.getContext("2d").setTransform(scale, 0, 0, scale, 0, 0);
+        canvas.style.width = `${(spread / SIZE) * 100}%`;
+        canvas.style.left = `${(-margin / SIZE) * 100}%`;
+        canvas
+          .getContext("2d")
+          .setTransform(scale, 0, 0, scale, margin * scale, 0);
       }
       paintGround(
         ground.getContext("2d"),
         data.current.round.town,
-        false,
         data.current.round.rules || 2,
         data.current.round.layout,
-      );
-      paintGround(
-        night.getContext("2d"),
-        data.current.round.town,
-        true,
-        data.current.round.rules || 2,
-        data.current.round.layout,
+        margin,
       );
       townKey = "";
+      lightKey = "";
       painted = null;
     };
     const observer = new ResizeObserver(size);
     observer.observe(live);
+    observer.observe(frameRef.current);
     size();
     let last = 0;
     const effectTimes = new Map();
@@ -101,22 +148,42 @@ export function VillageMap({
           current.round.slots
             .map((s) =>
               s.building
-                ? `${s.building.type}:${s.building.branch}:${s.building.hp}`
+                ? `${s.building.type}:${s.building.branch}:${Math.ceil((s.building.hp / maxHp(s.building, current.round.kit)) * 24)}`
                 : "",
             )
             .join("|") +
           current.contrast +
           current.round.completed +
-          current.round.heart +
           JSON.stringify(current.round.ruins);
         const start = performance.now();
-        if (key !== townKey) {
-          paintBuildings(
-            town.getContext("2d"),
-            current.round,
-            current.contrast,
-          );
+        // Light depends on what stands, not on how badly it is damaged.
+        const glow =
+          current.round.slots
+            .map((s) => (s.building ? s.building.type + s.building.branch : ""))
+            .join("|") +
+          current.round.completed +
+          Math.ceil(current.round.heart / 5) +
+          (current.round.phase === "lost");
+        const dark = ["night", "lost"].includes(current.round.phase);
+        if (!dark) darkSince = null;
+        else darkSince ??= now;
+        const bake = dark && now - darkSince > 1700;
+        if (key !== townKey || glow !== lightKey || bake !== baked) {
+          if (glow !== lightKey)
+            paintLight(light.getContext("2d"), current.round, margin);
+          const scenery = town.getContext("2d");
+          scenery.drawImage(ground, -margin, 0, SIZE + margin * 2, SIZE);
+          paintBuildings(scenery, current.round, current.contrast);
+          if (bake)
+            scenery.drawImage(light, -margin, 0, SIZE + margin * 2, SIZE);
+          if (bake !== baked) {
+            light.style.display = bake ? "none" : "";
+            if (!bake && !dark && current.motion)
+              light.animate([{ opacity: 1 }, { opacity: 0 }], 1600);
+          }
           townKey = key;
+          lightKey = glow;
+          baked = bake;
         }
         const interpolation =
           current.round.paused || current.round.phase !== "night"
@@ -137,23 +204,40 @@ export function VillageMap({
         const animate =
           (current.motion && current.intensity > 0) ||
           (current.round.phase === "night" && !current.round.paused);
-        const effects = [...effectTimes.values()].some(
+        const recent = [...effectTimes.values()].some(
           (t) => now / 1000 - t <= 0.75,
         );
-        if (animate || effects || painted !== current)
-          paintLiving(
-            live.getContext("2d"),
-            current.round,
-            current.previous,
-            interpolation,
-            current.selected,
-            current.motion,
-            now / 1000,
+        const lively = current.motion ? current.intensity : 0;
+        effects.consume(current.round, lively);
+        if (animate || recent || effects.busy() || painted !== current) {
+          const live2d = live.getContext("2d");
+          const clock = now / 1000;
+          paintLiving(live2d, current.round, current.previous, interpolation, {
+            selected: current.selected,
+            motion: current.motion,
+            clock,
             effectTimes,
-            current.intensity,
-            current.contrast,
+            intensity: current.intensity,
+            contrast: current.contrast,
+            effects,
+            dt: last ? Math.min(0.1, (now - last) / 1000) : 0,
+          });
+          if (!current.round.paused)
+            effects.ambient(current.round, clock, lively);
+          effects.draw(live2d, last ? (now - last) / 1000 : 0, clock);
+        }
+        const shake = lively ? effects.shake() * lively : 0;
+        if (shake > 0.05 || shaken) {
+          shaken = shake > 0.05;
+          frameRef.current.style.setProperty(
+            "--shake",
+            shaken
+              ? `translate(${(Math.sin(now * 0.09) * shake).toFixed(1)}px, ${(Math.cos(now * 0.117) * shake).toFixed(1)}px)`
+              : "none",
           );
+        }
         painted = current;
+        if (last && animate) adapt(now - last);
         if (last && metrics) {
           metrics.current.frames.push(now - last);
           if (metrics.current.frames.length > 600)
@@ -172,165 +256,141 @@ export function VillageMap({
       observer.disconnect();
     };
   }, [round.town, round.rules, round.layout, metrics]);
+  const labels = roadLabels(round.town, round.rules || 2, round.layout);
+  const dark = ["night", "lost"].includes(round.phase);
   return (
-    <div
-      className={`village-map ${contrast ? "contrast-map" : ""} ${card ? "placing" : ""}`}
-      aria-label="Village battlefield"
-    >
-      <canvas ref={groundRef} className="map-layer" aria-hidden="true" />
-      <canvas
-        ref={nightRef}
-        className="map-layer night-ground"
-        style={{ opacity: ["night", "lost"].includes(round.phase) ? 1 : 0 }}
-        aria-hidden="true"
-      />
-      <canvas ref={townRef} className="map-layer" aria-hidden="true" />
-      <canvas ref={liveRef} className="map-layer living" aria-hidden="true" />
+    <div className="map-frame" ref={frameRef}>
       <div
-        className="hearth-label"
-        aria-label={`Hearth, ${round.heart} health`}
+        className={`village-map ${contrast ? "contrast-map" : ""} ${card ? "placing" : ""} ${dark ? "after-dark" : ""}`}
+        aria-label="Village battlefield"
       >
-        ♨ Hearth <strong>{Math.ceil(round.heart)}</strong>
-      </div>
-      {candidate && (
+        <canvas ref={townRef} className="map-layer" aria-hidden="true" />
+        <canvas
+          ref={lightRef}
+          className="map-layer night-light"
+          style={{ opacity: dark ? 1 : 0 }}
+          aria-hidden="true"
+        />
+        <canvas ref={liveRef} className="map-layer living" aria-hidden="true" />
         <div
-          className={`placement-preview ${range ? "ranged" : ""}`}
-          style={{
-            left: `${candidate.x * 100}%`,
-            top: `${candidate.y * 100}%`,
-            width: `${range ? range * 200 : 8}%`,
-            height: `${range ? range * 200 : 8}%`,
-          }}
+          className="hearth-label"
+          aria-label={`Hearth, ${round.heart} health`}
         >
-          <span>
-            {range
-              ? `${BUILDINGS[card].name} coverage`
-              : card === "wall"
-                ? "Blocks this road"
-                : `+${round.kit === "gardener" ? 17 : 12} Glow at dawn`}
-          </span>
+          ♨ Hearth <strong>{Math.ceil(round.heart)}</strong>
         </div>
-      )}
-      <div
-        className="plot-buttons"
-        role="group"
-        aria-label={
-          round.phase === "day"
-            ? "Building positions"
-            : "Warden rally positions"
-        }
-      >
-        {round.slots.map((slot) => (
-          <button
-            key={slot.id}
-            className={`plot ${recommended === slot.id ? "recommended" : ""} ${selected === slot.id ? "selected" : ""} ${slot.building ? "built" : ""}`}
-            style={{ left: `${slot.x * 100}%`, top: `${slot.y * 100}%` }}
-            onPointerDown={(e) => {
-              touchInput.current = e.pointerType === "touch";
-            }}
-            onMouseEnter={() => onPreview?.(slot.id)}
-            onMouseLeave={() => onPreview?.(null)}
-            onFocus={() => onPreview?.(slot.id)}
-            onBlur={() => onPreview?.(null)}
-            onClick={() => onSlot(slot, touchInput.current)}
-            aria-label={`${mapLanes(round.town)[slot.lane].name}, plot ${slot.index + 1}${slot.building ? `, ${BUILDINGS[slot.building.type].name}, ${Math.ceil(slot.building.hp)} health` : `, empty${card ? `, build ${BUILDINGS[card].name}` : ""}`}`}
-            aria-describedby={
-              recommended === slot.id ? "plot-recommendation" : undefined
-            }
-            title={`${mapLanes(round.town)[slot.lane].name} · ${slot.building ? BUILDINGS[slot.building.type].name : `plot ${slot.index + 1}`}`}
-          >
-            {!slot.building && (
-              <span className="plot-number">{slot.index + 1}</span>
-            )}
-          </button>
-        ))}
-      </div>
-      {mapLanes(round.town).map((lane) => {
-        const entry = routePoint(
-          lane,
-          0,
-          round.town,
-          round.rules || 2,
-          round.layout,
-        );
-        const x = Math.max(
-          0.14,
-          Math.min(
-            0.86,
-            entry.x + (entry.y < 0.15 ? -0.18 : entry.y > 0.85 ? 0.18 : 0),
-          ),
-        );
-        const y = Math.max(
-          0.075,
-          Math.min(
-            0.925,
-            entry.y +
-              (entry.x > 0.8
-                ? -0.17
-                : entry.x < 0.2
-                  ? round.town === "ridge"
-                    ? -0.17
-                    : 0.12
-                  : 0),
-          ),
-        );
-        const coming = round.wave.filter(
-          (e) => e.lane === lane.id && (round.phase === "day" || !e.spawned),
-        );
-        const summary = Object.entries(ENEMIES)
-          .map(([type, def]) => {
-            const n = coming.filter((e) => e.type === type).length;
-            return n ? `${n} ${def.name}` : null;
-          })
-          .filter(Boolean)
-          .join(", ");
-        const symbols = {
-          shade: "◆",
-          runner: "➤",
-          brute: "⬟",
-          mist: "◌",
-          king: "♛",
-        };
-        return (
-          <button
-            key={lane.id}
-            className="road-label"
+        {candidate && (
+          <div
+            className={`placement-preview ${range ? "ranged" : ""}`}
             style={{
-              left: `${x * 100}%`,
-              top: `${y * 100}%`,
+              left: `${candidate.x * 100}%`,
+              top: `${candidate.y * 100}%`,
+              width: `${range ? range * 200 : 8}%`,
+              height: `${range ? range * 200 : 8}%`,
             }}
-            onClick={() => onRoad(lane.id)}
-            aria-label={`${lane.name}. ${summary || "No more enemies approaching"}. ${round.phase === "night" ? "Guard this road" : "Inspect this approach"}`}
-            title={summary || "Quiet tonight"}
           >
-            {lane.name}
-            {round.phase === "day" && (
-              <span
-                className="road-count"
-                aria-label={`${round.wave.filter((e) => e.lane === lane.id).length} approaching`}
-              >
-                {coming.length} ·{" "}
-                {[...new Set(coming.map((e) => symbols[e.type]))].join(" ")}
-              </span>
-            )}
-          </button>
-        );
-      })}
-      {recommended && (
-        <span id="plot-recommendation" className="sr-only">
-          Recommended plot for the current lesson
-        </span>
-      )}
-      <div className="map-caption">
-        {round.phase === "day"
-          ? card
-            ? `Choose a plot for your ${BUILDINGS[card].name.toLowerCase()}`
-            : "Your village. Your next line of defense."
-          : round.phase === "won"
-            ? "The light will last."
-            : round.phase === "night"
-              ? "Tap a road or a plot to send the Warden."
-              : "Every light leaves a memory."}
+            <span>
+              {range
+                ? `${BUILDINGS[card].name} coverage`
+                : card === "wall"
+                  ? "Blocks this road"
+                  : `+${round.kit === "gardener" ? 17 : 12} Glow at dawn`}
+            </span>
+          </div>
+        )}
+        <div
+          className="plot-buttons"
+          role="group"
+          aria-label={
+            round.phase === "day"
+              ? "Building positions"
+              : "Warden rally positions"
+          }
+        >
+          {round.slots.map((slot) => (
+            <button
+              key={slot.id}
+              className={`plot ${recommended === slot.id ? "recommended" : ""} ${selected === slot.id ? "selected" : ""} ${slot.building ? "built" : ""}`}
+              style={{ left: `${slot.x * 100}%`, top: `${slot.y * 100}%` }}
+              onPointerDown={(e) => {
+                touchInput.current = e.pointerType === "touch";
+              }}
+              onMouseEnter={() => onPreview?.(slot.id)}
+              onMouseLeave={() => onPreview?.(null)}
+              onFocus={() => onPreview?.(slot.id)}
+              onBlur={() => onPreview?.(null)}
+              onClick={() => onSlot(slot, touchInput.current)}
+              aria-label={`${mapLanes(round.town)[slot.lane].name}, plot ${slot.index + 1}${slot.building ? `, ${BUILDINGS[slot.building.type].name}, ${Math.ceil(slot.building.hp)} health` : `, empty${card ? `, build ${BUILDINGS[card].name}` : ""}`}`}
+              aria-describedby={
+                recommended === slot.id ? "plot-recommendation" : undefined
+              }
+              title={`${mapLanes(round.town)[slot.lane].name} · ${slot.building ? BUILDINGS[slot.building.type].name : `plot ${slot.index + 1}`}`}
+            >
+              {!slot.building && (
+                <span className="plot-number">{slot.index + 1}</span>
+              )}
+            </button>
+          ))}
+        </div>
+        {mapLanes(round.town).map((lane) => {
+          const { x, y } = labels[lane.id];
+          const coming = round.wave.filter(
+            (e) => e.lane === lane.id && (round.phase === "day" || !e.spawned),
+          );
+          const summary = Object.entries(ENEMIES)
+            .map(([type, def]) => {
+              const n = coming.filter((e) => e.type === type).length;
+              return n ? `${n} ${def.name}` : null;
+            })
+            .filter(Boolean)
+            .join(", ");
+          const symbols = {
+            shade: "◆",
+            runner: "➤",
+            brute: "⬟",
+            mist: "◌",
+            king: "♛",
+          };
+          return (
+            <button
+              key={lane.id}
+              className={`road-label ${coming.length ? "" : "quiet-road"}`}
+              style={{
+                left: `${x * 100}%`,
+                top: `${y * 100}%`,
+              }}
+              onClick={() => onRoad(lane.id)}
+              aria-label={`${lane.name}. ${summary || "No more enemies approaching"}. ${round.phase === "night" ? "Guard this road" : "Inspect this approach"}`}
+              title={summary || "Quiet tonight"}
+            >
+              {lane.name}
+              {coming.length > 0 && (
+                <span
+                  className="road-count"
+                  aria-label={`${coming.length} approaching`}
+                >
+                  {coming.length}{" "}
+                  {[...new Set(coming.map((e) => symbols[e.type]))].join("")}
+                </span>
+              )}
+            </button>
+          );
+        })}
+        {recommended && (
+          <span id="plot-recommendation" className="sr-only">
+            Recommended plot for the current lesson
+          </span>
+        )}
+        <div className="map-caption">
+          {round.phase === "day"
+            ? card
+              ? `Choose a plot for your ${BUILDINGS[card].name.toLowerCase()}`
+              : "Your village. Your next line of defense."
+            : round.phase === "won"
+              ? "The light will last."
+              : round.phase === "night"
+                ? "Tap a road or a plot to send the Warden."
+                : "Every light leaves a memory."}
+        </div>
       </div>
     </div>
   );
