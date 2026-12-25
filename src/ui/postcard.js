@@ -1,5 +1,6 @@
 import { maxHeart } from "../engine/campaign.js";
 import { OATHS, TIERS, TOWNS } from "../engine/content.js";
+import { paintGuests } from "./art/guests.js";
 import {
   SIZE,
   paintBuildings,
@@ -18,6 +19,7 @@ export const listed = (names) =>
 export function postcardLines(r) {
   const nights = `${r.completed} ${r.completed === 1 ? "night" : "nights"}`;
   const named = r.slots.map((s) => s.building?.name).filter(Boolean);
+  const guests = [...new Set(r.guests)].slice(-4);
   return {
     title: TOWNS[r.town].name,
     detail: [
@@ -28,9 +30,13 @@ export function postcardLines(r) {
     ]
       .filter(Boolean)
       .join(" · "),
-    named: named.length
-      ? `${listed(named.slice(0, 4))} still ${named.length > 1 ? "stand" : "stands"}`
-      : "",
+    named: [
+      named.length &&
+        `${listed(named.slice(0, 4))} still ${named.length > 1 ? "stand" : "stands"}`,
+      guests.length && `${listed(guests)} came in from the dark`,
+    ]
+      .filter(Boolean)
+      .join(". "),
   };
 }
 
@@ -53,7 +59,7 @@ export function paintPostcard(canvas, r) {
   ctx.scale(scale, scale);
   // Each layer clears its own frame first, so light needs a sheet to itself.
   paintGround(ctx, r.town, r.rules, r.layout, margin);
-  paintBuildings(ctx, r);
+  paintBuildings(ctx, r, false, false);
   const sheet = document.createElement("canvas");
   sheet.width = Math.round((SIZE + margin * 2) * scale);
   sheet.height = picture;
@@ -66,6 +72,7 @@ export function paintPostcard(canvas, r) {
   // The fire, the Warden and the morning.
   paintLiving(layer, { ...r, events: [] }, r, 1, { motion: false, clock: 2 });
   ctx.drawImage(sheet, -margin, 0, SIZE + margin * 2, SIZE);
+  if (r.phase === "won") paintGuests(ctx, [...new Set(r.guests)], 0);
   ctx.restore();
   ctx.strokeStyle = "#3b322655";
   ctx.lineWidth = 2;

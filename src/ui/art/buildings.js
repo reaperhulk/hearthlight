@@ -1197,7 +1197,7 @@ function garland(ctx, a, b) {
     );
   }
 }
-export function paintBuildings(ctx, r, contrast = false) {
+export function paintBuildings(ctx, r, contrast = false, bars = true) {
   if (r.town === "first" || r.town === "meadow")
     windmillBody(ctx, MILL.x, MILL.y);
   // The square fills with repaired roofs as the vigil progresses.
@@ -1378,7 +1378,7 @@ export function paintBuildings(ctx, r, contrast = false) {
           2.4,
         );
     }
-    if (hp < 0.98) {
+    if (bars && hp < 0.98) {
       ctx.fillStyle = "#101d19";
       ctx.fillRect(p.x - 21, p.y + 25, 42, 6);
       ctx.fillStyle = hp < 0.3 ? "#ee8a6c" : hp < 0.65 ? "#e6c06f" : "#a5cf97";
