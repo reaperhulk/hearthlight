@@ -762,6 +762,8 @@ details p {
 }
 .reward strong {
   color: #eed399;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
   font-weight: 500;
 }
 .modal-backdrop {
@@ -3463,5 +3465,31 @@ kbd {
   .in-game .night-hud.aloft {
     background: linear-gradient(#0a1819d9 55%, transparent);
     border-radius: 16px 16px 0 0;
+  }
+}
+.keepsake-icon {
+  width: 44px;
+  height: 44px;
+}
+.kit:disabled .keepsake-icon {
+  filter: grayscale(0.6);
+}
+.fireplace {
+  display: block;
+  width: min(100%, 440px);
+  margin: 14px auto 0;
+  border: 1px solid #4e6047;
+  border-radius: 10px;
+}
+.hearth-flame {
+  transform-origin: 190px 212px;
+  animation: hearth-flame 1.7s ease-in-out infinite alternate;
+}
+@keyframes hearth-flame {
+  50% {
+    transform: scale(1.03, 0.94) skewX(2deg);
+  }
+  to {
+    transform: scale(0.96, 1.06) skewX(-2deg);
   }
 }

@@ -1,3 +1,4 @@
+import { Fireplace, Keepsake } from "./art/Keepsake.jsx";
 import { useState } from "react";
 import { longestWatch, tierLimit, townUnlocked } from "../engine/campaign.js";
 import {
@@ -272,6 +273,7 @@ export function Home({ state, act, begin, motion, onEnding }) {
                   })
                 }
               >
+                <Keepsake id={id} />
                 <strong>
                   {kit.name}
                   {state.kit === id ? " ✓" : ""}
@@ -446,6 +448,11 @@ function Mantel({ state, act }) {
         Keepsakes are yours for good. What stands on the mantel comes with you
         on the next vigil.
       </p>
+      <Fireplace
+        shelf={state.shelf}
+        places={state.shelfSize}
+        flame={flameColor(state.fire)}
+      />
       <div className="kit-grid">
         {Object.entries(KEEPSAKES).map(([id, item]) => {
           const owned = state.keepsakes.includes(id),
@@ -458,6 +465,7 @@ function Mantel({ state, act }) {
               disabled={!owned && state.embers < item.cost}
               onClick={() => act({ type: owned ? "display" : "keepsake", id })}
             >
+              <Keepsake id={id} />
               <strong>
                 {item.name}
                 {shown ? " ✓" : ""}
@@ -479,6 +487,7 @@ function Mantel({ state, act }) {
             disabled={state.embers < SHELF_COST}
             onClick={() => act({ type: "shelf" })}
           >
+            <Keepsake id="shelf" />
             <strong>A longer mantel</strong>
             <span>Room for a second keepsake on every vigil.</span>
             <small>{SHELF_COST} Embers</small>

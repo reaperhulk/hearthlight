@@ -5,6 +5,9 @@ import { Chronicle } from "./Chronicle.jsx";
 import { dailySeed } from "./daily.js";
 import { OATHS, OATH_BONUS, TIERS, TOWNS } from "../engine/content.js";
 import { DEEDS, newDeeds } from "../engine/deeds.js";
+
+const count = (n, thing) => `${n} ${thing}${n === 1 ? "" : "s"}`;
+
 export function Results({ r, state, defeat, onCollect, onRetry, onNext }) {
   const deeds = newDeeds(state, r);
   const total =
@@ -65,14 +68,17 @@ export function Results({ r, state, defeat, onCollect, onRetry, onNext }) {
         }
       />
       <p className="settlement-result">
-        {r.slots.filter((s) => s.building).length} buildings still standing ·{" "}
-        {r.stats.lost} lost
-        {Number.isFinite(r.stats.repairs)
-          ? ` · ${r.stats.repairs} repaired`
-          : ""}
-        {Number.isFinite(r.stats.interrupts)
-          ? ` · ${r.stats.interrupts} heavy strikes interrupted`
-          : ""}
+        {[
+          `${count(r.slots.filter((s) => s.building).length, "building")} still standing`,
+          r.stats.lost > 0 && `${r.stats.lost} lost`,
+          r.stats.repairs > 0 && `${r.stats.repairs} repaired`,
+          r.stats.wardenKills > 0 &&
+            `${r.stats.wardenKills} sent off by the Warden`,
+          r.stats.interrupts > 0 &&
+            `${count(r.stats.interrupts, "heavy strike")} interrupted`,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
         .
       </p>
       {named.length > 0 && (
@@ -86,7 +92,7 @@ export function Results({ r, state, defeat, onCollect, onRetry, onNext }) {
         </p>
       )}
       <div className="reward">
-        <span>{r.completed} completed nights × 3</span>
+        <span>{count(r.completed, "completed night")} × 3</span>
         <strong>{r.completed * 3} Embers</strong>
         {r.phase === "won" && (
           <>
