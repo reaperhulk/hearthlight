@@ -1,4 +1,5 @@
 import {
+  TIPS,
   advance,
   command,
   freshGame,
@@ -89,7 +90,9 @@ export function describeScene(state) {
 function fullTown(battle) {
   let s = freshGame();
   s.wins = allTowns();
-  s = startGame(s, "ridge", 70, true);
+  // A first-time tip would pause the battle that the budgets are timing.
+  s.tips = Object.keys(TIPS);
+  s = startGame(s, "ridge", 75, true);
   for (let i = 0; i < 30000 && ["day", "night"].includes(s.round.phase); i++) {
     if (s.round.phase === "day") {
       s = planDay(s, "fortress", false);
