@@ -4200,6 +4200,10 @@ kbd {
   height: 58px;
   flex: none;
 }
+.guests-in .guest-icon {
+  width: 46px;
+  height: 46px;
+}
 .guest-book li.unmet {
   opacity: 0.55;
 }

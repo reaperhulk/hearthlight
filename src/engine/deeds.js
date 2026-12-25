@@ -1,3 +1,4 @@
+import { WAYFARERS } from "./wayfarers.js";
 import { OATHS, TOWNS } from "./content.js";
 import { garlands } from "./neighbors.js";
 
@@ -102,6 +103,15 @@ export const DEEDS = {
     detail: "See three travellers safely to the fire in one vigil.",
     embers: 6,
     test: (r) => r.guests?.length >= 3,
+  },
+  twelve: {
+    name: "Twelve at the fire",
+    detail: "Sign the last empty line in the guest book.",
+    embers: 20,
+    test: (r, state) =>
+      WAYFARERS.every(
+        ({ name }) => state?.guestbook?.[name] || r.guests?.includes(name),
+      ),
   },
   impatient: {
     name: "Come on, then",

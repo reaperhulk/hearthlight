@@ -8,6 +8,7 @@ import {
   reward,
 } from "../engine/campaign.js";
 import { fallenLine } from "./dawns.js";
+import { GuestIcon } from "./GuestIcon.jsx";
 import { listed } from "./postcard.js";
 import { BuildingIcon } from "./BuildingIcon.jsx";
 import { compared, sameVigil } from "./handed.js";
@@ -167,7 +168,11 @@ export function Results({
         </ul>
       )}
       {r.guests?.length > 0 && (
-        <p className="settlement-result">
+        <p className="settlement-result guests-in">
+          {[...new Set(r.guests)].slice(0, 12).map((name) => (
+            <GuestIcon key={name} name={name} />
+          ))}
+          <br />
           {listed([...new Set(r.guests)])}{" "}
           {r.guests.length === 1 ? "has" : "have"} a bed in the village now.
         </p>

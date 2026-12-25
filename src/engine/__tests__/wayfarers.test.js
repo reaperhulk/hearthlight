@@ -9,7 +9,8 @@ import {
   traveller,
 } from "../campaign.js";
 import { TOWNS, mapLanes, routePoint } from "../content.js";
-import { WAYFARER } from "../wayfarers.js";
+import { newDeeds } from "../deeds.js";
+import { WAYFARER, WAYFARERS } from "../wayfarers.js";
 
 const wins = Object.fromEntries(Object.keys(TOWNS).map((id) => [id, 1]));
 const vigil = (town, seed, skies) =>
@@ -85,6 +86,20 @@ describe("somebody on the road", () => {
     ).toMatchObject({ guestbook: { [name]: 2 } });
     expect(migrateGame({ ...s, guestbook: { Nobody: 4 } }).guestbook).toEqual(
       {},
+    );
+  });
+  it("gives a deed for the last empty line, and only then", () => {
+    const names = WAYFARERS.map((w) => w.name);
+    const r = {
+      ...vigil("meadow", 1).round,
+      phase: "lost",
+      guests: [names[0]],
+    };
+    const signed = Object.fromEntries(names.slice(1).map((n) => [n, 1]));
+    expect(newDeeds({ deeds: [], guestbook: signed }, r)).toContain("twelve");
+    delete signed[names[5]];
+    expect(newDeeds({ deeds: [], guestbook: signed }, r)).not.toContain(
+      "twelve",
     );
   });
   it("is frightened off by an enemy, but not beside the Warden", () => {
