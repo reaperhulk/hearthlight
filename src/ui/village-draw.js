@@ -938,6 +938,8 @@ export function paintLiving(
       moving: !guest.waiting && !r.paused,
       fear: guest.fear,
     });
+    if (contrast)
+      ring(ctx, at.x, at.y - 12, 24, guest.fear > 0 ? "#ffb08c" : "#ffe08a", 3);
   }
   paintWarden(ctx, w.x, w.y, clock, {
     left: foe ? foe.x < w.x : r.warden.targetX * SIZE < w.x - 1,
