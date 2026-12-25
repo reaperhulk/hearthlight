@@ -22,7 +22,7 @@ const MARKS = {
 const COUNT = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven"];
 const nightsText = (n) => `${COUNT[n] || n} nights`;
 
-export function Home({ state, act, begin, motion }) {
+export function Home({ state, act, begin, motion, onEnding }) {
   const [town, setTown] = useState(null);
   const [wanted, setTier] = useState(null);
   const saved = Object.keys(TOWNS).filter((id) => state.wins[id]);
@@ -105,6 +105,7 @@ export function Home({ state, act, begin, motion }) {
             of them with a different kit, tell the story again under longer
             shadows, or see how long your village lasts in Endless watch.
           </p>
+          <button onClick={onEnding}>Watch the beacons light again</button>
         </section>
       )}
       <section className="town-selection">

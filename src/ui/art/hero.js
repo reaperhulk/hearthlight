@@ -87,7 +87,8 @@ function house(ctx, x, y, w, h, lit) {
     ctx.fillRect(x + dx * w - w * 0.07, y - h * 0.68, w * 0.14, h * 0.36);
   }
 }
-export function paintHero(ctx, saved = 0) {
+// `spread` draws the beacons in toward the fire where a phone shows less sky.
+export function paintHero(ctx, saved = 0, spread = 1) {
   const { width, height, fire } = HERO;
   const sky = ctx.createLinearGradient(0, 0, 0, height);
   sky.addColorStop(0, "#0a161d");
@@ -113,7 +114,7 @@ export function paintHero(ctx, saved = 0) {
   ridge(ctx, 410, 110, 64, 3.4, "#163030");
   // A beacon burns on the hills for every town already saved.
   for (let i = 0; i < Math.min(6, saved); i++) {
-    const x = [330, 1130, 560, 1420, 120, 980][i],
+    const x = 800 + ([330, 1130, 560, 1420, 120, 980][i] - 800) * spread,
       y = [322, 330, 346, 340, 336, 352][i];
     glow(ctx, x, y, 40, "#ffb35c", 0.75);
     path(

@@ -16,7 +16,11 @@ export function HeroScene({ saved, motion }) {
     const canvas = back.current;
     canvas.width = HERO.width;
     canvas.height = HERO.height;
-    paintHero(canvas.getContext("2d"), saved);
+    const shown =
+      HERO.width *
+      (canvas.parentNode.parentNode.clientWidth /
+        canvas.parentNode.clientWidth || 1);
+    paintHero(canvas.getContext("2d"), saved, Math.min(1, shown / 1520));
   }, [saved]);
   useEffect(() => {
     const canvas = fire.current;

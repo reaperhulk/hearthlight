@@ -32,6 +32,7 @@ import { Workbench } from "./Workbench.jsx";
 import { AnimatedNumber } from "./AnimatedNumber.jsx";
 import { Home } from "./Home.jsx";
 import { NightHud } from "./NightHud.jsx";
+import { Ending } from "./Ending.jsx";
 import { Results } from "./Results.jsx";
 import { useVillagePersistence, load, SAVE } from "./useVillagePersistence.js";
 import {
@@ -45,6 +46,7 @@ import {
 } from "./score.js";
 
 const SPEEDS = [0.5, 1, 2, 3];
+const finished = (state) => Object.keys(TOWNS).every((id) => state.wins[id]);
 const freshSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 export function Village() {
   const { state, setState, current, foreign, elsewhere, setElsewhere, notice } =
@@ -57,6 +59,7 @@ export function Village() {
     [settings, setSettings] = useState(false),
     [workshop, setWorkshop] = useState(false),
     [retiring, setRetiring] = useState(false),
+    [ending, setEnding] = useState(false),
     [view, setView] = useState("build");
   const soundCursor = useRef({ seed: null, event: 0 }),
     metrics = useRef({ frames: [], paint: [] });
@@ -97,6 +100,7 @@ export function Village() {
     [setState],
   );
   const closeSettings = useCallback(() => setSettings(false), []);
+  const closeEnding = useCallback(() => setEnding(false), []);
   const begin = (
     id,
     {
@@ -395,6 +399,7 @@ export function Village() {
           state={state}
           act={act}
           begin={begin}
+          onEnding={() => setEnding(true)}
           motion={state.settings.motion && !reduce}
         />
       ) : (
@@ -651,7 +656,13 @@ export function Village() {
                     }}
                     defeat={defeat}
                     onCollect={() => {
+                      const before = finished(state);
                       act({ type: "collect" });
+                      if (
+                        !before &&
+                        finished(command(state, { type: "collect" }))
+                      )
+                        setEnding(true);
                       setSelected(null);
                       setCard(null);
                     }}
@@ -789,6 +800,13 @@ export function Village() {
           built from <code>{__COMMIT__}</code>
         </span>
       </footer>
+      {ending && (
+        <Ending
+          state={state}
+          motion={state.settings.motion && !reduce}
+          onClose={closeEnding}
+        />
+      )}
       {settings && (
         <Settings
           state={state}

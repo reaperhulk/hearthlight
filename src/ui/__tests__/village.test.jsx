@@ -14,7 +14,7 @@ import {
 let root;
 const click = async (button) => {
   expect(button).toBeTruthy();
-  expect(button.disabled).toBe(false);
+  expect(button.disabled).not.toBe(true);
   await act(async () => button.click());
 };
 const button = (text) =>
@@ -121,6 +121,24 @@ describe("the playable interface", () => {
     await click(button("Continue to Briar Hollow"));
     expect(window.__game.getState().round.town).toBe("meadow");
     expect(window.__game.getState().round.kit).toBe("mason");
+  });
+  it("plays the ending once, when the sixth beacon comes home", async () => {
+    let state = startGame(freshGame(), "first", 42);
+    for (let i = 0; i < 3000 && state.round.phase !== "won"; i++) {
+      if (state.round.phase === "day") state = planDay(state);
+      if (i % 10 === 0) state = nightAction(state, "fortress");
+      state = advance(state, 0.1);
+    }
+    const others = { meadow: 1, marsh: 1, ridge: 1, frost: 1, hollow: 1 };
+    await mount({ ...state, wins: others, tiers: others });
+    await click(button("Carry the fire home"));
+    const ending = document.querySelector(".ending");
+    expect(ending).toBeTruthy();
+    await click(ending);
+    await click(button("Sit by the fire"));
+    expect(document.querySelector(".ending")).toBeNull();
+    await click(button("Watch the beacons"));
+    expect(document.querySelector(".ending")).toBeTruthy();
   });
   it("exports a save, pauses for settings, and protects against another tab writing", async () => {
     await mount();

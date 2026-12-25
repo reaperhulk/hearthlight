@@ -31,6 +31,8 @@
 - [x] Layouts for the sizes phones and tablets really have: 390×664 with the
       browser's bars showing, a phone on its side, and an upright tablet. The
       browser gate checks every plot and control at each.
+- [x] An ending: the beacons light one by one when the sixth town is saved,
+      and can be watched again from the title.
 - [x] Crowded battles draw for about a third less main-thread time. Poses are cropped,
       copied on whole pixels and warmed while the player plans.
 - [ ] Human play of the new towns and tiers; the numbers above are bots only.
