@@ -17,6 +17,7 @@
     "test:quality": "npm run lint && npm run test:unit && npm run test:balance && npm run test:strategies && npm run test:tactics && npm run test:tiers && npm run build",
     "test:smoke": "npm run build && node scripts/browser-smoke.mjs",
     "perf:probe": "npm run build && node scripts/perf-probe.mjs",
+    "render:brand": "node scripts/brand.mjs",
     "render:scenes": "node scripts/render-scenes.mjs",
     "test:strategies": "node scripts/build-strategies.js",
     "test:tactics": "node scripts/tactical-benchmarks.js",

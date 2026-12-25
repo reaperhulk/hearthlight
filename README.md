@@ -89,6 +89,7 @@ npm run test:tiers      # a scripted veteran finishes every town on its hardest 
 npm run balance:story   # one scenario, night by night; accepts -- --seed N
 npm run balance:compare # exact comparison with the committed seed baseline
 npm run balance:baseline
+npm run render:brand    # home-screen icons and the shared-link picture, from the game's art
 npm run render:scenes   # direct Canvas2D renders; not browser layout screenshots
 npm run perf:probe -- --assert --output performance.json # frame, input, transition and sustained budgets
 node scripts/screenshot.mjs /tmp/hearthlight-screenshots

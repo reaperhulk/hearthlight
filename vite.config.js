@@ -41,6 +41,9 @@ export default defineConfig({
           ...new Set([
             "index.html",
             "icon.svg",
+            "icon-180.png",
+            "icon-512.png",
+            "icon-maskable.png",
             "manifest.webmanifest",
             ...Object.keys(bundle),
           ]),
