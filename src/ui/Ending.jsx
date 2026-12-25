@@ -48,6 +48,7 @@ export function Ending({ state, motion, onClose }) {
         saved={lit}
         motion={motion}
         guests={Object.keys(state.guestbook).join("|")}
+        dog
       />
       <ol aria-label="Beacons lit">
         {NAMES.map((name, i) => (

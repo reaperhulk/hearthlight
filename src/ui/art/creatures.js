@@ -915,7 +915,7 @@ export function paintDog(ctx, x, y, clock, { left, moving, hold, hop = 0 }) {
   );
   stamp(ctx, image, x, y - hop, res, ox, oy);
 }
-function drawDog(ctx, act, n) {
+export function drawDog(ctx, act, n) {
   const COAT = "#a8693a",
     PALE = "#ecd2a4",
     DARK = "#6b3d24";

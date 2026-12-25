@@ -93,6 +93,7 @@ export function Home({
           motion={motion}
           burning={state.fire}
           guests={Object.keys(state.guestbook).join("|")}
+          dog={Boolean(state.wins.meadow)}
         />
         <div className="eyebrow">
           {FESTIVALS[festival()]?.says || "BUILD BY DAY · DEFEND BY NIGHT"}

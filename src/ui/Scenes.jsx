@@ -10,7 +10,13 @@ import {
 import { festival } from "./art/festival.js";
 import { HERO, paintHero, paintHeroFire } from "./art/hero.js";
 
-export function HeroScene({ saved, motion, burning, guests = "" }) {
+export function HeroScene({
+  saved,
+  motion,
+  burning,
+  guests = "",
+  dog = false,
+}) {
   const back = useRef(null),
     fire = useRef(null);
   useEffect(() => {
@@ -26,8 +32,9 @@ export function HeroScene({ saved, motion, burning, guests = "" }) {
       saved,
       Math.min(1, shown / 1520),
       guests ? guests.split("|") : [],
+      dog,
     );
-  }, [saved, guests]);
+  }, [saved, guests, dog]);
   useEffect(() => {
     const canvas = fire.current;
     canvas.width = 480;

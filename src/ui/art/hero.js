@@ -1,3 +1,4 @@
+import { drawDog } from "./creatures.js";
 import { drawGuest } from "./guests.js";
 import {
   TAU,
@@ -161,7 +162,13 @@ function company(ctx, guests, middle) {
   }
 }
 // `spread` draws the beacons in toward the fire where a phone shows less sky.
-export function paintHero(ctx, saved = 0, spread = 1, guests = []) {
+export function paintHero(
+  ctx,
+  saved = 0,
+  spread = 1,
+  guests = [],
+  dog = false,
+) {
   const { width, height, fire } = HERO;
   const sky = ctx.createLinearGradient(0, 0, 0, height);
   sky.addColorStop(0, "#0a161d");
@@ -361,6 +368,14 @@ export function paintHero(ctx, saved = 0, spread = 1, guests = []) {
     );
   }
   company(ctx, guests, fire.x);
+  // Bramble comes too, once her mill is safe, and sits nearest the warmth.
+  if (dog) {
+    ctx.save();
+    ctx.translate(fire.x - 62, 478);
+    ctx.scale(1.08, 1.08);
+    drawDog(ctx, "s", 0);
+    ctx.restore();
+  }
   // Fade into the page.
   const fade = ctx.createLinearGradient(0, height - 90, 0, height);
   fade.addColorStop(0, "#101c1c00");
