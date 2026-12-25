@@ -1226,7 +1226,9 @@ textarea {
     .stranger,
     .kit-summary
   ),
-.command-panel.inspecting .build-panel,
+.command-panel.inspecting
+  :is(.build-panel, .dawn-summary, .stranger, .kit-summary, .town-intro),
+.command-panel.inspecting:not(.choosing-blessing) .visitor,
 .command-panel.choosing-blessing :is(.build-panel, .inspector) {
   display: none;
 }
@@ -2663,4 +2665,34 @@ kbd {
   display: block;
   color: #ffe08a;
   letter-spacing: 3px;
+}
+@media (max-width: 760px) {
+  .kit-name,
+  .still-coming {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .inspector {
+    display: grid;
+    gap: 8px;
+  }
+  .inspector > * {
+    margin: 0 !important;
+  }
+  .inspector > p {
+    font-size: 13px;
+  }
+}
+@media (hover: none) {
+  .burst kbd {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .map-footer:has(.speed-control) {
+    flex: none;
+    min-height: 54px;
+    padding: 4px 0;
+  }
 }

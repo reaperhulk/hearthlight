@@ -269,7 +269,9 @@ export function Village() {
   const onRoad = (lane) => {
     if (!r) return;
     if (r.phase === "day") {
-      setView("build");
+      // A phone shows one panel at a time; a desktop already shows the forecast.
+      const narrow = window.matchMedia?.("(max-width: 760px)").matches;
+      setView(narrow ? "forecast" : "build");
       setSelected(`${lane}-0`);
       return;
     }
@@ -322,6 +324,11 @@ export function Village() {
       setCard(null);
     }
   };
+  // The panel opens on what was just chosen, wherever it was scrolled to.
+  const panel = useRef(null);
+  useEffect(() => {
+    if (selected && panel.current) panel.current.scrollTop = 0;
+  }, [selected]);
   const selectedSlot = r?.slots.find((s) => s.id === selected),
     b = selectedSlot?.building;
   const lesson = r && state.settings.guide ? introduction(r) : null;
@@ -385,7 +392,8 @@ export function Village() {
           <section className="run-heading">
             <div>
               <span className="eyebrow">
-                {TOWNS[r.town].name} · {KITS[r.kit].name}
+                {TOWNS[r.town].name}
+                <span className="kit-name"> · {KITS[r.kit].name}</span>
                 {r.challenge === "no-bursts" ? " · No flares" : ""}
                 {r.tier > 0 && ` · ${TIERS[r.tier].name}`}
                 {r.rules >= 4 && ` · ${currentEncounter(r).name}`}
@@ -499,7 +507,16 @@ export function Village() {
                       : "Survive this night to restore the beacon."
                     : over
                       ? `${r.stats.kills} enemies banished · ${r.stats.lost} buildings lost`
-                      : `${r.paused ? "Paused · " : ""}Night ${r.night} · ${r.enemies.length} ${r.enemies.length === 1 ? "enemy" : "enemies"} on the roads · ${r.wave.filter((e) => !e.spawned).length} still to come`}
+                      : `${r.paused ? "Paused · " : ""}Night ${r.night}`}
+                  {r.phase === "night" && (
+                    <span className="still-coming">
+                      {" "}
+                      · {r.enemies.length}{" "}
+                      {r.enemies.length === 1 ? "enemy" : "enemies"} on the
+                      roads · {r.wave.filter((e) => !e.spawned).length} still to
+                      come
+                    </span>
+                  )}
                 </span>
                 {r.phase === "night" && (
                   <div className="button-row">
@@ -575,7 +592,7 @@ export function Village() {
                   </button>
                 </nav>
               )}
-              <div className="command-scroll">
+              <div className="command-scroll" ref={panel}>
                 {!over && r.phase === "day" && (
                   <section className="panel story-panel">
                     <h2>

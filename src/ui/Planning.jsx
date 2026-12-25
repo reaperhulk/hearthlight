@@ -199,21 +199,6 @@ export function Planning({
                 : "A wall farther out on this road can stop approaching raiders."}
             </p>
           )}
-          {b.type === "tower" && r.rules >= 5 && (
-            <fieldset className="aim-choice">
-              <legend>Shoots first at</legend>
-              {Object.entries(AIMS).map(([id, aim]) => (
-                <button
-                  key={id}
-                  title={aim.detail}
-                  aria-pressed={(b.aim || "first") === id}
-                  onClick={() => act({ type: "aim", slot: selected, aim: id })}
-                >
-                  {aim.name}
-                </button>
-              ))}
-            </fieldset>
-          )}
           {b.branch ? (
             <p className="specialization">
               ✧ {BUILDINGS[b.type].branches[b.branch].name}
@@ -275,6 +260,21 @@ export function Planning({
                 <span>{CRAFT[b.type].detail}</span>
               </button>
             </div>
+          )}
+          {b.type === "tower" && r.rules >= 5 && (
+            <fieldset className="aim-choice">
+              <legend>Shoots first at</legend>
+              {Object.entries(AIMS).map(([id, aim]) => (
+                <button
+                  key={id}
+                  title={aim.detail}
+                  aria-pressed={(b.aim || "first") === id}
+                  onClick={() => act({ type: "aim", slot: selected, aim: id })}
+                >
+                  {aim.name}
+                </button>
+              ))}
+            </fieldset>
           )}
           <div className="button-row">
             <button
