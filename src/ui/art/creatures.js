@@ -565,11 +565,15 @@ const FRAMES = 8,
   DOWN = 34;
 const sprites = new Map();
 // Sprites are cached at the size they are shown, so each one is a plain copy.
-let RES = 2;
+let RES = 2,
+  cut = 2;
 export function setSpriteScale(scale) {
-  if (scale === RES) return;
+  // Giving up a little sharpness must not cost a slow device every pose again.
+  if (scale > cut || scale < cut * 0.6) {
+    sprites.clear();
+    cut = scale;
+  }
   RES = scale;
-  sprites.clear();
 }
 export const spriteScale = () => RES;
 // Cutting a pose out takes longer than drawing a frame can spare. One new pose
@@ -610,16 +614,17 @@ function cutout(name, left, draw) {
   let made = sprites.get(key);
   if (!made) {
     fresh--;
-    const width = Math.ceil(HALF_W * 2 * RES),
-      height = Math.ceil((UP + DOWN) * RES),
-      x = Math.round(HALF_W * RES),
-      y = Math.round(UP * RES);
+    const res = RES;
+    const width = Math.ceil(HALF_W * 2 * res),
+      height = Math.ceil((UP + DOWN) * res),
+      x = Math.round(HALF_W * res),
+      y = Math.round(UP * res);
     const sheet = document.createElement("canvas");
     sheet.width = width;
     sheet.height = height;
     const ctx = sheet.getContext("2d", { willReadFrequently: true });
     ctx.translate(x, y);
-    ctx.scale(left ? -RES : RES, RES);
+    ctx.scale(left ? -res : res, res);
     draw(ctx);
     // Most of the sheet is empty air, and empty pixels cost as much to copy.
     const box = bounds(ctx.getImageData(0, 0, width, height));
@@ -627,7 +632,7 @@ function cutout(name, left, draw) {
     image.width = box.right - box.left + 1;
     image.height = box.bottom - box.top + 1;
     image.getContext("2d").drawImage(sheet, -box.left, -box.top);
-    made = { image, ox: x - box.left, oy: y - box.top };
+    made = { image, ox: x - box.left, oy: y - box.top, res };
     sprites.set(key, made);
   }
   return made;
@@ -686,14 +691,14 @@ export function paintCreature(
       ? Math.floor((clock * (PACE[enemy.type] || 1) + n * 0.37) * FRAMES) %
         FRAMES
       : 0;
-  const { image, ox, oy } = sprite(
+  const { image, ox, oy, res } = sprite(
     enemy.type,
     frame,
     Boolean(enemy.enraged),
     left,
   );
   if (fade < 1) ctx.globalAlpha = fade;
-  stamp(ctx, image, x, y, RES, ox, oy);
+  stamp(ctx, image, x, y, res, ox, oy);
   ctx.globalAlpha = 1;
 }
 export const HEAD = {
@@ -734,12 +739,12 @@ export function paintWarden(
 ) {
   const pose = moving ? Math.floor(((clock * 11) / TAU) * STRIDE) % STRIDE : -1;
   const swing = Math.round(strike * 6);
-  const { image, ox, oy } = cutout(
+  const { image, ox, oy, res } = cutout(
     `warden${rank}:${pose}:${swing}`,
     left,
     (sheet) => drawWarden(sheet, pose, swing / 6, rank),
   );
-  stamp(ctx, image, x, y, RES, ox, oy);
+  stamp(ctx, image, x, y, res, ox, oy);
 }
 const STRIDE = 12;
 function drawWarden(ctx, pose, strike, rank) {

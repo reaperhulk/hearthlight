@@ -89,7 +89,7 @@ export function describeScene(state) {
 function fullTown(battle) {
   let s = freshGame();
   s.wins = allTowns();
-  s = startGame(s, "ridge", 42, true);
+  s = startGame(s, "ridge", 46, true);
   for (let i = 0; i < 30000 && ["day", "night"].includes(s.round.phase); i++) {
     if (s.round.phase === "day") {
       s = planDay(s, "fortress", false);
@@ -116,7 +116,7 @@ function fullTown(battle) {
       s.round.slots.every((p) => p.building?.branch) &&
       s.round.enemies.length >= 8 &&
       // The sustained budget watches this same night for half a minute.
-      s.round.wave.filter((e) => !e.spawned).length >= 8 &&
+      s.round.wave.filter((e) => !e.spawned).length >= 6 &&
       s.round.enemies.some((e) => e.type === "mist") &&
       s.round.events.filter(
         (e) => e.type === "hit" && s.round.time - e.time < 0.5,

@@ -293,8 +293,8 @@ function paintTide(ctx, r, lanes, clock, lively) {
       ctx.beginPath();
       // It runs on past the square, wherever the scenery does.
       ctx.moveTo(
-        start.x * 13 - next.x * 12 + dx,
-        start.y * 13 - next.y * 12 + dy,
+        start.x * 25 - next.x * 24 + dx,
+        start.y * 25 - next.y * 24 + dy,
       );
       for (let i = 0; i <= 10; i++) {
         const p = pt(

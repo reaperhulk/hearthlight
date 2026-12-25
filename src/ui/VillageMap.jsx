@@ -76,6 +76,7 @@ export function VillageMap({
     const ground = document.createElement("canvas");
     const effects = createEffects();
     let townKey = "",
+      stood = [],
       lightKey = "",
       painted = null,
       margin = 0,
@@ -161,15 +162,14 @@ export function VillageMap({
       if (!running) return;
       const current = data.current;
       if (document.visibilityState === "visible") {
+        const standing = current.round.slots.map((s) =>
+          s.building
+            ? `${s.building.type}:${s.building.branch}:${s.building.craft || 0}:${s.building.name || ""}:${Math.ceil((s.building.hp / maxHp(s.building, current.round)) * 24)}`
+            : "",
+        );
         const key =
-          current.round.slots
-            .map((s) =>
-              s.building
-                ? `${s.building.type}:${s.building.branch}:${s.building.craft || 0}:${s.building.name || ""}:${Math.ceil((s.building.hp / maxHp(s.building, current.round)) * 24)}`
-                : "",
-            )
-            .join("|") +
           current.contrast +
+          ":" +
           current.round.completed +
           JSON.stringify(current.round.ruins);
         const start = performance.now();
@@ -186,19 +186,33 @@ export function VillageMap({
         if (!dark) darkSince = null;
         else darkSince ??= now;
         const bake = dark && now - darkSince > 1700;
-        if (key !== townKey || glow !== lightKey || bake !== baked) {
+        const whole = key !== townKey || glow !== lightKey || bake !== baked;
+        const changed = whole
+          ? []
+          : current.round.slots.filter((_, i) => standing[i] !== stood[i]);
+        if (whole || changed.length) {
           if (glow !== lightKey)
             paintLight(light.getContext("2d"), current.round, margin);
           const scenery = town.getContext("2d");
+          scenery.save();
+          // A bitten wall redraws its own corner, not the whole village.
+          if (!whole) {
+            scenery.beginPath();
+            for (const { x, y } of changed)
+              scenery.rect(x * SIZE - 120, y * SIZE - 110, 240, 200);
+            scenery.clip();
+          }
           scenery.drawImage(ground, -margin, 0, SIZE + margin * 2, SIZE);
           paintBuildings(scenery, current.round, current.contrast);
           if (bake)
             scenery.drawImage(light, -margin, 0, SIZE + margin * 2, SIZE);
+          scenery.restore();
           if (bake !== baked) {
             light.style.display = bake ? "none" : "";
             if (!bake && !dark && current.motion)
               light.animate([{ opacity: 1 }, { opacity: 0 }], 1600);
           }
+          stood = standing;
           townKey = key;
           lightKey = glow;
           baked = bake;
