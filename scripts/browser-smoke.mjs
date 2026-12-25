@@ -114,6 +114,7 @@ try {
   // Desktop height is a gate, including real control hit targets and the bottom dock.
   for (const [width, height] of [
     [360, 800],
+    [390, 664],
     [390, 844],
     [768, 900],
     [1280, 650],

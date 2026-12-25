@@ -435,6 +435,12 @@ export function Village() {
                     value={r.glow}
                     still={!state.settings.motion || reduce}
                   />
+                  {r.phase === "day" && hasFutureDawn(r) && (
+                    <span className="income">
+                      +{dawnIncome(r)}
+                      <span className="sr-only"> at dawn</span>
+                    </span>
+                  )}
                 </strong>
               </span>
               <span>
@@ -465,7 +471,7 @@ export function Village() {
             <i style={{ width: `${(100 * r.heart) / maxHeart(r)}%` }} />
           </div>
           <div className="play-layout">
-            <div className="battlefield">
+            <div className={`battlefield ${r.phase}`}>
               <VillageMap
                 key={r.seed}
                 round={r}
