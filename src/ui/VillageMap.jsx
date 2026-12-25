@@ -1,3 +1,4 @@
+import { dawnLine } from "./dawns.js";
 import { useEffect, useRef } from "react";
 import { BUILDINGS, ENEMIES, counted, mapLanes } from "../engine/content.js";
 import { setSpriteScale, warmPoses } from "./art/creatures.js";
@@ -450,7 +451,7 @@ export function VillageMap({
             {round.phase === "day"
               ? card
                 ? `Choose a plot for your ${BUILDINGS[card].name.toLowerCase()}`
-                : "Your village. Your next line of defense."
+                : dawnLine(round) || "Your village. Your next line of defense."
               : round.phase === "won"
                 ? "The light will last."
                 : round.phase === "night"

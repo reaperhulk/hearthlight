@@ -3,6 +3,8 @@ import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Village } from "../Village.jsx";
+import { dawnLine } from "../dawns.js";
+import { TOWNS } from "../../engine/content.js";
 import { postcardLines } from "../postcard.js";
 import { planDay, nightAction } from "../../../scripts/campaign-balance.js";
 import {
@@ -212,6 +214,14 @@ describe("the playable interface", () => {
     expect(window.__game.getState().embers).toBe(47);
     expect(document.body.textContent).toContain("best 9 nights");
     expect(button("The wandering light").disabled).toBe(false);
+  });
+  it("has something to say on every morning of every story", () => {
+    for (const [town, { nights }] of Object.entries(TOWNS)) {
+      for (let completed = 1; completed < nights; completed++)
+        expect(dawnLine({ town, completed })?.length).toBeGreaterThan(20);
+      expect(dawnLine({ town, completed: 0 })).toBeUndefined();
+      expect(dawnLine({ town, completed: nights })).toBeUndefined();
+    }
   });
   it("writes a postcard that says only what happened", () => {
     const { round } = startGame(

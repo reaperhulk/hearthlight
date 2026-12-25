@@ -40,6 +40,7 @@ import { Planning } from "./Planning.jsx";
 import { BattleControls } from "./BattleControls.jsx";
 import { AnimatedNumber } from "./AnimatedNumber.jsx";
 import { burn } from "./art/fire.js";
+import { dawnLine } from "./dawns.js";
 import { Home } from "./Home.jsx";
 import { NightHud } from "./NightHud.jsx";
 import { Ending } from "./Ending.jsx";
@@ -667,6 +668,7 @@ export function Village() {
                         ? `Dawn ${r.dawnReport.night} · ${r.endless ? "another night held" : "one night closer"}`
                         : "The village chronicle"}
                     </h2>
+                    {dawnLine(r) && <p className="dawn-line">{dawnLine(r)}</p>}
                     {r.dawnReport && (
                       <p>
                         {r.dawnReport.kills} enemies banished.{" "}
@@ -687,7 +689,7 @@ export function Village() {
                           {incident.text}
                         </p>
                       ))}
-                    {r.tale.map((line, i) => (
+                    {[...r.tale].reverse().map((line, i) => (
                       <p key={i}>{line}</p>
                     ))}
                   </section>

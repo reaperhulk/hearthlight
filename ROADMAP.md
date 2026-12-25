@@ -58,6 +58,8 @@
       and can be watched again from the title.
 - [x] Crowded battles draw for about a third less main-thread time. Poses are cropped,
       copied on whole pixels and warmed while the player plans.
+- [x] A line from the village on every morning of the six stories, under the map
+      and at the head of the chronicle, which now reads newest first.
 - [ ] Human play of the new towns and tiers; the numbers above are bots only.
 
 ## Second improvement plan (September 6, 2026)
