@@ -24,6 +24,10 @@
       weather, waves, callers and crowns they began with.
 - [x] Finer work: five more levels per specialized building. Glow had gone
       unspent from the tenth night of an endless watch.
+- [x] Small kindnesses: the fire on the title screen leaps when poked, the plan
+      says whether a traveler is an old friend or a new face, and browsers with
+      no idle callback (Safari) also draw the night's creatures ahead of time.
+      The Safari path is checked with the callback removed, not on a device.
 - [x] Tower orders, mending a road by night, and five more dawn callers.
 - [x] The marsh and the ridge end with crowns of their own: a queen who slips
       under walls and a colossus with a crust to crack. Both answer to flares
