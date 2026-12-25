@@ -18,3 +18,20 @@ export function dailyVigil(state, now = new Date()) {
   );
   return { seed, town, tier };
 }
+/** The last seven days, oldest first, read back from the chronicle. */
+export function weekOfVigils(state, now = new Date()) {
+  return Array.from({ length: 7 }, (_, i) => {
+    const day = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() - 6 + i,
+    );
+    const tries = state.history.filter((h) => h.seed === dailySeed(day));
+    return {
+      day,
+      nights: Math.max(0, ...tries.map((h) => h.nights)),
+      tried: tries.length > 0,
+      saved: tries.some((h) => h.outcome === "won"),
+    };
+  });
+}

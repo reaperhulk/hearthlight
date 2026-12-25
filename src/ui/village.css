@@ -3552,3 +3552,44 @@ kbd {
   list-style: none;
   padding: 0;
 }
+.week {
+  display: flex;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.week li {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  font-size: 12px;
+  color: #a9b8a6;
+}
+.week svg {
+  width: 20px;
+  height: 28px;
+  fill: #14211f;
+  stroke: #5d6f5c;
+  stroke-width: 1.4;
+}
+.week .core {
+  visibility: hidden;
+  stroke: none;
+}
+.week .tried svg {
+  fill: #6e4128;
+  stroke: #c98a4e;
+}
+.week .saved svg {
+  fill: #ef8b3c;
+  stroke: #ffd58a;
+  filter: drop-shadow(0 0 6px #ef8b3caa);
+}
+.week .saved .core {
+  visibility: visible;
+  fill: #ffe9ae;
+}
+.week li:last-child {
+  color: #f0cd86;
+}

@@ -16,7 +16,7 @@ import { DEEDS } from "../engine/deeds.js";
 import { EnemyIcon } from "./EnemyIcon.jsx";
 import { HeroScene, TownScene } from "./Scenes.jsx";
 import { flameColor } from "./art/fire.js";
-import { dailyVigil } from "./daily.js";
+import { dailyVigil, weekOfVigils } from "./daily.js";
 
 const MARKS = {
   saved: "Beacon lit",
@@ -349,6 +349,35 @@ function Daily({ state, begin }) {
               ? ` Your best today: ${best} ${best === 1 ? "night" : "nights"}.`
               : ""}
         </p>
+        <ol className="week" aria-label="The last seven days">
+          {weekOfVigils(state).map(({ day, nights, tried, saved }) => {
+            const result = saved
+              ? "saved"
+              : tried
+                ? `${nights} ${nights === 1 ? "night" : "nights"} held`
+                : "not lit";
+            const name = day.toLocaleDateString(undefined, { weekday: "long" });
+            return (
+              <li
+                key={+day}
+                className={saved ? "saved" : tried ? "tried" : ""}
+                title={`${name}: ${result}`}
+              >
+                <svg viewBox="0 0 20 28" aria-hidden="true">
+                  <path d="M10 2q9 11 7 18-3 6-7 6t-7-6Q1 13 10 2z" />
+                  <path
+                    className="core"
+                    d="M10 13q5 6 3 10-3 2-6 0-2-4 3-10z"
+                  />
+                </svg>
+                <span aria-hidden="true">{name.slice(0, 2)}</span>
+                <span className="sr-only">
+                  {name}, {result}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
       </div>
       <button
         onClick={() =>
