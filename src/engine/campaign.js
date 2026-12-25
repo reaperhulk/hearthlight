@@ -777,7 +777,7 @@ export function startGame(
   endless = false,
   challenge = "standard",
   tier = 0,
-  skies = 13,
+  skies = 14,
 ) {
   if (
     state.round ||
@@ -2104,6 +2104,7 @@ function simulate(r) {
       enemy: enemy.id,
     });
     if (enemy.hp <= 0 && by) renown(r, by, 1, 0);
+    if (enemy.hp <= 0 && source === "bees" && learned("nectar")) r.glow += 2;
     if (enemy.hp <= 0 && source === "warden") {
       const rank = wardenRank(r.stats.wardenKills++);
       if (wardenRank(r.stats.wardenKills) > rank) {
@@ -2728,10 +2729,15 @@ function keepWatch(r, positions, hurt) {
 function swarm(r, positions, hurt) {
   const sticky = new Set(),
     taken = new Set();
+  // A swarm already on somebody keeps them, whichever skep comes first.
+  if (r.skies >= 14)
+    for (const { building } of r.slots)
+      if (building?.swarm?.foe) taken.add(building.swarm.foe);
   for (const slot of r.slots) {
     const b = slot.building,
       bees = b?.swarm;
     if (!bees) continue;
+    if (r.skies >= 14) taken.delete(bees.foe);
     const open = (e) =>
       e && e.hp > 0 && !(e.dive > 0) && !taken.has(e.id) && positions.has(e.id);
     let foe = r.enemies.find((e) => e.id === bees.foe);
@@ -2866,7 +2872,7 @@ export function replayRound(record) {
           record.endless,
           record.challenge || "standard",
           record.tier || 0,
-          [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].includes(record.skies)
+          [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].includes(record.skies)
             ? record.skies
             : Boolean(record.skies),
         );

@@ -949,6 +949,13 @@ export const BLESSINGS = {
     name: "Light for light",
     detail: "Every eighth enemy the Warden banishes gives back a flare.",
   },
+  nectar: {
+    since: 14,
+    needs: ["skep"],
+    economy: true,
+    name: "Night honey",
+    detail: "Every enemy the bees see off pays 2 Glow.",
+  },
 };
 // What the Warden can learn once his rank is high enough. Kept with the
 // blessings, but never drawn among them.

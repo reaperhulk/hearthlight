@@ -206,6 +206,19 @@ const MARKS = {
       ))}
     </>
   ),
+  nectar: (
+    <>
+      <path fill="#d9a850" d="M10 40q-2-26 14-30 16 4 14 30z" />
+      <path
+        stroke="#8a5f24"
+        strokeWidth="2"
+        fill="none"
+        d="M12 30h24M13 22h22M17 15h14"
+      />
+      <path fill="#2a1a0e" d="M19 40q0-8 5-8t5 8z" />
+      <path fill="#ffe9ad" d="M38 7q5 7 0 10-5-3 0-10z" />
+    </>
+  ),
   orchard: (
     <>
       <path stroke={WOOD} strokeWidth="3" d="M6 39h36" />

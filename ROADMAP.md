@@ -20,7 +20,7 @@
       function of town, night and seed (`skyFor`), shown in the plan first.
 - [x] Strays on harder tiers and past the end of an endless watch. Bots were
       untouched until the finale and then wiped out; pressure now climbs.
-      `round.skies` dates a vigil (absent, true, 2 to 13) so older ones keep the
+      `round.skies` dates a vigil (absent, true, 2 to 14) so older ones keep the
       weather, waves, callers and crowns they began with.
 - [x] Finer work: five more levels per specialized building. Glow had gone
       unspent from the tenth night of an endless watch.
@@ -71,6 +71,7 @@
 - [x] A seventh building from Cinder Ridge on: the bee skep, whose swarm follows
       the toughest enemy near it past its own reach. A simple script does about as
       well with one tower in three swapped for a skep; skeps alone do a little worse.
+      A blessing, Night honey, pays for what the bees see off.
 - [x] A fallen town can be taken back to that morning, once in a vigil, by
       replaying its own record to that hour. The beacon then pays half, and no
       oath, deed or mastery mark counts. Not on the road or an endless watch.

@@ -87,4 +87,29 @@ describe("a bee skep", () => {
     bad.round.slots.find((x) => x.building).building.swarm = { x: "here" };
     expect(migrateGame(bad).round).toBeFalsy();
   });
+  test("never takes over an enemy another swarm is already on", () => {
+    let s = until(village(), (r) => chased(r) && stings(r).length);
+    s = structuredClone(s);
+    const [first, second] = s.round.slots.filter((x) => x.building?.swarm);
+    const foe = s.round.enemies.find((e) => e.hp > 0);
+    foe.hp = 9999;
+    Object.assign(foe, { lane: first.lane, progress: first.progress });
+    first.building.swarm.foe = null;
+    second.building.swarm.foe = foe.id;
+    s = advance(s, 0.05);
+    const swarmOf = (id) =>
+      s.round.slots.find((x) => x.id === id).building.swarm.foe;
+    expect(swarmOf(second.id)).toBe(foe.id);
+    expect(swarmOf(first.id)).not.toBe(foe.id);
+  });
+  test("pays for night honey", () => {
+    let s = until(village(), (r) => stings(r).length);
+    s = structuredClone(s);
+    s.round.blessings.push("nectar");
+    const { enemy } = stings(s.round)[0];
+    s.round.enemies.find((e) => e.id === enemy).hp = 0.5;
+    const { glow } = s.round;
+    s = until(s, (r) => !r.enemies.some((e) => e.id === enemy));
+    expect(s.round.glow).toBe(glow + 2);
+  });
 });
