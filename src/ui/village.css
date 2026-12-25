@@ -4040,3 +4040,32 @@ kbd {
   color: #b9ccb4;
   font-size: 12px;
 }
+
+/* A vigil that came by link sits first, because it is why they are here. */
+.handed {
+  margin-top: 18px;
+  border-color: #c9a86a;
+}
+.handed-actions {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+}
+.handed .waits {
+  color: #ffd9a0;
+}
+.outcome .compared {
+  color: #ffe0a8;
+}
+.keepsake-actions {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.keepsake-actions button {
+  margin: 0;
+}
+.chronicle > small {
+  overflow-wrap: anywhere;
+  user-select: text;
+}

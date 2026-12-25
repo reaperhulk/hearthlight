@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Village } from "../Village.jsx";
 import { dawnLine } from "../dawns.js";
 import { BLESSINGS, TOWNS } from "../../engine/content.js";
+import { handedCode } from "../handed.js";
 import { postcardLines } from "../postcard.js";
 import { planDay, nightAction } from "../../../scripts/campaign-balance.js";
 import {
@@ -474,4 +475,38 @@ it("keeps the screen awake through a night, and lets go of it after", async () =
   await click(button("Pause"));
   expect(release).toHaveBeenCalledTimes(1);
   delete navigator.wakeLock;
+});
+it("takes up a vigil that came by link, with the kit it was played with", async () => {
+  const saved = {
+    ...freshGame(),
+    wins: { first: 1, meadow: 1 },
+    tiers: { first: 1, meadow: 1 },
+  };
+  const code = handedCode({
+    ...startGame({ ...saved, kit: "ranger", shelf: ["quilt"] }, "meadow", 77)
+      .round,
+    completed: 4,
+    heart: 61,
+  });
+  window.history.replaceState(null, "", `/#vigil=${code}`);
+  await mount(saved);
+  // Taken out of the address, so a reload cannot bring it back.
+  expect(window.location.hash).toBe("");
+  const panel = () => labelled("A vigil handed to you");
+  expect(panel().textContent).toContain("They held 4 nights");
+  await click(button("Put it down"));
+  expect(panel()).toBeNull();
+  await act(async () => {
+    window.history.replaceState(null, "", `/#vigil=${code}`);
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+  await click(button("Take it up"));
+  const { round, kit } = window.__game.getState();
+  expect(round).toMatchObject({
+    town: "meadow",
+    seed: 77,
+    kit: "ranger",
+    keepsakes: ["quilt"],
+  });
+  expect(kit).toBe("keeper");
 });

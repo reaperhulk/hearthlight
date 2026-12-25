@@ -41,6 +41,9 @@
       Cold ashes won 69 of 96 with the wide arc, 54 with the lamp, but 15–21
       standing fast and 10–14 with the long stride. Standing fast now pays for
       keeping to one spot, the stride for running to a blow: 39–47 and 34–37.
+- [x] Dare a friend: a link that hands on a finished vigil, roads, kit, keepsakes
+      and result. It says nothing about the player, and waits at the title until
+      the town it needs is open.
 - [x] Postcards: any finished vigil can be kept as a picture of the village.
 - [x] High tide: twice a night the marsh covers its outer roads. Enemies wade
       at half pace, and whatever stands on plot 1 loses 8 health.

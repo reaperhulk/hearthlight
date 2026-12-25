@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { keepPostcard } from "./postcard.js";
+import { canHand, handedLink, handOn } from "./handed.js";
 import { nightMarks, shareText } from "./share.js";
 
 export function Chronicle({ r, daily }) {
@@ -24,6 +25,14 @@ export function Chronicle({ r, daily }) {
         setCopied("Your browser would not make the picture.");
     }
   };
+  const pass = async () => {
+    try {
+      setCopied(await handOn(r));
+    } catch (error) {
+      // Refused, so leave the link where it can be copied by hand.
+      if (error?.name !== "AbortError") setCopied(handedLink(r));
+    }
+  };
   return (
     <div className="chronicle">
       <ol aria-label="The Hearth at each dawn">
@@ -44,6 +53,7 @@ export function Chronicle({ r, daily }) {
       <div className="keepsake-actions">
         <button onClick={copyResult}>Copy result</button>
         <button onClick={keepPicture}>Keep a postcard</button>
+        {canHand(r) && <button onClick={pass}>Dare a friend</button>}
       </div>
       <small role="status">{copied}</small>
     </div>

@@ -57,6 +57,7 @@ import { dawnLine } from "./dawns.js";
 import { Home } from "./Home.jsx";
 import { NightHud } from "./NightHud.jsx";
 import { Ending } from "./Ending.jsx";
+import { useHanded } from "./handed.js";
 import { Results } from "./Results.jsx";
 import {
   useVillagePersistence,
@@ -125,6 +126,7 @@ export function Village() {
     [retiring, setRetiring] = useState(false),
     [ending, setEnding] = useState(false),
     [view, setView] = useState("build");
+  const [handed, putDown] = useHanded();
   const soundCursor = useRef({ seed: null, event: 0 }),
     metrics = useRef({ frames: [], paint: [] });
   // Before any canvas paints: their own effects run after this one.
@@ -539,6 +541,8 @@ export function Village() {
           state={state}
           act={act}
           begin={begin}
+          handed={handed}
+          putDown={putDown}
           onEnding={() => setEnding(true)}
           onSetOut={(season) =>
             act({ type: "setout", seed: freshSeed(), season })
@@ -813,6 +817,7 @@ export function Village() {
                   <Results
                     r={r}
                     state={state}
+                    handed={handed}
                     onNext={(id) => {
                       act({ type: "collect" });
                       begin(id);

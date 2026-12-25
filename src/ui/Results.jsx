@@ -10,6 +10,7 @@ import {
 import { fallenLine } from "./dawns.js";
 import { listed } from "./postcard.js";
 import { BuildingIcon } from "./BuildingIcon.jsx";
+import { compared, sameVigil } from "./handed.js";
 import { Chronicle } from "./Chronicle.jsx";
 import { dailySeed } from "./daily.js";
 import { LEGS, SEASONS, isLastLeg, restOf, seasonOf } from "../engine/road.js";
@@ -29,6 +30,7 @@ const count = (n, thing) => `${n} ${thing}${n === 1 ? "" : "s"}`;
 export function Results({
   r,
   state,
+  handed,
   defeat,
   onCollect,
   onRetry,
@@ -107,6 +109,9 @@ export function Results({
           </ol>
           <p>{defeat.advice}</p>
         </div>
+      )}
+      {sameVigil(handed, r) && r.phase !== "retired" && (
+        <p className="compared">{compared(handed, r)}</p>
       )}
       <Chronicle
         r={r}

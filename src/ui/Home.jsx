@@ -20,6 +20,7 @@ import { HeroScene, TownScene } from "./Scenes.jsx";
 import { flameColor } from "./art/fire.js";
 import { FESTIVALS, festival } from "./art/festival.js";
 import { LEGS, roadOpen } from "../engine/road.js";
+import { Handed, Loan } from "./Handed.jsx";
 import { Road } from "./Road.jsx";
 import { dailyVigil, weekOfVigils } from "./daily.js";
 
@@ -42,6 +43,8 @@ export function Home({
   onEnding,
   onSetOut,
   onWalk,
+  handed,
+  putDown,
 }) {
   const [town, setTown] = useState(null);
   const [wanted, setTier] = useState(null);
@@ -118,6 +121,9 @@ export function Home({
           </>
         )}
       </section>
+      {handed && (
+        <Handed state={state} vigil={handed} begin={begin} putDown={putDown} />
+      )}
       {state.road && <Road state={state} act={act} onWalk={onWalk} />}
       {firstPurchase && (
         <section
@@ -392,20 +398,7 @@ function Daily({ state, begin }) {
               ? ` Your best today: ${best} ${best === 1 ? "night" : "nights"}.`
               : ""}
         </p>
-        <ul className="loan" aria-label="Lent to you today">
-          {[
-            [vigil.loan.kit, KITS],
-            ...vigil.loan.keepsakes.map((id) => [id, KEEPSAKES]),
-          ].map(([id, table]) => (
-            <li key={id}>
-              <Keepsake id={id} />
-              <div>
-                <strong>{table[id].name}</strong>
-                <small>{table[id].detail || table[id].description}</small>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <Loan loan={vigil.loan} label="Lent to you today" />
         <ol className="week" aria-label="The last seven days">
           {weekOfVigils(state).map(({ day, nights, tried, saved }) => {
             const result = saved
