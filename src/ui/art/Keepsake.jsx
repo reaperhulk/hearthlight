@@ -103,6 +103,16 @@ const THINGS = {
       />
     </>
   ),
+  staff: (
+    <>
+      <path fill="#6b4a2e" d="M8 38h32v6H8z" />
+      <path fill="none" stroke={INK} strokeWidth="8" d="M17 39L30 9" />
+      <path fill="none" stroke="#a67c50" strokeWidth="4.500" d="M17 39L30 9" />
+      <path fill="#c79a62" d="M26 9q0-6 6-6t6 6-6 5-6-5z" />
+      <path fill="#b7584b" d="M24 17l7 3-1 3-7-3z" />
+      <path fill="#b7584b" d="M29 21l9 6-4 1-1 5-7-9z" />
+    </>
+  ),
   shelf: (
     <>
       <path fill="#8a6440" d="M2 20h44v9H2z" />

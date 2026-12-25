@@ -525,33 +525,42 @@ function Mantel({ state, act }) {
         flame={flameColor(state.fire)}
       />
       <div className="kit-grid">
-        {Object.entries(KEEPSAKES).map(([id, item]) => {
-          const owned = state.keepsakes.includes(id),
-            shown = state.shelf.includes(id);
-          return (
-            <button
-              key={id}
-              className={`kit ${shown ? "chosen" : ""}`}
-              aria-pressed={shown}
-              disabled={!owned && state.embers < item.cost}
-              onClick={() => act({ type: owned ? "display" : "keepsake", id })}
-            >
-              <Keepsake id={id} />
-              <strong>
-                {item.name}
-                {shown ? " ✓" : ""}
-              </strong>
-              <span>{item.detail}</span>
-              <small>
-                {shown
-                  ? "On the mantel"
-                  : owned
-                    ? "Yours · set on the mantel"
-                    : `${item.cost} Embers`}
-              </small>
-            </button>
-          );
-        })}
+        {Object.entries(KEEPSAKES)
+          .filter(
+            ([id, item]) =>
+              !item.road || roadOpen(state) || state.keepsakes.includes(id),
+          )
+          .map(([id, item]) => {
+            const owned = state.keepsakes.includes(id),
+              shown = state.shelf.includes(id);
+            return (
+              <button
+                key={id}
+                className={`kit ${shown ? "chosen" : ""}`}
+                aria-pressed={shown}
+                disabled={!owned && (item.road || state.embers < item.cost)}
+                onClick={() =>
+                  act({ type: owned ? "display" : "keepsake", id })
+                }
+              >
+                <Keepsake id={id} />
+                <strong>
+                  {item.name}
+                  {shown ? " ✓" : ""}
+                </strong>
+                <span>{item.detail}</span>
+                <small>
+                  {shown
+                    ? "On the mantel"
+                    : owned
+                      ? "Yours · set on the mantel"
+                      : item.road
+                        ? "Waits at the end of the long road"
+                        : `${item.cost} Embers`}
+                </small>
+              </button>
+            );
+          })}
         {state.shelfSize < 2 && (
           <button
             className="kit"

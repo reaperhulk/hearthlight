@@ -5,7 +5,13 @@ import { listed } from "./postcard.js";
 import { Chronicle } from "./Chronicle.jsx";
 import { dailySeed } from "./daily.js";
 import { LEGS, REST, isLastLeg } from "../engine/road.js";
-import { OATHS, OATH_BONUS, TIERS, TOWNS } from "../engine/content.js";
+import {
+  KEEPSAKES,
+  OATHS,
+  OATH_BONUS,
+  TIERS,
+  TOWNS,
+} from "../engine/content.js";
 import { DEEDS, newDeeds } from "../engine/deeds.js";
 
 const count = (n, thing) => `${n} ${thing}${n === 1 ? "" : "s"}`;
@@ -175,6 +181,12 @@ export function Results({ r, state, defeat, onCollect, onRetry, onNext }) {
         <p className="opened">
           The road ends in {TOWNS[r.town].name}, with{" "}
           {count(r.road.leg, "town")} of {LEGS} held.
+        </p>
+      )}
+      {walked && !state.keepsakes.includes("staff") && (
+        <p className="opened">
+          For the mantel: {KEEPSAKES.staff.name.toLowerCase()}.{" "}
+          {KEEPSAKES.staff.detail}
         </p>
       )}
       {again && (

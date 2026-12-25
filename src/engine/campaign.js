@@ -977,6 +977,7 @@ export function wardenDamage(r, lit = null) {
     6 +
     (r.kit === "ranger" ? 2 : 0) +
     (r.rules === RULES ? wardenRank(r.stats.wardenKills) * 1.5 : 0) +
+    (r.keepsakes?.includes("staff") ? 2 : 0) +
     (r.tonight?.drill ? 4 : 0) +
     (weather(r).strike || 0) +
     (lamp
@@ -1051,8 +1052,16 @@ function walkOn(state, r, earned) {
   const book = { ...state.book };
   for (const [type, n] of Object.entries(r.felled))
     book[type] = (book[type] || 0) + n;
+  const trophy = legs === LEGS && !state.keepsakes.includes("staff");
   return {
     ...state,
+    ...(trophy && {
+      keepsakes: [...state.keepsakes, "staff"],
+      shelf:
+        state.shelf.length < state.shelfSize
+          ? [...state.shelf, "staff"]
+          : state.shelf,
+    }),
     embers:
       state.embers +
       earned +
@@ -1130,6 +1139,7 @@ function applyCommand(state, action) {
     const def = known(KEEPSAKES, action.id) ? KEEPSAKES[action.id] : null;
     if (
       !def ||
+      def.road ||
       state.round ||
       state.keepsakes.includes(action.id) ||
       state.embers < def.cost

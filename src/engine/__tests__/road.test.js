@@ -6,6 +6,7 @@ import {
   migrateGame,
   replayRound,
   reward,
+  wardenDamage,
 } from "../campaign.js";
 import { TOWNS } from "../content.js";
 import { LEGS, LEG_NIGHTS, REST, forks, roadOpen } from "../road.js";
@@ -99,6 +100,28 @@ describe("the long road", () => {
     s = command(s, { type: "collect" });
     expect(s.road).toBe(null);
     expect(s.roadBest).toBe(0);
+  });
+  it("brings home a staff no Ember can buy, once", () => {
+    const rich = { ...traveller(), embers: 999 };
+    expect(command(rich, { type: "keepsake", id: "staff" })).toBe(rich);
+    let s = setOut(3);
+    s.road = {
+      ...s.road,
+      leg: 4,
+      walked: Array.from({ length: 4 }, () => ({ town: "marsh", heart: 90 })),
+    };
+    s = command(s, { type: "walk", way: 0 });
+    const bare = wardenDamage(s.round);
+    s.round = { ...s.round, phase: "won", completed: 3, night: 3 };
+    s = command(s, { type: "collect" });
+    expect(s).toMatchObject({ road: null, roadBest: 5, shelf: ["staff"] });
+    expect(s.keepsakes).toEqual(["staff"]);
+    expect(migrateGame(JSON.parse(JSON.stringify(s))).shelf).toEqual(["staff"]);
+    s = command(command(s, { type: "setout", seed: 3 }), {
+      type: "walk",
+      way: 0,
+    });
+    expect(wardenDamage(s.round)).toBe(bare + 2);
   });
   it("refuses a road that could not have happened", () => {
     const { road } = setOut(5);

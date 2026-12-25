@@ -517,6 +517,13 @@ export const KEEPSAKES = {
     cost: 36,
     detail: "Crowned enemies take 20% more damage from every source.",
   },
+  // Not for sale: it is brought home from the end of the long road.
+  staff: {
+    name: "Worn walking staff",
+    cost: 0,
+    road: true,
+    detail: "The Warden strikes for 2 more damage.",
+  },
 };
 export const SHELF_COST = 60;
 // Callers at dawn. Each offers one choice, or can be sent on their way.
