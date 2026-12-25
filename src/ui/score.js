@@ -1,8 +1,9 @@
 import { maxHp } from "../engine/campaign.js";
+import { BOSS, MAJOR, MINOR, PHRASES, themeFor } from "./art/themes.js";
 
 // An original, scheduled folk motif with day/night arrangements and three mix buses.
 // Audio is decorative: every warning also has a visible counterpart.
-let ctx, buses, compressor, timer, noiseSource, noiseBuffer;
+let ctx, buses, compressor, master, timer, noiseSource, noiseBuffer;
 const waveforms = new Map();
 let effectPan = 0;
 let duckUntil = 0,
@@ -12,149 +13,10 @@ const lastSounds = new Map();
 let nextBeat = 0,
   beat = 0,
   mood = "day",
+  town = "first",
   active = false,
   voices = 0;
 let levels = { music: 0.35, effects: 0.65, ambience: 0.35 };
-// Four paired 32-beat sentences with rests and a quiet interlude: about two minutes.
-const roots = [48, 53, 57, 55, 48, 50, 53, 55];
-const phrases = [
-  [
-    0,
-    null,
-    7,
-    12,
-    null,
-    7,
-    4,
-    null,
-    2,
-    4,
-    7,
-    null,
-    4,
-    null,
-    2,
-    null,
-    0,
-    null,
-    7,
-    9,
-    null,
-    7,
-    4,
-    null,
-    2,
-    null,
-    0,
-    null,
-    null,
-    null,
-    null,
-    null,
-  ],
-  [
-    4,
-    null,
-    7,
-    12,
-    14,
-    null,
-    12,
-    7,
-    9,
-    null,
-    7,
-    null,
-    4,
-    2,
-    4,
-    null,
-    7,
-    null,
-    9,
-    12,
-    null,
-    9,
-    7,
-    null,
-    4,
-    null,
-    2,
-    null,
-    null,
-    null,
-    null,
-    null,
-  ],
-  [
-    0,
-    null,
-    null,
-    7,
-    null,
-    null,
-    4,
-    null,
-    2,
-    null,
-    null,
-    null,
-    0,
-    null,
-    null,
-    null,
-    9,
-    null,
-    null,
-    7,
-    null,
-    null,
-    4,
-    null,
-    2,
-    null,
-    0,
-    null,
-    null,
-    null,
-    null,
-    null,
-  ],
-  [
-    7,
-    9,
-    12,
-    null,
-    14,
-    12,
-    9,
-    null,
-    7,
-    null,
-    4,
-    7,
-    9,
-    null,
-    7,
-    null,
-    4,
-    null,
-    2,
-    0,
-    null,
-    2,
-    4,
-    null,
-    7,
-    null,
-    0,
-    null,
-    null,
-    null,
-    null,
-    null,
-  ],
-];
 const harmonics = {
   lute: [0, 1, 0.46, 0.25, 0.12, 0.06, 0.03],
   flute: [0, 1, 0.06, 0.19, 0.025, 0.035],
@@ -241,6 +103,16 @@ function note(
   };
 }
 
+let grain = 0x51f15e;
+const chance = () => {
+  grain = (Math.imul(grain, 1664525) + 1013904223) >>> 0;
+  return grain / 4294967296;
+};
+function tempo(theme) {
+  if (mood === "day") return theme.day;
+  if (mood === "boss") return 0.34;
+  return mood === "danger" ? theme.night * 0.9 : theme.night;
+}
 function schedule() {
   if (!ctx || ctx.state !== "running" || !active) return;
   if (mood === "lost") {
@@ -248,60 +120,190 @@ function schedule() {
     return;
   }
   while (nextBeat < ctx.currentTime + 0.15) {
-    const bar = Math.floor(beat / 8),
-      root = roots[bar % roots.length],
-      n = beat % 32;
-    const section = Math.floor(beat / 64) % 4,
-      melody = phrases[section][n];
-    const night = mood === "night" || mood === "danger";
-    if (melody !== null && !(night && n % 4 === 3))
-      note(
-        root + 12 + melody,
-        n % 4 === 0 ? 1.1 : 0.65,
-        n % 4 === 0 ? 0.065 : 0.04,
-        "music",
-        section === 1 ? "flute" : "lute",
-        nextBeat,
-        -0.18,
-      );
-    if (beat % 8 === 0) {
-      note(root - 12, 3.4, 0.045, "music", "cello", nextBeat, 0.12);
-      if (section !== 2)
-        note(root + 7, 2.8, 0.018, "music", "flute", nextBeat + 0.03, 0.3);
+    const theme = themeFor(town),
+      pulse = tempo(theme),
+      n = beat % 32,
+      inBar = beat % 8,
+      section = Math.floor(beat / 64) % 4;
+    const [root, minor] = theme.chords[Math.floor(beat / 8) % 8];
+    const scale = minor ? MINOR : MAJOR;
+    // A played line breathes: late notes, uneven weight, never a grid.
+    const at = nextBeat + chance() * 0.018,
+      weight = 0.85 + chance() * 0.3;
+    if (mood === "boss") bossBar(root, scale, inBar, n, at, weight);
+    else {
+      const night = mood !== "day";
+      const step = PHRASES[section][n];
+      if (step !== null && !(night && n % 4 === 3)) {
+        const lead = theme.lead[section];
+        note(
+          root + (lead === "cello" ? 0 : 12) + scale[step],
+          (n % 4 === 0 ? 1.1 : 0.7) * (lead === "bell" ? 1.7 : 1),
+          (n % 4 === 0 ? 0.062 : 0.04) * weight * (lead === "bell" ? 0.6 : 1),
+          "music",
+          lead,
+          at,
+          -0.18,
+        );
+      }
+      if (inBar === 0) {
+        note(root - 12, pulse * 7.4, 0.045, "music", "cello", at, 0.12);
+        if (section !== 2)
+          note(root + 7, pulse * 6, 0.016, "music", "flute", at + 0.03, 0.3);
+      }
+      // A quiet broken chord carries the harmony between phrases.
+      const arpeggio = [null, 3, 5, 2, null, 5, 3, 5][inBar];
+      if (arpeggio !== null && (!night || inBar % 2 === 1) && section !== 2)
+        note(
+          root + scale[arpeggio],
+          0.9,
+          0.015 * weight,
+          "music",
+          "lute",
+          at,
+          0.28,
+        );
+      // Spare answer phrase in the upper register, leaving the melody room.
+      if (!night && section === 3 && [6, 14, 22].includes(n))
+        note(
+          root + 24 + scale[3 - Math.floor(n / 8)],
+          1.8,
+          0.02,
+          "music",
+          "bell",
+          at,
+          0.35,
+        );
+      if (night) {
+        if (inBar === 0 || inBar === 4 || (inBar === 7 && n > 24))
+          percussion(0.17, 170, inBar === 0 ? 0.34 : 0.22, "music", at);
+        if (inBar % 4 === 0)
+          note(
+            root - 12,
+            0.3,
+            mood === "danger" ? 0.075 : 0.04,
+            "music",
+            "cello",
+            at,
+          );
+        if (mood === "danger") {
+          if (inBar % 2 === 0) percussion(0.05, 1500, 0.1, "music", at, 0.2);
+          if (inBar === 6 || inBar === 3)
+            percussion(0.09, 900, 0.13, "music", at, -0.2);
+        }
+      }
     }
-    // Spare answer phrase in the upper register, leaving the melody room.
-    if (!night && section === 3 && [6, 14, 22].includes(n))
-      note(
-        root + 24 + [7, 4, 2][Math.floor(n / 8)],
-        1.5,
-        0.022,
-        "music",
-        "bell",
-        nextBeat,
-        0.35,
-      );
-    if (!night && section === 2 && n === 10) {
-      note(root + 29, 0.13, 0.018, "ambience", "sine", nextBeat, -0.6);
-      note(root + 31, 0.1, 0.012, "ambience", "sine", nextBeat + 0.18, -0.5);
-    }
-    if (night && beat % 4 === 0) {
-      percussion(0.13, mood === "danger" ? 180 : 260, 0.22, "music", nextBeat);
-      note(
-        root - 12,
-        0.3,
-        mood === "danger" ? 0.08 : 0.045,
-        "music",
-        "cello",
-        nextBeat,
-        0,
-      );
-    }
-    if (mood === "danger" && beat % 8 === 6)
-      percussion(0.08, 1100, 0.12, "music", nextBeat);
-    if (beat % 16 === 12) percussion(0.06, 900, 0.07, "ambience", nextBeat);
-    nextBeat += mood === "day" ? 0.5 : 0.43;
+    ambience(at);
+    nextBeat += pulse;
     beat++;
   }
+}
+function bossBar(root, scale, inBar, n, at, weight) {
+  const riff = [0, 0, 7, 0, 8, 7, 3, 0][inBar];
+  note(root - 12 + riff, 0.28, 0.07 * weight, "music", "cello", at, -0.1);
+  if ([0, 3, 6].includes(inBar)) percussion(0.24, 120, 0.5, "music", at);
+  if ([2, 5].includes(inBar)) percussion(0.12, 620, 0.2, "music", at, 0.15);
+  if (inBar % 2) percussion(0.04, 2300, 0.07, "music", at, 0.3);
+  if (n === 0) {
+    note(root - 24, 3.6, 0.06, "music", "cello", at);
+    note(root + 12, 3.4, 0.03, "music", "bell", at, 0.2);
+  }
+  const line = Math.floor(beat / 32) % 2,
+    step = BOSS[line][n];
+  if (step !== null)
+    note(
+      root + (line ? 12 : 0) + scale[step],
+      0.75,
+      0.055 * weight,
+      "music",
+      line ? "flute" : "cello",
+      at,
+      line ? 0.2 : -0.2,
+    );
+}
+// Fire, birds, crickets and frogs answer to the place and the hour.
+function ambience(at) {
+  if (chance() < 0.4)
+    percussion(
+      0.02 + chance() * 0.03,
+      1800 + chance() * 3200,
+      0.1 + chance() * 0.16,
+      "ambience",
+      at + chance() * 0.3,
+      chance() * 0.4 - 0.2,
+    );
+  const pan = chance() * 1.4 - 0.7;
+  if (mood === "day") {
+    if (town !== "ridge" && chance() < 0.05) {
+      const base = 86 + Math.floor(chance() * 9);
+      const calls = 2 + Math.floor(chance() * 3);
+      for (let i = 0; i < calls; i++)
+        note(
+          base + (i % 2 ? 3 : 0),
+          0.09,
+          0.02,
+          "ambience",
+          "sine",
+          at + i * 0.12,
+          pan,
+        );
+    }
+    return;
+  }
+  if (town === "marsh" && chance() < 0.08) {
+    for (let i = 0; i < 2; i++)
+      note(
+        46 + Math.floor(chance() * 4),
+        0.12,
+        0.05,
+        "ambience",
+        "cello",
+        at + i * 0.17,
+        pan,
+      );
+  } else if (town !== "ridge" && chance() < 0.1) {
+    for (let i = 0; i < 3; i++)
+      note(103, 0.035, 0.012, "ambience", "sine", at + i * 0.055, pan);
+  } else if (town === "ridge" && chance() < 0.03)
+    percussion(1.6, 110, 0.5, "ambience", at, pan);
+}
+
+// One generated room for every instrument, so the parts share a space.
+function reverb(buffer) {
+  if (!ctx.createConvolver) return;
+  const length = Math.floor(ctx.sampleRate * 1.7),
+    impulse = ctx.createBuffer(2, length, ctx.sampleRate),
+    source = buffer.getChannelData(0);
+  for (let channel = 0; channel < 2; channel++) {
+    const data = impulse.getChannelData(channel);
+    const offset = channel * 7919;
+    let level = 1;
+    const fall = Math.exp(-5.2 / length);
+    // Differencing the smooth noise bed restores the bright early sound.
+    for (let i = 1; i < length; i++) {
+      data[i] =
+        (source[(i + offset) % source.length] -
+          source[(i + offset - 1) % source.length] * 0.93) *
+        level;
+      level *= fall;
+    }
+  }
+  const convolver = ctx.createConvolver();
+  convolver.buffer = impulse;
+  const wet = ctx.createGain();
+  wet.gain.value = 0.9;
+  for (const [bus, amount] of [
+    ["music", 0.42],
+    ["effects", 0.2],
+    ["ambience", 0.25],
+  ]) {
+    const send = ctx.createGain();
+    send.gain.value = amount;
+    buses[bus].connect(send);
+    send.connect(convolver);
+  }
+  convolver.connect(wet);
+  wet.connect(master);
 }
 
 export function unlockScore() {
@@ -310,17 +312,27 @@ export function unlockScore() {
     if (!Ctor) return;
     ctx = new Ctor();
     compressor = ctx.createDynamicsCompressor();
-    compressor.threshold.value = -16;
-    compressor.ratio.value = 4;
+    compressor.threshold.value = -9;
+    compressor.ratio.value = 12;
     compressor.connect(ctx.destination);
+    // Individual notes are written quietly so many can sound together. The
+    // finished mix is raised to a normal listening level before the limiter.
+    master = ctx.createBiquadFilter();
+    master.type = "highshelf";
+    master.frequency.value = 5200;
+    master.gain.value = -2;
     buses = Object.fromEntries(
       ["music", "effects", "ambience"].map((id) => {
         const gain = ctx.createGain();
         gain.gain.value = levels[id];
-        gain.connect(compressor);
+        gain.connect(master);
         return [id, gain];
       }),
     );
+    const loudness = ctx.createGain();
+    loudness.gain.value = 6.5;
+    master.connect(loudness);
+    loudness.connect(compressor);
     const buffer = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate),
       data = buffer.getChannelData(0);
     let last = 0,
@@ -333,13 +345,20 @@ export function unlockScore() {
       data[i] = last * 0.35;
     }
     noiseBuffer = buffer;
+    // Building the room is deferred so the first click stays immediate.
+    const own = ctx;
+    setTimeout(() => {
+      if (ctx === own) reverb(buffer);
+    }, 700);
     noiseSource = ctx.createBufferSource();
     noiseSource.buffer = buffer;
     noiseSource.loop = true;
     const filter = ctx.createBiquadFilter();
     filter.type = "lowpass";
     filter.frequency.value = 450;
-    noiseSource.connect(filter).connect(buses.ambience);
+    const wind = ctx.createGain();
+    wind.gain.value = 0.3;
+    noiseSource.connect(filter).connect(wind).connect(buses.ambience);
     noiseSource.start();
     timer = setInterval(schedule, 100);
   }
@@ -375,6 +394,8 @@ export function setMix(settings) {
 export function scoreMood(r) {
   if (r?.phase === "lost") return "lost";
   if (!r || r.phase !== "night") return "day";
+  if (r.enemies.some((e) => e.type === "king" && e.progress > 0.02))
+    return "boss";
   const threatened = r.enemies.some(
     (e) =>
       e.progress > 0.72 ||
@@ -391,8 +412,12 @@ export function scoreMood(r) {
   return threatened ? "danger" : "night";
 }
 
-export function setMood(value) {
+export function setMood(value, place = "first") {
+  // A new mood enters on the bar rather than cutting a phrase in half.
+  if (value !== mood && (value === "boss" || mood === "boss"))
+    beat = Math.ceil(beat / 32) * 32;
   mood = value;
+  town = place;
 }
 export function suspendScore() {
   active = false;
@@ -403,6 +428,7 @@ export function disposeScore() {
   noiseSource?.stop();
   ctx?.close().catch(() => {});
   ctx = null;
+  master = null;
   noiseSource = null;
   noiseBuffer = null;
   generation++;

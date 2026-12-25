@@ -2052,3 +2052,16 @@ kbd {
     transform: scale(1.22);
   }
 }
+@media (max-width: 760px) {
+  /* Wider fonts may wrap here; the map above must keep its full height. */
+  .in-game .map-footer {
+    height: 48px;
+    line-height: 1.25;
+  }
+  .in-game .map-footer > span {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+}

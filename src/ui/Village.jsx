@@ -131,7 +131,7 @@ export function Village() {
       setMood("day");
       return;
     }
-    setMood(scoreMood(r));
+    setMood(scoreMood(r), r.town);
     if (
       soundCursor.current.seed !== r.seed ||
       soundCursor.current.event >= r.nextEvent
