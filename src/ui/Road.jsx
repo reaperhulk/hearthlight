@@ -1,6 +1,14 @@
 import { useState } from "react";
-import { BLESSINGS, KITS, TOWNS } from "../engine/content.js";
-import { BOONS, LEGS, LEG_NIGHTS, REST, forks } from "../engine/road.js";
+import { BLESSINGS, ENEMIES, KITS, TOWNS } from "../engine/content.js";
+import {
+  BOONS,
+  LEGS,
+  LEG_NIGHTS,
+  REST,
+  crownsOf,
+  forks,
+} from "../engine/road.js";
+import { EnemyIcon } from "./EnemyIcon.jsx";
 import { TownScene } from "./Scenes.jsx";
 import { Sigil } from "./art/Sigil.jsx";
 
@@ -137,6 +145,16 @@ export function Road({ state, act, onSetOut, onWalk }) {
             <TownScene town={way.town} saved={false} locked={false} />
             <strong>{TOWNS[way.town].name}</strong>
             <span>{TOWNS[way.town].twist}</span>
+            <span className="road-crowns">
+              {crownsOf(way.town).map((id) => (
+                <span key={id}>
+                  <EnemyIcon type={id} dark={!state.book[id]} />
+                  {state.book[id]
+                    ? `The ${ENEMIES[id].name}`
+                    : "Something crowned"}
+                </span>
+              ))}
+            </span>
             <span className="road-boon">
               <strong>{BOONS[way.boon].name}</strong> {BOONS[way.boon].detail}
             </span>

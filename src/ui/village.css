@@ -3728,3 +3728,23 @@ kbd {
     grid-template-columns: 1fr;
   }
 }
+.road-crowns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.road-crowns > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #ffc9a3;
+}
+.road-crowns .enemy-icon {
+  width: 34px;
+  height: 34px;
+}
+@media (max-width: 760px) {
+  .road-map text {
+    display: none;
+  }
+}

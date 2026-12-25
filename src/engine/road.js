@@ -1,4 +1,11 @@
-import { BLESSINGS, KITS, TOWNS, drawOrder } from "./content.js";
+import {
+  BLESSINGS,
+  ENEMIES,
+  KITS,
+  TOWNS,
+  drawOrder,
+  nightOf,
+} from "./content.js";
 
 // The long road: five towns in a row, three nights in each, always the last
 // three nights of that town's story. The Hearth, the blessings and the
@@ -79,6 +86,12 @@ export function forks(state) {
     road.seed + road.leg * 104729 + 3,
   );
   return towns.map((town, i) => ({ town, boon: boons[i] }));
+}
+
+/** Who walks in on the last night there. */
+export function crownsOf(town) {
+  const { groups } = nightOf(town, TOWNS[town].nights, 9, 0);
+  return [...new Set(groups.map((g) => g[2]))].filter((id) => ENEMIES[id].boss);
 }
 
 const carried = (x) =>
