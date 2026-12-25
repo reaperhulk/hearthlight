@@ -214,6 +214,14 @@ export function createEffects() {
         });
         shake = Math.max(shake, 0.16);
         break;
+      case "bark":
+        burst(p.x, p.y + 8, n(9), ["#cdb58a", "#a58f68"], {
+          speed: 55,
+          life: 0.5,
+          lift: -14,
+        });
+        label(p.x, p.y - 40, "Held", "#ffe3b0", 13);
+        break;
       case "named":
         burst(p.x, p.y - 20, n(16), ["#ffe9a6", "#fff6d8", "#e9c77d"], {
           speed: 70,

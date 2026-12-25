@@ -13,7 +13,9 @@ import {
   watchHp,
   WATCH_REST,
   WISP_TIME,
+  DOG,
   TIDE,
+  hasDog,
   VENT,
   ventIn,
   ventsOf,
@@ -37,6 +39,7 @@ import {
   WATCH,
   beginFrame,
   paintCreature,
+  paintDog,
   paintWarden,
   spriteScale,
 } from "./art/creatures.js";
@@ -358,6 +361,7 @@ export function paintLiving(
     effects = null,
     dt = 0.016,
     bleed = 0,
+    petted = 1,
   } = {},
 ) {
   ctx.clearRect(-SIZE, 0, SIZE * 3, SIZE);
@@ -743,6 +747,48 @@ export function paintLiving(
               r.warden.cooldown / (r.blessings.includes("steady") ? 0.85 : 1.1),
           ),
     );
+  }
+  if (hasDog(r)) {
+    const dog = r.tonight.dog || DOG.home,
+      was = previous?.tonight?.dog || dog;
+    const at = pt({
+      x: was.x + (dog.x - was.x) * mix,
+      y: was.y + (dog.y - was.y) * mix,
+    });
+    const foe = dog.foe && placed.find((p) => p.enemy.id === dog.foe);
+    // She stands in front of whoever she is holding, on the Hearth side.
+    if (foe && dog.hold > 0) {
+      const a = Math.atan2(362 - foe.y, 360 - foe.x) + 0.6;
+      at.x = foe.x + Math.cos(a) * 25;
+      at.y = foe.y + Math.sin(a) * 25;
+    }
+    const hop = petted < 1 && lively ? Math.abs(Math.sin(petted * TAU)) * 9 : 0;
+    paintDog(ctx, at.x, at.y, lively ? clock : 0, {
+      left: foe ? foe.x < at.x : dog.x < was.x,
+      moving:
+        night &&
+        !r.paused &&
+        motion &&
+        Math.hypot(dog.x - was.x, dog.y - was.y) > 1e-4,
+      hold: dog.hold > 0,
+      hop,
+    });
+    if (petted < 1) {
+      ctx.globalAlpha = Math.min(1, (1 - petted) * 2);
+      const y = at.y - 26 - (lively ? petted * 16 : 6);
+      circle(ctx, at.x + 5, y, 4.4, "#ff9b8c");
+      circle(ctx, at.x + 12, y, 4.4, "#ff9b8c");
+      path(
+        ctx,
+        [
+          [at.x + 1.2, y + 2],
+          [at.x + 15.8, y + 2],
+          [at.x + 8.5, y + 10],
+        ],
+        "#ff9b8c",
+      );
+      ctx.globalAlpha = 1;
+    }
   }
   paintWarden(ctx, w.x, w.y, clock, {
     left: foe ? foe.x < w.x : r.warden.targetX * SIZE < w.x - 1,

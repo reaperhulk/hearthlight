@@ -363,6 +363,10 @@ function validRound(r) {
     (r.tonight.twins &&
       (!mapLanes(r.town)[r.tonight.twins.lane] ||
         !Number.isFinite(r.tonight.twins.cooldown))) ||
+    (r.tonight.dog &&
+      !["x", "y", "hold", "rest"].every((key) =>
+        Number.isFinite(r.tonight.dog[key]),
+      )) ||
     !Array.isArray(r.projectiles) ||
     r.projectiles.length > 96 ||
     !Array.isArray(r.ruins) ||
@@ -708,7 +712,7 @@ export function startGame(
   endless = false,
   challenge = "standard",
   tier = 0,
-  skies = 8,
+  skies = 9,
 ) {
   if (
     state.round ||
@@ -1661,6 +1665,60 @@ export function tideOf(r) {
     ? null
     : { in: Math.max(0, at - r.waveTime), up: r.waveTime >= at - 1e-8 };
 }
+// Bramble keeps the mill, and comes out when something gets close to the fire.
+export const DOG = {
+  home: { x: 0.55, y: 0.63 },
+  first: 9,
+  rest: 18,
+  hold: 3,
+  near: 0.22,
+  pace: 0.42,
+};
+export const hasDog = (r) => r.town === "meadow" && r.skies >= 9 && !r.scenario;
+function runDog(r, positions) {
+  if (!hasDog(r)) return;
+  const dog = {
+    ...(r.tonight.dog || { ...DOG.home, foe: null, hold: 0, rest: DOG.first }),
+  };
+  r.tonight.dog = dog;
+  const go = (to, pace) => {
+    const gap = distance(dog, to);
+    const f = gap > 0 ? Math.min(1, (pace * STEP) / gap) : 0;
+    dog.x += (to.x - dog.x) * f;
+    dog.y += (to.y - dog.y) * f;
+    return gap;
+  };
+  if (dog.hold > 0) {
+    dog.hold = Math.max(0, dog.hold - STEP);
+    const gone = !r.enemies.some((e) => e.id === dog.foe && e.hp > 0);
+    if (dog.hold > 0 && !gone) return;
+    Object.assign(dog, { hold: 0, foe: null, rest: DOG.rest });
+    return;
+  }
+  const foe = r.enemies.find((e) => e.id === dog.foe && e.hp > 0);
+  if (foe) {
+    if (go(positions.get(foe.id), DOG.pace) > 0.035) return;
+    dog.hold = DOG.hold;
+    foe.stun = Math.max(foe.stun, DOG.hold);
+    foe.warned = false;
+    event(r, "bark", { x: dog.x, y: dog.y, lane: foe.lane, enemy: foe.id });
+    return;
+  }
+  dog.foe = null;
+  go(DOG.home, DOG.pace / 2);
+  dog.rest = Math.max(0, dog.rest - STEP);
+  if (dog.rest > 0) return;
+  const close = r.enemies
+    .filter(
+      (e) =>
+        e.hp > 0 &&
+        e.stun <= 0 &&
+        e.progress > DOG.near &&
+        !HEAVY.includes(e.type),
+    )
+    .sort((a, b) => b.progress - a.progress)[0];
+  if (close) dog.foe = close.id;
+}
 // Seconds the Drowned queen stays under, and what each blow does to a crust.
 export const DIVE = 5;
 const CRACKS = { warden: 1, twins: 1, thorns: 2 };
@@ -1800,6 +1858,7 @@ function simulate(r) {
       if (distance(vent, positions.get(enemy.id)) < VENT.reach)
         hurt(enemy, VENT.damage, "vent", { x: vent.x, y: vent.y });
   }
+  runDog(r, positions);
   // Auras belong to whoever stands and is not stunned.
   const near = (type, enemy) =>
     r.enemies.some(
@@ -2433,7 +2492,7 @@ export function replayRound(record) {
         record.endless,
         record.challenge || "standard",
         record.tier || 0,
-        [2, 3, 4, 5, 6, 7, 8].includes(record.skies)
+        [2, 3, 4, 5, 6, 7, 8, 9].includes(record.skies)
           ? record.skies
           : Boolean(record.skies),
       );

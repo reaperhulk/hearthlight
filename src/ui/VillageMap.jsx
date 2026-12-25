@@ -1,3 +1,4 @@
+import { soundEvent } from "./score.js";
 import { dawnLine } from "./dawns.js";
 import { useEffect, useRef } from "react";
 import { BUILDINGS, ENEMIES, counted, mapLanes } from "../engine/content.js";
@@ -9,7 +10,14 @@ import {
   paintLight,
   paintLiving,
 } from "./village-draw.js";
-import { buildingRange, maxHp, skyOf, WISP_GLOW } from "../engine/campaign.js";
+import {
+  DOG,
+  buildingRange,
+  hasDog,
+  maxHp,
+  skyOf,
+  WISP_GLOW,
+} from "../engine/campaign.js";
 import { Sky } from "./Sky.jsx";
 import { BuildingIcon } from "./BuildingIcon.jsx";
 import { roadLabels } from "./map-labels.js";
@@ -35,6 +43,7 @@ export function VillageMap({
   children,
 }) {
   const touchInput = useRef(false);
+  const pet = useRef(-Infinity);
   const candidate =
     card && round.slots.find((s) => s.id === preview && !s.building);
   const range =
@@ -157,7 +166,8 @@ export function VillageMap({
     observer.observe(live.parentElement);
     observer.observe(frameRef.current);
     size();
-    let last = 0;
+    let last = 0,
+      doted = false;
     const effectTimes = new Map();
     const draw = (now) => {
       if (!running) return;
@@ -242,7 +252,17 @@ export function VillageMap({
         );
         const lively = current.motion ? current.intensity : 0;
         effects.consume(current.round, lively);
-        if (animate || recent || effects.busy() || painted !== current) {
+        const petted = Math.min(1, (now - pet.current) / 1100);
+        // One more frame after the heart fades, so it does not stay.
+        const fond = petted < 1;
+        if (
+          fond ||
+          doted ||
+          animate ||
+          recent ||
+          effects.busy() ||
+          painted !== current
+        ) {
           const live2d = live.getContext("2d");
           const clock = now / 1000;
           paintLiving(live2d, current.round, current.previous, interpolation, {
@@ -254,12 +274,14 @@ export function VillageMap({
             contrast: current.contrast,
             effects,
             bleed: Math.min(margin, BLEED),
+            petted,
             dt: last ? Math.min(0.1, (now - last) / 1000) : 0,
           });
           if (!current.round.paused)
             effects.ambient(current.round, clock, lively);
           effects.draw(live2d, last ? (now - last) / 1000 : 0, clock);
         }
+        doted = fond;
         const shake = lively ? effects.shake() * lively : 0;
         if (shake > 0.05 || shaken) {
           shaken = shake > 0.05;
@@ -428,6 +450,21 @@ export function VillageMap({
             </button>
           );
         })}
+        {round.phase === "day" && hasDog(round) && (
+          <button
+            className="mill-dog"
+            style={{
+              left: `${DOG.home.x * 100}%`,
+              top: `${DOG.home.y * 100}%`,
+            }}
+            onClick={() => {
+              pet.current = performance.now();
+              soundEvent({ type: "bark", ...DOG.home });
+            }}
+            aria-label="Pet Bramble, the mill dog"
+            title="Bramble, the mill dog"
+          />
+        )}
         {round.phase === "night" &&
           round.wisps?.map((wisp) => (
             <button

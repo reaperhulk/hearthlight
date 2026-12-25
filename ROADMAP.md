@@ -20,7 +20,7 @@
       function of town, night and seed (`skyFor`), shown in the plan first.
 - [x] Strays on harder tiers and past the end of an endless watch. Bots were
       untouched until the finale and then wiped out; pressure now climbs.
-      `round.skies` dates a vigil (absent, true, 2, 3, 4, 5, 6, 7, 8) so older ones keep the
+      `round.skies` dates a vigil (absent, true, 2, 3, 4, 5, 6, 7, 8, 9) so older ones keep the
       weather, waves, callers and crowns they began with.
 - [x] Finer work: five more levels per specialized building. Glow had gone
       unspent from the tenth night of an endless watch.
@@ -62,6 +62,9 @@
       and at the head of the chronicle, which now reads newest first.
 - [x] Four battle themes, one for each crowned enemy, levelled to within a
       decibel or so. Reward chimes move to the chord the town’s tune is on.
+- [x] Bramble, the mill dog of Briar Hollow, holds whoever gets nearest the
+      Hearth for three seconds, about once a night for a careful defense. Bot
+      results there barely move (2 to 5 wins in 12 on the hardest tier).
 - [ ] Human play of the new towns and tiers; the numbers above are bots only.
 
 ## Second improvement plan (September 6, 2026)

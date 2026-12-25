@@ -302,6 +302,8 @@ export const TOWNS = {
     reward: 18,
     theme: "meadow",
     requires: "first",
+    twist:
+      "The mill dog: every 18 seconds Bramble runs at whoever is nearest the Hearth and holds them for 3 seconds. She leaves giants and kings alone.",
   },
   marsh: {
     name: "The Sunken Crossing",

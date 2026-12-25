@@ -681,6 +681,14 @@ export function soundEvent(event) {
         note(n, 0.6, 0.05, "effects", "flute", ctx.currentTime + i * 0.14),
       );
       break;
+    case "bark":
+      for (const at of [0, 0.17]) {
+        const when = ctx.currentTime + at;
+        percussion(0.07, 1150, 0.55, "effects", when);
+        note(64, 0.07, 0.09, "effects", "cello", when);
+        note(57, 0.09, 0.07, "effects", "triangle", when + 0.03);
+      }
+      break;
     case "split":
       percussion(0.18, 900, 0.6);
       percussion(0.12, 2100, 0.35, "effects", ctx.currentTime + 0.05);

@@ -8,6 +8,8 @@ import {
   CALL,
   WATCH_REST,
   TIDE,
+  DOG,
+  hasDog,
   tideOf,
   VENT,
   ventIn,
@@ -544,6 +546,56 @@ describe("salts for the fire", () => {
   });
 });
 
+describe("the mill dog", () => {
+  const night = (skies, type, blocked = false) => {
+    let s = startGame(veteran(), "meadow", 4, false, "standard", 0, skies);
+    if (blocked)
+      s.round.slots.find((x) => x.id === "2-3").building = {
+        type: "wall",
+        branch: null,
+        hp: 60,
+        cooldown: 0,
+      };
+    s = command(s, { type: "start" });
+    s.round.wave = [
+      { ...s.round.wave[0], type, lane: 2, at: 1 },
+      { ...s.round.wave[0], id: "x", type, lane: 2, at: 500 },
+    ];
+    return s;
+  };
+  const seen = (s) => {
+    const barks = [];
+    for (let i = 0; i < 600; i++) {
+      s = advance(s, 0.1);
+      const last = s.round.events.findLast((e) => e.type === "bark");
+      if (last && !barks.includes(last.id)) barks.push(last.id);
+      if (s.round.phase !== "night") break;
+    }
+    return { s, barks: barks.length };
+  };
+  it("holds whoever gets close, rests between, and leaves giants alone", () => {
+    const { s, barks } = seen(night(9, "shade", true));
+    expect(barks).toBeGreaterThanOrEqual(1);
+    expect(barks).toBeLessThanOrEqual(3);
+    expect(migrateGame(JSON.parse(JSON.stringify(s))).round).not.toBeNull();
+    expect(seen(night(9, "brute", true)).barks).toBe(0);
+    expect(seen(night(8, "shade", true)).barks).toBe(0);
+  });
+  it("costs its foe three seconds of road", () => {
+    const reach = (skies, progress) => {
+      let s = night(skies, "shade");
+      while (!(s.round.enemies[0]?.progress >= progress)) s = advance(s, 0.05);
+      return s.round;
+    };
+    const held = reach(9, 0.9);
+    expect(held.waveTime - reach(8, 0.9).waveTime).toBeCloseTo(DOG.hold, 0);
+    expect(held.tonight.dog.rest).toBeLessThan(DOG.rest);
+  });
+  it("only lives at the mill", () => {
+    expect(hasDog(startGame(veteran(), "marsh", 4).round)).toBe(false);
+  });
+});
+
 describe("the marsh tide", () => {
   it("halves the pace of whoever wades, wets plot 1, and never fells it", () => {
     const night = (skies) => {
@@ -724,7 +776,7 @@ describe("strays on harder tiers", () => {
   });
   it("replay exactly", () => {
     const end = playTier("meadow", 1, 9).round;
-    expect(end.skies).toBe(8);
+    expect(end.skies).toBe(9);
     const again = replayRound(end).round;
     expect([again.phase, again.heart, again.time]).toEqual([
       end.phase,

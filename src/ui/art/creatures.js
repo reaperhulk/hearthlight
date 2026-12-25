@@ -890,3 +890,207 @@ function drawWarden(ctx, pose, strike, rank) {
   circle(ctx, 0, -1, 2.6, "#f0c99a");
   ctx.restore();
 }
+
+// Bramble: a rough brown mill dog in a red scarf. She sits, or she runs.
+export function paintDog(ctx, x, y, clock, { left, moving, hold, hop = 0 }) {
+  const pose = moving
+    ? `r${Math.floor(clock * 2.6 * FRAMES) % FRAMES}`
+    : `${hold ? "b" : "s"}${Math.floor(clock * (hold ? 5 : 2.4)) % 2}`;
+  const { image, ox, oy, res } = cutout(`dog${pose}`, left, (sheet) =>
+    drawDog(sheet, pose[0], Number(pose.slice(1))),
+  );
+  stamp(ctx, image, x, y - hop, res, ox, oy);
+}
+function drawDog(ctx, act, n) {
+  const COAT = "#a8693a",
+    PALE = "#ecd2a4",
+    DARK = "#6b3d24";
+  ellipse(ctx, 0, 13, 13, 4, "#050a1066");
+  const a = (n / FRAMES) * TAU,
+    s = act === "r" ? Math.sin(a) : 0;
+  ctx.save();
+  if (act === "r") ctx.translate(0, -Math.abs(Math.cos(a)) * 2.4);
+  const wag = act === "s" && n ? 5 : 0;
+  if (act === "s") {
+    line(
+      ctx,
+      [
+        [-9, 9],
+        [-15, 5 - wag],
+        [-17, -1 - wag],
+      ],
+      INK,
+      5.6,
+    );
+    line(
+      ctx,
+      [
+        [-9, 9],
+        [-15, 5 - wag],
+        [-17, -1 - wag],
+      ],
+      COAT,
+      3.4,
+    );
+    blob(
+      ctx,
+      [
+        [-11, 12],
+        [-10, 2],
+        [-2, -6],
+        [6, -5],
+        [7, 12],
+      ],
+      COAT,
+      INK,
+      1.7,
+    );
+    blob(
+      ctx,
+      [
+        [2, 11],
+        [2, -2],
+        [7, -3],
+        [7, 11],
+      ],
+      PALE,
+    );
+    line(
+      ctx,
+      [
+        [5, 3],
+        [6, 13],
+      ],
+      DARK,
+      2.6,
+    );
+    ctx.translate(-2, -6);
+  } else {
+    // Low at the front when she holds someone, stretched out when she runs.
+    const low = act === "b" ? 4 : 0;
+    line(
+      ctx,
+      [
+        [-10, 0],
+        [-17, -5 - s * 2],
+        [-20, -10],
+      ],
+      INK,
+      5.4,
+    );
+    line(
+      ctx,
+      [
+        [-10, 0],
+        [-17, -5 - s * 2],
+        [-20, -10],
+      ],
+      COAT,
+      3.2,
+    );
+    for (const [x, d, c] of [
+      [-7, 1, DARK],
+      [6, -1, DARK],
+      [-9, -1, COAT],
+      [8, 1, COAT],
+    ])
+      line(
+        ctx,
+        [
+          [x, 3 + (x > 0 ? low : 0)],
+          [x + s * d * 8, 13],
+        ],
+        c,
+        3.4,
+      );
+    blob(
+      ctx,
+      [
+        [-13, 5],
+        [-13, -3],
+        [-2, -5],
+        [9, -5 + low],
+        [12, 2 + low],
+        [6, 7 + low / 2],
+      ],
+      COAT,
+      INK,
+      1.7,
+    );
+    blob(
+      ctx,
+      [
+        [-8, 5],
+        [2, 4],
+        [8, 3 + low],
+        [4, 6 + low / 2],
+      ],
+      PALE,
+    );
+    ctx.translate(4, -3 + low);
+  }
+  line(
+    ctx,
+    [
+      [3, -1],
+      [10, 2],
+    ],
+    "#d9493f",
+    4.6,
+  );
+  const jaw = act === "b" && n ? 2.5 : 0;
+  blob(
+    ctx,
+    [
+      [1, -2],
+      [0, -10],
+      [6, -14],
+      [12, -10],
+      [19, -6],
+      [19, -3],
+      [10, 0],
+    ],
+    COAT,
+    INK,
+    1.7,
+  );
+  if (jaw)
+    blob(
+      ctx,
+      [
+        [11, -1],
+        [18, -2],
+        [17, 1 + jaw],
+        [11, 1],
+      ],
+      "#7c2c2a",
+      INK,
+      1,
+    );
+  blob(
+    ctx,
+    [
+      [10, -7],
+      [18, -6],
+      [18, -3],
+      [11, -2],
+    ],
+    PALE,
+  );
+  blob(
+    ctx,
+    [
+      [0, -11],
+      [4, -14],
+      [6, -8],
+      [2, -1 + s],
+      [-2, -4],
+    ],
+    DARK,
+    INK,
+    1.2,
+  );
+  circle(ctx, 9.4, -8.4, 1.3, INK);
+  circle(ctx, 19, -5.6, 1.9, INK);
+  ctx.restore();
+}
