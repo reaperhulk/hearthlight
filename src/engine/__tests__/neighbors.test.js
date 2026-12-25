@@ -8,7 +8,14 @@ import {
   startGame,
   watchHp,
 } from "../campaign.js";
-import { NEIGHBORS, friendsOf, gains, neighborsOf } from "../neighbors.js";
+import {
+  NEIGHBORS,
+  friendsOf,
+  gains,
+  garlands,
+  neighborsOf,
+} from "../neighbors.js";
+import { newDeeds } from "../deeds.js";
 import { BUILDINGS, buildable } from "../content.js";
 
 const saved = { ...freshGame(), wins: { first: 1, meadow: 1, marsh: 1 } };
@@ -46,6 +53,23 @@ describe("good neighbours", () => {
     expect(gains(near.round, at(near, 0), "clover")).toBe(false);
     expect(plotIncome(near.round, at(near, 1))).toBe(BUILDINGS.farm.income + 5);
     expect(dawnIncome(near.round) - dawnIncome(apart.round)).toBe(5);
+  });
+  it("strings one garland for each pair, and has a deed for five", () => {
+    const s = road(["wall", "lodge", "bell", "tower"]);
+    expect(garlands(s.round)).toHaveLength(3);
+    const won = { ...s.round, phase: "won" };
+    expect(newDeeds(s, won)).not.toContain("neighbors");
+    for (const lane of [1, 2])
+      ["farm", "skep"].forEach((type, i) => {
+        won.slots.find((x) => x.id === `${lane}-${i}`).building = {
+          type,
+          hp: 9,
+          kills: 15,
+        };
+      });
+    expect(newDeeds(s, won)).toEqual(
+      expect.arrayContaining(["neighbors", "bees"]),
+    );
   });
   it("leaves vigils begun before it alone", () => {
     const old = road(["farm", null, null], 14);

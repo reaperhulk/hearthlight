@@ -11,7 +11,7 @@ import {
   path,
   pt,
 } from "./shapes.js";
-import { neighborsOf } from "../../engine/neighbors.js";
+import { garlands } from "../../engine/neighbors.js";
 import { dressSquare, festival } from "./festival.js";
 
 const INK = "#3a3026";
@@ -1277,9 +1277,7 @@ export function paintBuildings(ctx, r, contrast = false) {
     circle(ctx, p.x - 6, p.y + 6, 2, "#e08a4d");
     circle(ctx, p.x + 9, p.y + 9, 1.6, "#e08a4d");
   }
-  for (const slot of r.slots)
-    for (const { slot: other } of neighborsOf(r, slot))
-      if (other.index > slot.index) garland(ctx, pt(slot), pt(other));
+  for (const [a, b] of garlands(r)) garland(ctx, pt(a), pt(b));
   // Farther roofs first: overlapping silhouettes keep their depth.
   for (const slot of [...r.slots].sort((a, b) => a.y - b.y)) {
     const b = slot.building;

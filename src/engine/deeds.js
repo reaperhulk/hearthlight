@@ -1,4 +1,5 @@
 import { OATHS, TOWNS } from "./content.js";
+import { garlands } from "./neighbors.js";
 
 // Things worth trying once. Each is judged from a finished vigil alone.
 const built = (r, type) =>
@@ -73,6 +74,21 @@ export const DEEDS = {
     test: (r) =>
       r.phase === "won" &&
       r.slots.filter((s) => s.building?.type === "bell").length >= 3,
+  },
+  neighbors: {
+    name: "Good neighbours",
+    detail: "Save a town with five garlands strung between its buildings.",
+    embers: 5,
+    test: (r) => r.phase === "won" && garlands(r).length >= 5,
+  },
+  bees: {
+    name: "Tell it to the bees",
+    detail: "Have the bees of one skep see off fifteen enemies in a vigil.",
+    embers: 5,
+    test: (r) =>
+      r.slots.some(
+        (s) => s.building?.type === "skep" && s.building.kills >= 15,
+      ),
   },
   impatient: {
     name: "Come on, then",

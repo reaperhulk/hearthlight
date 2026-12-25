@@ -52,6 +52,14 @@ export function neighborsOf(r, slot, type = slot?.building?.type) {
         .map((id) => ({ id, slot: s })),
     );
 }
+/** One for each pair of plots with a garland between them. */
+export function garlands(r) {
+  return r.slots.flatMap((slot) =>
+    [...new Set(neighborsOf(r, slot).map((n) => n.slot))]
+      .filter((other) => other.index > slot.index)
+      .map((other) => [slot, other]),
+  );
+}
 /** Whether this building gains by a pairing. Two such neighbours count once. */
 export function gains(r, slot, id) {
   return (

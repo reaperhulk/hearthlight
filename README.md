@@ -13,6 +13,8 @@ beacon before the dark takes the Hearth.
   lanterns, bell towers, watch lodges whose two watchfolk hold enemies on
   the road, and bee skeps whose swarm follows the toughest one. Inspect ranges and health, repair, move, salvage, or undo
   the last change. The forecast shows the actual approaching wave.
+- **Mind the neighbours.** Some buildings help whoever stands next to them on
+  the same road; a garland on the map shows a pair at work.
 - **Hold physical roads.** Walls block the road; ordinary attackers pass towers
   and lanterns. Skitters leave the road to raid farms. Only visible attackers
   at the Hearth can hurt it. Assign the Warden to guard a road persistently,
