@@ -45,9 +45,9 @@ export function BattleControls({ r, act, onRoad, press }) {
   const announcement = cue
     ? {
         raid: `${quarry === "lantern" ? "Lantern attacked" : "Farm raid"} on ${roadName}. Send the Warden or use a flare.`,
-        call: `The Pale mother calls moths onto ${roadName}. A flare or a bell delays her.`,
-        lamp: `The First keeper mends everyone on ${roadName}. A flare or a bell delays him.`,
-        dive: `The Drowned queen slips under on ${roadName}. A flare or a bell brings her up.`,
+        call: `The Pale Mother calls moths onto ${roadName}. A flare or a bell delays her.`,
+        lamp: `The First Keeper mends everyone on ${roadName}. A flare or a bell delays him.`,
+        dive: `The Drowned Queen slips under on ${roadName}. A flare or a bell brings her up.`,
         crack: `The colossus is cracked open on ${roadName}. Everything hurts it now.`,
         setout: `${guest?.name} is walking in along ${roadName}. Keep the enemies away, or send the Warden to go with them.`,
         fright: `${guest?.name} is frightened on ${roadName}. Send the Warden or use a flare.`,

@@ -51,7 +51,7 @@ export function scene(name) {
       name.endsWith("battle") &&
       r.night === last &&
       r.phase === "night" &&
-      // The later finales are drawn once the Pale mother is on the road.
+      // The later finales are drawn once the Pale Mother is on the road.
       (["frost", "hollow"].includes(town)
         ? r.enemies.length >= 3 &&
           r.enemies.some((e) => e.type === "mother" && e.progress > 0.2)

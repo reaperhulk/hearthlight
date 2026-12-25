@@ -168,7 +168,7 @@ BUILDINGS.skep = {
 
 export const ENEMIES = {
   king: {
-    name: "Antlered king",
+    name: "Antlered King",
     hp: 270,
     speed: 0.023,
     damage: 22,
@@ -267,7 +267,7 @@ export const ENEMIES = {
       "Every lantern near it goes dark while it walks. Banish it, or stop it with a flare or a bell, and they light again.",
   },
   mother: {
-    name: "Pale mother",
+    name: "Pale Mother",
     hp: 340,
     speed: 0.02,
     damage: 16,
@@ -280,7 +280,7 @@ export const ENEMIES = {
 };
 // Crowns that belong to one town each.
 ENEMIES.queen = {
-  name: "Drowned queen",
+  name: "Drowned Queen",
   hp: 205,
   speed: 0.024,
   damage: 18,
@@ -291,7 +291,7 @@ ENEMIES.queen = {
     "At three quarters, half and a quarter of her health she slips under for 5 seconds, where nothing can strike her and walls do not stop her. A flare or a bell brings her up.",
 };
 ENEMIES.slag = {
-  name: "Slag colossus",
+  name: "Slag Colossus",
   hp: 215,
   speed: 0.022,
   damage: 24,
@@ -304,7 +304,7 @@ ENEMIES.slag = {
 };
 // Whoever kept the first fire, before he went out to look at the dark.
 ENEMIES.elder = {
-  name: "First keeper",
+  name: "First Keeper",
   hp: 330,
   speed: 0.021,
   damage: 18,

@@ -1894,7 +1894,7 @@ export function beckonSkip(r) {
 export function beckonGlow(r) {
   return Math.floor((r.tonight?.early || 0) / 4);
 }
-// Seconds between the Pale mother's calls.
+// Seconds between the Pale Mother's calls.
 export const CALL = 9;
 function busiest(r) {
   const load = mapLanes(r.town).map(
@@ -2318,7 +2318,7 @@ function signedIn(state, r) {
     guestbook[name] = (guestbook[name] || 0) + 1;
   return guestbook;
 }
-// Seconds the Drowned queen stays under, and what each blow does to a crust.
+// Seconds the Drowned Queen stays under, and what each blow does to a crust.
 export const DIVE = 5;
 const CRACKS = { warden: 1, twins: 1, thorns: 2 };
 const BELL_CRACK = 3;
@@ -2634,7 +2634,7 @@ function simulate(r) {
     ) {
       enemy.enraged = true;
       event(r, "enrage", { ...positions.get(enemy.id), lane: enemy.lane });
-      tale(r, "The crown breaks. The Hollow king quickens its heavy strike.");
+      tale(r, "The crown breaks. The Antlered King quickens his heavy strike.");
     }
     if (
       enemy.type === "queen" &&

@@ -648,7 +648,7 @@ describe("Farlight", () => {
     };
     expect(walk(0)).toBeCloseTo(walk(2) * BEAM.slow, 3);
   });
-  it("lets the First keeper mend his road until a flare delays him", () => {
+  it("lets the First Keeper mend his road until a flare delays him", () => {
     const walk = (flare) => {
       let s = night();
       s.round.wave = [

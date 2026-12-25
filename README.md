@@ -5,7 +5,7 @@ beacon before the dark takes the Hearth.
 
 [Play Hearthlight](https://langui.sh/hearthlight/)
 
-![The last night at Farlight: a lighthouse beam sweeps the roads while the First keeper walks in](docs/farlight.jpg)
+![The last night at Farlight: a lighthouse beam sweeps the roads while the First Keeper walks in](docs/farlight.jpg)
 
 ## How it plays
 

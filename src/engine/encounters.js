@@ -347,7 +347,7 @@ export const ENCOUNTERS = {
     ),
     encounter(
       "The first crown",
-      "The Antlered king returns early. His second assault is smaller than it sounds.",
+      "The Antlered King returns early. His second assault is smaller than it sounds.",
       [
         [2, 2, "king", 1, 1],
         [6, 2, "shade", 3, 2],
@@ -370,7 +370,7 @@ export const ENCOUNTERS = {
     ),
     encounter(
       "The second crown",
-      "The Pale mother walks the Old bridge. Keep a lantern away from her road.",
+      "The Pale Mother walks the Old bridge. Keep a lantern away from her road.",
       [
         [2, 3, "mother", 1, 1],
         [7, 3, "shade", 3, 2],
@@ -442,7 +442,7 @@ export const ENCOUNTERS = {
     ),
     encounter(
       "She followed you here",
-      "Two assaults. The Drowned queen takes the Slipway; the second wave comes over the dunes.",
+      "Two assaults. The Drowned Queen takes the Slipway; the second wave comes over the dunes.",
       [
         [2, 1, "queen", 1, 1],
         [6, 1, "shade", 3, 2],
