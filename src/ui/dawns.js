@@ -44,5 +44,19 @@ const DAWNS = {
     "Nobody says it is the last night. Everybody has brought the good cups.",
   ],
 };
+// Mornings nobody expected to see, after the story is over.
+const BEYOND = [
+  "People you have never met are asking which road is safest.",
+  "The beacon has burned a new shape into the stone.",
+  "Somebody has started painting the gates. It looks almost permanent.",
+  "Letters arrive from towns you had given up on.",
+  "They have begun to name the nights after you.",
+  "The children no longer wake when the bells go.",
+  "A stranger walked in at sunrise and asked to be taught.",
+  "Nobody remembers who said this could not last.",
+];
 export const dawnLine = (r) =>
-  r.scenario ? undefined : DAWNS[r.town]?.[r.completed - 1];
+  r.scenario || !r.completed
+    ? undefined
+    : (DAWNS[r.town]?.[r.completed - 1] ??
+      (r.endless ? BEYOND[(r.completed + r.seed) % BEYOND.length] : undefined));

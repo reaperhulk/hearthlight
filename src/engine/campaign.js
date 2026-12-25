@@ -48,7 +48,7 @@ import {
   buildCost,
   startingGlow,
   flareCharges,
-  encounterFor,
+  nightOf,
   validLayout,
   validGroups,
   waveFromGroups,
@@ -609,7 +609,7 @@ function validRound(r) {
 export function currentEncounter(r) {
   return r.rules === 4
     ? fourthEncounter(r.town, r.night)
-    : encounterFor(r.town, r.night, Number(r.skies || 0));
+    : nightOf(r.town, r.night, Number(r.skies || 0), r.seed);
 }
 // `skies` dates a vigil: absent before weather, true with weather alone, 2 once
 // harder tiers brought strays. Older vigils finish as they began.

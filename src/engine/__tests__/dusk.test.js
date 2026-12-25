@@ -45,6 +45,8 @@ import {
   TOWNS,
   VISITORS,
   makeWave,
+  mapLanes,
+  nightOf,
 } from "../content.js";
 import { DEEDS, newDeeds } from "../deeds.js";
 import { finishCampaign } from "../../../scripts/campaign-balance.js";
@@ -543,6 +545,33 @@ describe("salts for the fire", () => {
     const back = migrateGame(JSON.parse(JSON.stringify(s)));
     expect([back.fire, back.fires]).toEqual(["copper", ["amber", "copper"]]);
     expect(migrateGame({ ...s, fires: [], fire: "copper" }).fire).toBe("amber");
+  });
+});
+
+describe("an endless watch past its story", () => {
+  it("is visited by other towns, on roads this town has", () => {
+    const names = new Set();
+    for (const town of ["meadow", "marsh", "frost", "hollow"]) {
+      const { nights } = TOWNS[town];
+      for (let seed = 1; seed < 9; seed++)
+        for (let night = 1; night <= nights * 3; night++) {
+          const told = nightOf(town, night, 9, seed);
+          const old = nightOf(town, night, 8, seed);
+          if (night <= nights) expect(told).toBe(old);
+          expect(told.finale).toBe(old.finale);
+          expect(told).toEqual(nightOf(town, night, 9, seed));
+          for (const [, lane] of told.groups)
+            expect(mapLanes(town)[lane]).toBeDefined();
+          if (night > nights) names.add(told.name);
+        }
+    }
+    expect(names.size).toBeGreaterThan(12);
+  });
+  it("leaves vigils already begun on the loop they knew", () => {
+    const types = (edition) =>
+      makeWave("meadow", 9, 5, 0, edition).map((e) => e.type);
+    expect(types(8)).toContain("brute");
+    expect(nightOf("meadow", 9, 8, 5).name).toBe("The hollow knock");
   });
 });
 

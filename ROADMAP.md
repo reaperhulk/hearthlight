@@ -65,6 +65,9 @@
 - [x] Bramble, the mill dog of Briar Hollow, holds whoever gets nearest the
       Hearth for three seconds, about once a night for a careful defense. Bot
       results there barely move (2 to 5 wins in 12 on the hardest tier).
+- [x] An endless watch used to repeat its town’s story in order. Past the story
+      it is now visited by nights from the other towns, by other roads. Bots
+      last about as long as before.
 - [ ] Human play of the new towns and tiers; the numbers above are bots only.
 
 ## Second improvement plan (September 6, 2026)

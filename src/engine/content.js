@@ -1130,8 +1130,43 @@ export function makeWave(town, night, seed, stirred = 0, edition = 5) {
   const wave = drawWave(town, night, seed, stirred, edition);
   return edition >= 5 ? giveWisps(wave, town, night, seed) : wave;
 }
+// Past its own story, an endless watch is visited by the nights of other towns,
+// arriving by other roads. The seed settles who, and the plan shows it first.
+export function nightOf(town, night, edition, seed) {
+  const own = encounterFor(town, night, edition);
+  if (edition < 9 || town === "first" || night <= TOWNS[town].nights)
+    return own;
+  const place = Object.keys(TOWNS).indexOf(town) * 433;
+  const roll = randomSequence(
+    (seed ^ Math.imul(night + place, 0x9e3779b1)) >>> 0,
+  );
+  roll();
+  roll();
+  const homes = Object.keys(TOWNS).filter((id) => id !== "first");
+  const home = homes[Math.floor(roll() * homes.length)];
+  const arc = Array.from({ length: TOWNS[home].nights }, (_, i) =>
+    encounterFor(home, i + 1, edition),
+  ).filter((e) => e.finale === own.finale);
+  const guest = arc[Math.floor(roll() * arc.length)];
+  const lanes = mapLanes(town);
+  const turn = Math.floor(roll() * lanes.length);
+  const groups = guest.groups.map(([at, lane, ...rest]) => [
+    at,
+    (lane + turn) % lanes.length,
+    ...rest,
+  ]);
+  const roads = [...new Set(groups.map((g) => lanes[g[1]].name))];
+  const from = TOWNS[home].name.replace(/^The /, "the ");
+  const way = `They come by ${roads.join(", then ")}.`;
+  return {
+    ...guest,
+    groups,
+    name: home === town ? guest.name : `Strangers from ${from}`,
+    lesson: home === town ? way : `${way} They were last seen in ${from}.`,
+  };
+}
 function drawWave(town, night, seed, stirred, edition) {
-  const definition = encounterFor(town, night, edition);
+  const definition = nightOf(town, night, edition, seed);
   if (stirred)
     return [
       ...drawWave(town, night, seed, 0, edition),
