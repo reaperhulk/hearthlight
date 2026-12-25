@@ -28,6 +28,8 @@ import {
   BLESSINGS,
   ENEMIES,
   KEEPSAKES,
+  OATHS,
+  OATH_BONUS,
   RANKS,
   SHELF_COST,
   TIERS,
@@ -233,8 +235,9 @@ export function migrateGame(saved) {
       state.book[type] = clamp(Math.floor(saved.book[type]), 0, 1e9);
   for (const town of Object.keys(TOWNS))
     state.mastery[town] = Array.isArray(saved.mastery?.[town])
-      ? saved.mastery[town].filter((x) =>
-          ["saved", "steadfast", "restorer", "no-bursts"].includes(x),
+      ? saved.mastery[town].filter(
+          (x) =>
+            ["saved", "steadfast", "restorer"].includes(x) || known(OATHS, x),
         )
       : [];
   state.history = Array.isArray(saved.history)
@@ -308,8 +311,9 @@ export function migrateGame(saved) {
       )
         ? { ...saved.round.dawnReport }
         : null;
-    state.round.challenge =
-      saved.round.challenge === "no-bursts" ? "no-bursts" : "standard";
+    state.round.challenge = known(OATHS, saved.round.challenge)
+      ? saved.round.challenge
+      : "standard";
     if (state.round.phase === "day" && state.round.offers.length)
       state.round.offers = blessingOffers(state.round);
     if (state.round.phase === "night" && !state.round.paused)
@@ -601,6 +605,7 @@ export function blessingOffers(r) {
     return (
       !r.blessings.includes(id) &&
       (r.challenge !== "no-bursts" || !def.flare) &&
+      (!def.building || OATHS[r.challenge]?.bans !== def.building) &&
       (!finalNight || !def.economy) &&
       (!finalNight || hasLantern || !def.lantern)
     );
@@ -619,6 +624,8 @@ export function visitorAt(r) {
   const callers = order.filter(
     (id) =>
       (!["chandler", "tinker"].includes(id) || r.challenge !== "no-bursts") &&
+      (id !== "mason" || r.challenge !== "no-walls") &&
+      (id !== "fletcher" || r.challenge !== "no-towers") &&
       (id !== "beekeeper" ||
         (hasFutureDawn(r) &&
           r.slots.some((s) => s.building?.type === "farm"))) &&
@@ -658,7 +665,7 @@ export function startGame(
     tier > tierLimit(state, town) ||
     !townUnlocked(state, town) ||
     ((endless || challenge !== "standard") && !state.wins[town]) ||
-    !["standard", "no-bursts"].includes(challenge)
+    (challenge !== "standard" && !known(OATHS, challenge))
   )
     return state;
   const kit = state.kit,
@@ -845,10 +852,15 @@ export function wardenDamage(r, lamp = null) {
       : 0)
   );
 }
+// What an oath pays starts with rules 5; older vigils keep their bargain.
+export function keptOath(r) {
+  return r.phase === "won" && r.rules === RULES && known(OATHS, r.challenge);
+}
 export function reward(r) {
   return Math.round(
     (r.completed * 3 + (r.phase === "won" ? TOWNS[r.town].reward : 0)) *
-      TIERS[r.tier || 0].bonus,
+      TIERS[r.tier || 0].bonus *
+      (keptOath(r) ? OATH_BONUS : 1),
   );
 }
 export function forecast(r) {
@@ -991,7 +1003,9 @@ function applyCommand(state, action) {
                   "saved",
                   ...(previous.stats.damage === 0 ? ["steadfast"] : []),
                   ...(previous.stats.lost === 0 ? ["restorer"] : []),
-                  ...(previous.challenge === "no-bursts" ? ["no-bursts"] : []),
+                  ...(known(OATHS, previous.challenge)
+                    ? [previous.challenge]
+                    : []),
                 ]),
               ],
             }
@@ -1109,6 +1123,7 @@ function applyCommand(state, action) {
       } else if (action.type === "repair") {
         if (
           !slot.building ||
+          r.challenge === "no-repairs" ||
           slot.building.hp >= maxHp(slot.building, r) ||
           r.glow < repairCost(r)
         )
@@ -1314,6 +1329,7 @@ function hiveGlow(r) {
     : 0;
 }
 export function mendable(r, lane) {
+  if (r.challenge === "no-repairs") return [];
   return r.slots.filter(
     (s) =>
       s.lane === lane && s.building && s.building.hp < maxHp(s.building, r),

@@ -26,6 +26,7 @@ import {
   skyFor,
   ENEMIES,
   KEEPSAKES,
+  OATHS,
   SHELF_COST,
   TIERS,
   TOWNS,
@@ -376,6 +377,52 @@ describe("deeds and the book", () => {
     expect(
       newDeeds(s, { ...s.round, phase: "won", scenario: { town: "meadow" } }),
     ).toEqual([]);
+  });
+});
+
+describe("oaths", () => {
+  const swear = (oath, town = "marsh") =>
+    startGame(veteran(), town, 4, false, oath);
+  it("ban what they name, and only in a town already saved", () => {
+    const build = (s, building) =>
+      command(s, { type: "build", slot: "0-1", building }).round.slots.find(
+        (x) => x.id === "0-1",
+      ).building?.type;
+    expect(build(swear("no-towers"), "tower")).toBeUndefined();
+    expect(build(swear("no-towers"), "wall")).toBe("wall");
+    expect(build(swear("no-walls"), "wall")).toBeUndefined();
+    expect(startGame(freshGame(), "first", 4, false, "no-walls").round).toBe(
+      null,
+    );
+    expect(swear("no-sleep").round).toBeNull();
+  });
+  it("refuse repairs by day and by night", () => {
+    let s = command(swear("no-repairs"), {
+      type: "build",
+      slot: "0-0",
+      building: "wall",
+    });
+    const wall = () => s.round.slots.find((x) => x.id === "0-0").building;
+    wall().hp = 10;
+    s = command(s, { type: "repair", slot: "0-0" });
+    s = command(command(s, { type: "start" }), { type: "mend", lane: 0 });
+    expect(wall().hp).toBe(10);
+  });
+  it("pay a quarter more when kept, leave a mark, and complete a deed", () => {
+    const s = swear("no-walls");
+    s.round.phase = "lost";
+    s.round.completed = 6;
+    const before = reward(s.round);
+    s.round.phase = "won";
+    expect(reward(s.round)).toBe(
+      Math.round((before + TOWNS.marsh.reward) * 1.25),
+    );
+    const others = Object.keys(OATHS).filter((id) => id !== "no-walls");
+    const near = { ...s, mastery: { ...s.mastery, marsh: others } };
+    expect(newDeeds(near, s.round)).toContain("oaths");
+    expect(newDeeds(s, s.round)).not.toContain("oaths");
+    const home = migrateGame(command(near, { type: "collect" }));
+    expect(home.mastery.marsh).toContain("no-walls");
   });
 });
 

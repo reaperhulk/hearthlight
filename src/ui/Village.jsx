@@ -17,6 +17,7 @@ import {
   BLESSINGS,
   BUILDINGS,
   KITS,
+  OATHS,
   TOWNS,
   mapLanes,
   TIERS,
@@ -421,7 +422,7 @@ export function Village() {
               <span className="eyebrow">
                 {TOWNS[r.town].name}
                 <span className="kit-name"> · {KITS[r.kit].name}</span>
-                {r.challenge === "no-bursts" ? " · No flares" : ""}
+                {OATHS[r.challenge] ? ` · ${OATHS[r.challenge].name}` : ""}
                 {r.tier > 0 && ` · ${TIERS[r.tier].name}`}
                 {r.rules >= 4 && ` · ${currentEncounter(r).name}`}
               </span>

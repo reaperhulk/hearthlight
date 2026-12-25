@@ -4,6 +4,7 @@ import {
   ENEMIES,
   KEEPSAKES,
   KITS,
+  OATHS,
   SHELF_COST,
   TIERS,
   TOWNS,
@@ -17,7 +18,9 @@ const MARKS = {
   saved: "Beacon lit",
   steadfast: "Hearth unbroken",
   restorer: "Every roof saved",
-  "no-bursts": "Without flares",
+  ...Object.fromEntries(
+    Object.entries(OATHS).map(([id, oath]) => [id, oath.mark]),
+  ),
 };
 const COUNT = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven"];
 const nightsText = (n) => `${COUNT[n] || n} nights`;
@@ -25,6 +28,7 @@ const nightsText = (n) => `${COUNT[n] || n} nights`;
 export function Home({ state, act, begin, motion, onEnding }) {
   const [town, setTown] = useState(null);
   const [wanted, setTier] = useState(null);
+  const [oath, setOath] = useState("standard");
   const saved = Object.keys(TOWNS).filter((id) => state.wins[id]);
   const finished = saved.length === Object.keys(TOWNS).length;
   // With the story complete, suggest the town with the most left untold.
@@ -36,6 +40,7 @@ export function Home({ state, act, begin, motion, onEnding }) {
   const nextTier = finished ? tierLimit(state, nextTown) : 0;
   const chosen = town ?? nextTown;
   const limit = tierLimit(state, chosen);
+  const sworn = limit > 0 ? oath : "standard";
   const tier = Math.min(wanted ?? (finished ? limit : 0), limit);
   const firstPurchase =
     state.wins.first &&
@@ -188,10 +193,33 @@ export function Home({ state, act, begin, motion, onEnding }) {
                 ))}
               </fieldset>
             )}
+            {limit > 0 && (
+              <fieldset className="oath-choice">
+                <legend>Swear an oath, for a quarter more Embers</legend>
+                <div>
+                  {[
+                    ["standard", { name: "None" }],
+                    ...Object.entries(OATHS),
+                  ].map(([id, def]) => (
+                    <label key={id} className={sworn === id ? "chosen" : ""}>
+                      <input
+                        type="radio"
+                        name="oath"
+                        checked={sworn === id}
+                        onChange={() => setOath(id)}
+                      />
+                      {def.name}
+                      {state.mastery?.[chosen]?.includes(id) ? " ✓" : ""}
+                    </label>
+                  ))}
+                </div>
+                <p>{OATHS[sworn]?.detail || "Defend it any way you like."}</p>
+              </fieldset>
+            )}
             <div className="town-actions">
               <button
                 className="primary"
-                onClick={() => begin(chosen, { tier })}
+                onClick={() => begin(chosen, { tier, challenge: sworn })}
               >
                 Visit {TOWNS[chosen].name} →
               </button>
@@ -201,13 +229,6 @@ export function Home({ state, act, begin, motion, onEnding }) {
                     onClick={() => begin(chosen, { tier, endless: true })}
                   >
                     Endless watch
-                  </button>
-                  <button
-                    onClick={() =>
-                      begin(chosen, { tier, challenge: "no-bursts" })
-                    }
-                  >
-                    Challenge · No flares
                   </button>
                 </>
               )}
@@ -265,7 +286,8 @@ export function Home({ state, act, begin, motion, onEnding }) {
       {state.history.length > 0 && (
         <details className="history panel">
           <summary>
-            The village chronicle · {state.history.length} recent vigils
+            The village chronicle · {state.history.length} recent{" "}
+            {state.history.length === 1 ? "vigil" : "vigils"}
           </summary>
           {[...state.history]
             .reverse()

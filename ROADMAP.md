@@ -14,7 +14,7 @@
       veteran still wins every town. Crowned enemies live about twice as long.
 - [x] An Ember sink: seven keepsakes and a second place on the mantel.
 - [x] Today’s vigil: town, tier and seed from the date.
-- [x] Twenty deeds and a watch book of creatures met; calling the next group
+- [x] Twenty-one deeds and a watch book of creatures met; calling the next group
       early for Glow at dawn; a night-by-night record that can be copied.
 - [x] Six skies from the second night to the eve of a finale. Each is a pure
       function of town, night and seed (`skyFor`), shown in the plan first.
@@ -31,6 +31,9 @@
 - [x] Layouts for the sizes phones and tablets really have: 390×664 with the
       browser's bars showing, a phone on its side, and an upright tablet. The
       browser gate checks every plot and control at each.
+- [x] Four oaths for towns already saved. A script that swaps the banned
+      building for a lodge or bell keeps each of them in every town on the
+      first two tiers.
 - [x] The Watch lodge, a sixth building from the Sunken Crossing on: two
       watchfolk hold one enemy each and come back when beaten. Swapped into a
       scripted defense it does about as well as a tower, with fewer buildings

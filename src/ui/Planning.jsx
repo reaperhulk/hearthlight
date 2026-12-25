@@ -289,7 +289,11 @@ export function Planning({
           )}
           <div className="button-row">
             <button
-              disabled={b.hp >= maxHp(b, r) || r.glow < repairCost(r)}
+              disabled={
+                r.challenge === "no-repairs" ||
+                b.hp >= maxHp(b, r) ||
+                r.glow < repairCost(r)
+              }
               onClick={() => act({ type: "repair", slot: selected })}
             >
               Repair · {repairCost(r)} Glow

@@ -1,4 +1,4 @@
-import { TOWNS } from "./content.js";
+import { OATHS, TOWNS } from "./content.js";
 
 // Things worth trying once. Each is judged from a finished vigil alone.
 const built = (r, type) =>
@@ -87,6 +87,16 @@ export const DEEDS = {
     embers: 6,
     test: (r) => proper(r) && r.challenge === "no-bursts",
   },
+  oaths: {
+    name: "A keeper’s word",
+    detail: "Keep all four oaths in one town after the first.",
+    embers: 10,
+    test: (r, state) =>
+      proper(r) &&
+      Object.keys(OATHS).every(
+        (id) => id === r.challenge || state?.mastery?.[r.town]?.includes(id),
+      ),
+  },
   towerless: {
     name: "Nothing tall",
     detail: "Save a town after the first without building a watchtower.",
@@ -134,6 +144,6 @@ export function newDeeds(state, r) {
   if (!r || r.scenario || !TOWNS[r.town] || ["day", "night"].includes(r.phase))
     return [];
   return Object.keys(DEEDS).filter(
-    (id) => !state.deeds?.includes(id) && DEEDS[id].test(r),
+    (id) => !state.deeds?.includes(id) && DEEDS[id].test(r, state),
   );
 }

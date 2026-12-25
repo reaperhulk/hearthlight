@@ -1,8 +1,8 @@
 import { Fragment } from "react";
-import { reward } from "../engine/campaign.js";
+import { keptOath, reward } from "../engine/campaign.js";
 import { Chronicle } from "./Chronicle.jsx";
 import { dailySeed } from "./daily.js";
-import { TIERS, TOWNS } from "../engine/content.js";
+import { OATHS, OATH_BONUS, TIERS, TOWNS } from "../engine/content.js";
 import { DEEDS, newDeeds } from "../engine/deeds.js";
 export function Results({ r, state, defeat, onCollect, onRetry, onNext }) {
   const deeds = newDeeds(state, r);
@@ -76,7 +76,7 @@ export function Results({ r, state, defeat, onCollect, onRetry, onNext }) {
         <p className="mastery-badges">
           Beacon lit{r.stats.damage === 0 ? " · Hearth unbroken" : ""}
           {r.stats.lost === 0 ? " · Every roof saved" : ""}
-          {r.challenge === "no-bursts" ? " · Without flares" : ""}
+          {OATHS[r.challenge] ? ` · ${OATHS[r.challenge].mark}` : ""}
         </p>
       )}
       <div className="reward">
@@ -92,6 +92,12 @@ export function Results({ r, state, defeat, onCollect, onRetry, onNext }) {
           <>
             <span>{TIERS[r.tier].name}</span>
             <strong>× {TIERS[r.tier].bonus}</strong>
+          </>
+        )}
+        {keptOath(r) && (
+          <>
+            <span>Oath kept · {OATHS[r.challenge].name}</span>
+            <strong>× {OATH_BONUS}</strong>
           </>
         )}
         {deeds.map((id) => (

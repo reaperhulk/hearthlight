@@ -38,7 +38,8 @@ beacon before the dark takes the Hearth.
   every roof, keeping the Hearth unbroken, or winning without flares. Saving
   all six towns completes the campaign; endless watches are optional.
 - **Tell it again, darker.** A saved town opens three harder tiers in turn,
-  worth up to three times the Embers, with strays the old story never mentioned. Today’s vigil picks a town, tier and seed
+  worth up to three times the Embers, with strays the old story never mentioned. Oaths ask more: no towers, no walls, no
+  flares or no repairs, for a quarter more Embers. Today’s vigil picks a town, tier and seed
   from the date.
 - **Carry earned Embers home.** Completed nights and victories pay for
   alternative starting kits and for keepsakes, one of which (later two) comes

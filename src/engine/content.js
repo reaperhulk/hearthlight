@@ -403,6 +403,33 @@ export const TIERS = [
   },
 ];
 // One small thing on the mantel, chosen between vigils.
+// Promises made before a vigil in a town already saved. Keeping one pays a
+// quarter more. `bans` names a building; `mark` is what the town remembers.
+export const OATHS = {
+  "no-bursts": {
+    name: "No flares",
+    detail: "The Hearth keeps its sparks to itself.",
+    mark: "Without flares",
+  },
+  "no-towers": {
+    name: "No towers",
+    detail: "Nothing taller than a roof. Watchtowers cannot be built.",
+    mark: "Without towers",
+    bans: "tower",
+  },
+  "no-walls": {
+    name: "No walls",
+    detail: "Every road stays open. Walls cannot be built.",
+    mark: "Without walls",
+    bans: "wall",
+  },
+  "no-repairs": {
+    name: "No repairs",
+    detail: "No Glow may be spent on repairs, by day or by night.",
+    mark: "Without repairs",
+  },
+};
+export const OATH_BONUS = 1.25;
 export const KEEPSAKES = {
   quilt: {
     name: "Grandmother’s quilt",
@@ -665,6 +692,7 @@ export const BLESSINGS = {
     detail: "Broken buildings return half their original Glow cost.",
   },
   watch: {
+    building: "tower",
     name: "The patient watch",
     detail: "Tower shot cooldowns are 20% shorter.",
   },
@@ -673,6 +701,7 @@ export const BLESSINGS = {
     detail: "The Warden strikes 30% more often.",
   },
   mortar: {
+    building: "wall",
     name: "Mortar and song",
     detail: "Walls recover 1.2 health every second of the night.",
   },
@@ -975,8 +1004,10 @@ export function newcomer(town) {
   );
 }
 export function buildable(r) {
-  return Object.keys(BUILDINGS).filter((id) =>
-    r.rules >= 5 ? !(LATER[id] || []).includes(r.town) : !(id in LATER),
+  return Object.keys(BUILDINGS).filter(
+    (id) =>
+      id !== OATHS[r.challenge]?.bans &&
+      (r.rules >= 5 ? !(LATER[id] || []).includes(r.town) : !(id in LATER)),
   );
 }
 export function buildCost(type, kit, rules = 5) {
