@@ -9,6 +9,7 @@ import {
   paintLiving,
 } from "./village-draw.js";
 import { maxHp } from "../engine/campaign.js";
+import { BuildingIcon } from "./BuildingIcon.jsx";
 import { roadLabels } from "./map-labels.js";
 import { createEffects } from "./art/effects.js";
 
@@ -27,6 +28,7 @@ export function VillageMap({
   contrast,
   intensity = 1,
   metrics,
+  children,
 }) {
   const touchInput = useRef(false);
   const candidate =
@@ -380,18 +382,21 @@ export function VillageMap({
             Recommended plot for the current lesson
           </span>
         )}
-        <div className="map-caption">
-          {round.phase === "day"
-            ? card
-              ? `Choose a plot for your ${BUILDINGS[card].name.toLowerCase()}`
-              : "Your village. Your next line of defense."
-            : round.phase === "won"
-              ? "The light will last."
-              : round.phase === "night"
-                ? "Tap a road or a plot to send the Warden."
-                : "Every light leaves a memory."}
-        </div>
+        {round.phase !== "night" && (
+          <div className="map-caption">
+            {round.phase === "day"
+              ? card
+                ? `Choose a plot for your ${BUILDINGS[card].name.toLowerCase()}`
+                : "Your village. Your next line of defense."
+              : round.phase === "won"
+                ? "The light will last."
+                : round.phase === "night"
+                  ? "Tap a road or a plot to send the Warden."
+                  : "Every light leaves a memory."}
+          </div>
+        )}
       </div>
+      {children}
     </div>
   );
 }

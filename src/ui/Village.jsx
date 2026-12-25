@@ -23,6 +23,9 @@ import { Settings } from "./Settings.jsx";
 import { Planning } from "./Planning.jsx";
 import { BattleControls } from "./BattleControls.jsx";
 import { Workbench } from "./Workbench.jsx";
+import { AnimatedNumber } from "./AnimatedNumber.jsx";
+import { HeroScene, TownScene } from "./Scenes.jsx";
+import { NightHud } from "./NightHud.jsx";
 import { Results } from "./Results.jsx";
 import { useVillagePersistence, load, SAVE } from "./useVillagePersistence.js";
 import {
@@ -35,6 +38,7 @@ import {
   suspendScore,
 } from "./score.js";
 
+const SPEEDS = [0.5, 1, 2, 3];
 const seed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 export function Village() {
   const { state, setState, current, foreign, elsewhere, setElsewhere, notice } =
@@ -168,6 +172,11 @@ export function Village() {
       ) {
         e.preventDefault();
         act({ type: "pause" });
+      }
+      if (r.phase === "night" && ["[", "]"].includes(e.key)) {
+        const at = SPEEDS.indexOf(current.current.settings.speed);
+        const value = SPEEDS[at + (e.key === "]" ? 1 : -1)];
+        if (value) act({ type: "setting", key: "speed", value });
       }
       if (r.phase === "night" && ["1", "2", "3", "4"].includes(digit)) {
         const lane = Number(digit) - 1;
@@ -358,6 +367,10 @@ export function Village() {
       ) : !r ? (
         <>
           <section className="welcome">
+            <HeroScene
+              saved={Object.keys(TOWNS).filter((id) => state.wins[id]).length}
+              motion={state.settings.motion && !reduce}
+            />
             <div className="eyebrow">BUILD BY DAY · DEFEND BY NIGHT</div>
             <h1>
               Give the dark
@@ -431,15 +444,11 @@ export function Village() {
                   disabled={!townUnlocked(state, id)}
                   onClick={() => setTown(id)}
                 >
-                  <span className={`town-illustration ${def.theme}`}>
-                    {id === "first"
-                      ? "♨"
-                      : id === "marsh"
-                        ? "≈"
-                        : id === "ridge"
-                          ? "△"
-                          : "♧"}
-                  </span>
+                  <TownScene
+                    town={id}
+                    saved={Boolean(state.wins[id])}
+                    locked={!townUnlocked(state, id)}
+                  />
                   <strong>{def.name}</strong>
                   <span>{def.subtitle}</span>
                   <small>
@@ -578,7 +587,13 @@ export function Village() {
             <div className="run-stats">
               <span>
                 <small>GLOW</small>
-                <strong>✦ {r.glow}</strong>
+                <strong>
+                  ✦{" "}
+                  <AnimatedNumber
+                    value={r.glow}
+                    still={!state.settings.motion || reduce}
+                  />
+                </strong>
               </span>
               <span>
                 <small>NIGHTS HELD</small>
@@ -588,7 +603,10 @@ export function Village() {
               </span>
               <span>
                 <small>HEARTH</small>
-                <strong className={r.heart < 35 ? "danger-text" : ""}>
+                <strong
+                  key={r.heart}
+                  className={`${r.heart < 35 ? "danger-text" : ""} ${r.phase === "night" && r.heart < 100 ? "struck" : ""}`}
+                >
                   ♥ {r.heart}
                 </strong>
               </span>
@@ -620,7 +638,35 @@ export function Village() {
                 contrast={state.settings.contrast}
                 intensity={state.settings.intensity}
                 metrics={metrics}
-              />
+              >
+                {!over && (
+                  <div
+                    className={`phase-card ${r.phase}`}
+                    key={`${r.phase}-${r.night}`}
+                    aria-hidden="true"
+                  >
+                    <strong>
+                      {r.phase === "night"
+                        ? `Night ${r.night}`
+                        : r.completed
+                          ? `Dawn ${r.completed}`
+                          : TOWNS[r.town].name}
+                    </strong>
+                    <span>
+                      {r.phase === "night"
+                        ? encounterFor(r.town, r.night).name
+                        : r.completed
+                          ? hasFutureDawn(r)
+                            ? r.endless
+                              ? "The watch goes on."
+                              : `${TOWNS[r.town].nights - r.completed} nights to the beacon.`
+                            : "One last night."
+                          : TOWNS[r.town].subtitle}
+                    </span>
+                  </div>
+                )}
+                {r.phase === "night" && <NightHud r={r} />}
+              </VillageMap>
               <div className="map-footer">
                 <span>
                   {r.phase === "day"
@@ -633,21 +679,24 @@ export function Village() {
                 </span>
                 {r.phase === "night" && (
                   <div className="button-row">
-                    <select
+                    <div
+                      className="speed-control"
+                      role="group"
                       aria-label="Night speed"
-                      value={state.settings.speed}
-                      onChange={(e) =>
-                        act({
-                          type: "setting",
-                          key: "speed",
-                          value: Number(e.target.value),
-                        })
-                      }
                     >
-                      <option value={0.5}>½ speed</option>
-                      <option value={1}>Normal speed</option>
-                      <option value={2}>2× speed</option>
-                    </select>
+                      {SPEEDS.map((speed) => (
+                        <button
+                          key={speed}
+                          aria-pressed={state.settings.speed === speed}
+                          aria-label={`${speed}× speed`}
+                          onClick={() =>
+                            act({ type: "setting", key: "speed", value: speed })
+                          }
+                        >
+                          {speed === 0.5 ? "½" : speed}×
+                        </button>
+                      ))}
+                    </div>
                     <button onClick={() => act({ type: "pause" })}>
                       {r.paused ? "Resume night" : "Pause"}
                     </button>

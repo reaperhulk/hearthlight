@@ -1,0 +1,96 @@
+import { useEffect, useRef } from "react";
+import { createMap } from "../engine/content.js";
+import { BUILDINGS, TOWNS } from "../engine/content.js";
+import {
+  SIZE,
+  paintBuildings,
+  paintGround,
+  paintLight,
+} from "./village-draw.js";
+import { HERO, paintHero, paintHeroFire } from "./art/hero.js";
+
+export function HeroScene({ saved, motion }) {
+  const back = useRef(null),
+    fire = useRef(null);
+  useEffect(() => {
+    const canvas = back.current;
+    canvas.width = HERO.width;
+    canvas.height = HERO.height;
+    paintHero(canvas.getContext("2d"), saved);
+  }, [saved]);
+  useEffect(() => {
+    const canvas = fire.current;
+    canvas.width = 480;
+    canvas.height = 520;
+    const ctx = canvas.getContext("2d");
+    ctx.scale(2, 2);
+    paintHeroFire(ctx, 1);
+    if (!motion) return;
+    let frame,
+      last = 0;
+    const draw = (now) => {
+      if (now - last > 32 && document.visibilityState === "visible") {
+        paintHeroFire(ctx, now / 1000);
+        last = now;
+      }
+      frame = requestAnimationFrame(draw);
+    };
+    frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  }, [motion]);
+  return (
+    <div className="hero-scene" aria-hidden="true">
+      <div className="hero-canvas">
+        <canvas ref={back} />
+        <canvas ref={fire} className="hero-fire" />
+      </div>
+    </div>
+  );
+}
+
+// A small, true picture of each town: its own roads, trees and light.
+export function TownScene({ town, saved, locked }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const canvas = ref.current,
+      scale = 0.95;
+    canvas.width = Math.round(SIZE * scale);
+    canvas.height = Math.round(330 * scale);
+    const ctx = canvas.getContext("2d");
+    const map = createMap(town);
+    const round = {
+      ...map,
+      town,
+      rules: 4,
+      layout: null,
+      kit: "keeper",
+      heart: 100,
+      phase: "day",
+      ruins: [],
+      completed: saved ? TOWNS[town].nights : 0,
+      slots: map.slots.map((slot) => {
+        const type = saved
+          ? ["wall", "tower", "farm", "lantern"][slot.index]
+          : null;
+        return {
+          ...slot,
+          building: type
+            ? { type, branch: null, hp: BUILDINGS[type].hp }
+            : null,
+        };
+      }),
+    };
+    ctx.setTransform(scale, 0, 0, scale, 0, -195 * scale);
+    paintGround(ctx, town);
+    paintBuildings(ctx, round);
+    if (!saved || locked) {
+      const shade = document.createElement("canvas");
+      shade.width = shade.height = SIZE;
+      paintLight(shade.getContext("2d"), { ...round, heart: locked ? 5 : 60 });
+      ctx.globalAlpha = locked ? 1 : 0.5;
+      ctx.drawImage(shade, 0, 0);
+      ctx.globalAlpha = 1;
+    }
+  }, [town, saved, locked]);
+  return <canvas className="town-scene" ref={ref} aria-hidden="true" />;
+}

@@ -43,7 +43,8 @@ export function roadLabels(town, rules = 4, layout = null) {
             Math.abs(label.y - y) < HALF_H * 2
           )
             cost += 5;
-        if (Math.abs(x - 0.5) < 0.34 && y > 0.88) cost += 0.3;
+        // The night timeline sits along the bottom edge.
+        if (Math.abs(x - 0.5) < 0.42 && y > 0.8) cost += 2;
         if (Math.hypot(x - 0.5, y - 0.5) < 0.2) cost += 1;
         if (!best || cost < best.cost) best = { x, y, cost };
       }

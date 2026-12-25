@@ -164,7 +164,7 @@ export function migrateGame(saved) {
   for (const key of ["motion", "contrast", "guide", "recording"])
     if (typeof saved.settings?.[key] === "boolean")
       state.settings[key] = saved.settings[key];
-  state.settings.speed = [0.5, 1, 2].includes(saved.settings?.speed)
+  state.settings.speed = [0.5, 1, 2, 3].includes(saved.settings?.speed)
     ? saved.settings.speed
     : 1;
   state.playtestLog = Array.isArray(saved.playtestLog)
@@ -657,7 +657,7 @@ function applyCommand(state, action) {
     )
       ? clamp(finite(action.value), 0, 1)
       : action.key === "speed"
-        ? [0.5, 1, 2].includes(action.value)
+        ? [0.5, 1, 2, 3].includes(action.value)
           ? action.value
           : 1
         : Boolean(action.value);
@@ -1385,19 +1385,19 @@ export function replayRound(record) {
 export function validScenario(def) {
   return Boolean(
     def &&
-      known(TOWNS, def.town) &&
-      known(KITS, def.kit) &&
-      Number.isInteger(def.seed) &&
-      def.seed >= 0 &&
-      def.seed <= 4294967295 &&
-      Number.isInteger(def.night) &&
-      def.night >= 1 &&
-      def.night <= 6 &&
-      Number.isFinite(def.budget) &&
-      def.budget >= 0 &&
-      def.budget <= 500 &&
-      validLayout(def.layout, def.town) &&
-      validGroups(def.groups, def.town),
+    known(TOWNS, def.town) &&
+    known(KITS, def.kit) &&
+    Number.isInteger(def.seed) &&
+    def.seed >= 0 &&
+    def.seed <= 4294967295 &&
+    Number.isInteger(def.night) &&
+    def.night >= 1 &&
+    def.night <= 6 &&
+    Number.isFinite(def.budget) &&
+    def.budget >= 0 &&
+    def.budget <= 500 &&
+    validLayout(def.layout, def.town) &&
+    validGroups(def.groups, def.town),
   );
 }
 export function startScenario(definition) {

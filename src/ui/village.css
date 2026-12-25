@@ -145,15 +145,6 @@ details p {
   padding: 46px 0 50px;
   position: relative;
 }
-.welcome:before {
-  content: "✧";
-  position: absolute;
-  color: #e8cb7922;
-  font-size: 360px;
-  top: -88px;
-  left: calc(50% - 160px);
-  z-index: -1;
-}
 .eyebrow {
   font-size: 10px;
   letter-spacing: 2px;
@@ -238,7 +229,7 @@ details p {
   min-height: 250px;
 }
 .town-card > strong,
-.town-card > span:not(.town-illustration),
+.town-card > span,
 .town-card > small {
   margin: 0 17px;
 }
@@ -249,7 +240,7 @@ details p {
   color: #e6debb;
   margin-top: 14px;
 }
-.town-card > span:not(.town-illustration) {
+.town-card > span {
   font-size: 12px;
   line-height: 1.5;
   color: #b3c2ad;
@@ -260,23 +251,6 @@ details p {
   font-size: 10px;
   color: #d4c28a;
   margin-top: auto;
-}
-.town-illustration {
-  height: 88px;
-  width: 100%;
-  display: grid;
-  place-items: center;
-  font-size: 52px;
-  color: #dcc48b;
-  background: radial-gradient(ellipse at bottom, #6c805a, #2c493b 60%);
-  border-bottom: 1px solid #637657;
-}
-.town-illustration.marsh {
-  background: radial-gradient(ellipse at bottom, #507d75, #244741 60%);
-  color: #99c5b0;
-}
-.town-illustration.ridge {
-  background: radial-gradient(ellipse at bottom, #827c63, #444e40 60%);
 }
 .chosen {
   border-color: #e2c182 !important;
@@ -1640,6 +1614,7 @@ textarea {
   flex-shrink: 0;
 }
 .run-stats strong {
+  display: inline-block;
   white-space: nowrap;
 }
 .plot {
@@ -1792,5 +1767,288 @@ kbd {
   }
   .workshop h1 {
     font-size: 25px;
+  }
+}
+
+/* Title scene */
+.welcome {
+  isolation: isolate;
+  padding: 62px 0 262px;
+}
+.hero-scene {
+  position: absolute;
+  z-index: -1;
+  inset: -106px calc(50% - 50vw) 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.hero-canvas {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: max(100%, 1600px);
+  aspect-ratio: 1600 / 560;
+  transform: translateX(-50%);
+  background: #0a161d;
+}
+.hero-canvas::before {
+  content: "";
+  position: absolute;
+  inset: -400px 0 99.8%;
+  background: #0a161d;
+}
+.hero-canvas canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.hero-canvas .hero-fire {
+  inset: auto;
+  left: 42.5%;
+  bottom: 16.8%;
+  width: 15%;
+  height: auto;
+}
+.hearthlight:not(.in-game) .masthead {
+  margin-bottom: 0;
+  border-bottom-color: #ffffff14;
+}
+.welcome h1,
+.welcome p {
+  text-shadow: 0 2px 18px #07141acc;
+}
+.welcome p {
+  color: #cbd8c6;
+}
+.welcome > small {
+  color: #d5ddc4;
+  text-shadow: 0 1px 6px #07141a;
+}
+.town-scene {
+  display: block;
+  width: 100%;
+  aspect-ratio: 720 / 330;
+  border-bottom: 1px solid #637657;
+}
+.town-card {
+  transition:
+    transform 0.18s,
+    border-color 0.15s,
+    background 0.15s;
+}
+.town-card:hover:not(:disabled) {
+  transform: translateY(-3px);
+}
+.town-card:disabled {
+  opacity: 0.72;
+}
+
+/* Night at a glance */
+.night-hud {
+  position: absolute;
+  z-index: 4;
+  bottom: 10px;
+  left: 50%;
+  width: min(420px, 78%);
+  transform: translateX(-50%);
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  pointer-events: none;
+  color: #e8e0bd;
+  text-shadow: 0 1px 4px #06100f;
+}
+.night-hud small {
+  color: inherit;
+  font-size: 12px;
+}
+.wave-line {
+  position: relative;
+  width: 100%;
+  height: 6px;
+  border-radius: 4px;
+  background: #0b1a1dcc;
+  box-shadow: 0 0 0 1px #d9cf9e44;
+}
+.wave-line i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #b98a4a, #f3d28d);
+  transition: width 0.12s linear;
+}
+.wave-line b {
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 1.5px #0b1a1d;
+}
+.wave-line b.brute {
+  width: 11px;
+  height: 11px;
+}
+.wave-line b.king {
+  width: 14px;
+  height: 14px;
+  box-shadow: 0 0 0 2px #f1c78c;
+}
+.wave-line b.past {
+  opacity: 0.35;
+}
+.boss-bar {
+  width: 100%;
+  display: grid;
+  gap: 3px;
+  text-align: center;
+  font:
+    15px Georgia,
+    serif;
+}
+.boss-bar > div {
+  height: 9px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #170f17d9;
+  box-shadow: 0 0 0 1px #e0b97a88;
+}
+.boss-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #7b4f8c, #c998c9);
+  transition: width 0.18s;
+}
+.boss-bar.enraged {
+  color: #ffc39c;
+}
+.boss-bar.enraged i {
+  background: linear-gradient(90deg, #a03a2c, #f59a59);
+}
+.phase-card {
+  position: absolute;
+  z-index: 5;
+  top: 30%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  width: max-content;
+  max-width: 88%;
+  padding: 14px 46px;
+  pointer-events: none;
+  opacity: 0;
+  text-align: center;
+  background: radial-gradient(
+    closest-side,
+    #0a1a1ce0,
+    #0a1a1c99 60%,
+    transparent
+  );
+  animation: phase-card 2.9s ease-out;
+}
+.phase-card strong {
+  font:
+    34px Georgia,
+    serif;
+  color: #ffe9b8;
+}
+.phase-card.night strong {
+  color: #cfe0f0;
+}
+.phase-card span {
+  font:
+    italic 15px Georgia,
+    serif;
+  color: #d8dec3;
+}
+@keyframes phase-card {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -38%);
+  }
+  14%,
+  68% {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -56%);
+  }
+}
+.speed-control {
+  display: flex;
+}
+.speed-control button {
+  border-radius: 0;
+  margin-left: -1px;
+  min-width: 42px;
+  padding: 5px 8px;
+}
+.speed-control button:first-child {
+  border-radius: 8px 0 0 8px;
+}
+.speed-control button:last-child {
+  border-radius: 0 8px 8px 0;
+}
+.speed-control button[aria-pressed="true"] {
+  background: #d9be88;
+  color: #203327;
+  border-color: #d9be88;
+}
+.placement-preview .building-icon {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 64px;
+  height: 64px;
+  transform: translate(-50%, -54%);
+  opacity: 0.72;
+}
+@media (max-width: 760px) {
+  .welcome {
+    padding: 26px 0 206px;
+  }
+  .hero-canvas {
+    width: 1080px;
+  }
+  .speed-control button {
+    min-width: 34px;
+    padding: 4px;
+  }
+  .night-hud {
+    bottom: 5px;
+    gap: 3px;
+  }
+  .night-hud small {
+    font-size: 10px;
+  }
+  .phase-card strong {
+    font-size: 25px;
+  }
+  .phase-card span {
+    font-size: 13px;
+  }
+  .placement-preview .building-icon {
+    width: 42px;
+    height: 42px;
+  }
+}
+
+.masthead {
+  position: relative;
+  z-index: 2;
+}
+.struck {
+  animation: struck 0.5s ease-out;
+}
+@keyframes struck {
+  0% {
+    color: #ff8f72;
+    transform: scale(1.22);
   }
 }

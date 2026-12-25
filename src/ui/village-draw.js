@@ -120,7 +120,7 @@ function beacon(ctx, r, clock, lively) {
   if (r.phase !== "won") return;
   const pulse = lively ? Math.sin(clock * 1.7) * 0.06 : 0;
   const beam = ctx.createLinearGradient(0, 350, 0, 0);
-  beam.addColorStop(0, `rgba(255,232,165,${0.5 + pulse})`);
+  beam.addColorStop(0, `rgba(255,232,165,${0.85 + pulse})`);
   beam.addColorStop(1, "rgba(255,232,165,0)");
   for (const w of [12, 26, 44]) {
     ctx.globalAlpha = 0.45;

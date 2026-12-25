@@ -1,0 +1,278 @@
+import {
+  TAU,
+  circle,
+  ellipse,
+  glow,
+  hash,
+  line,
+  path,
+  radial,
+} from "./shapes.js";
+
+// The title horizon: one painted night, one small animated fire.
+export const HERO = { width: 1600, height: 560, fire: { x: 800, y: 452 } };
+function ridge(ctx, base, height, step, seed, color) {
+  const points = [[-20, HERO.height + 10]];
+  for (let x = -20; x <= HERO.width + step; x += step) {
+    const n = x / step;
+    points.push([
+      x,
+      base -
+        height *
+          (0.5 +
+            0.3 * Math.sin(n * 0.9 + seed) +
+            0.2 * Math.sin(n * 2.3 + seed * 2.1)),
+    ]);
+  }
+  points.push([HERO.width + 40, HERO.height + 10]);
+  path(ctx, points, color);
+}
+function pine(ctx, x, y, s, color) {
+  for (const [top, bottom, half] of [
+    [-1.9, -0.9, 0.3],
+    [-1.4, -0.45, 0.42],
+    [-0.9, 0, 0.54],
+  ])
+    path(
+      ctx,
+      [
+        [x, y + s * top],
+        [x - s * half, y + s * bottom],
+        [x + s * half, y + s * bottom],
+      ],
+      color,
+    );
+}
+function house(ctx, x, y, w, h, lit) {
+  const wall = "#1a2620",
+    roof = "#101a18";
+  path(
+    ctx,
+    [
+      [x - w / 2, y],
+      [x - w / 2, y - h],
+      [x + w / 2, y - h],
+      [x + w / 2, y],
+    ],
+    wall,
+  );
+  path(
+    ctx,
+    [
+      [x - w * 0.64, y - h],
+      [x - w * 0.18, y - h * 1.95],
+      [x + w * 0.24, y - h * 1.95],
+      [x + w * 0.64, y - h],
+    ],
+    roof,
+  );
+  ctx.fillStyle = roof;
+  ctx.fillRect(x + w * 0.05, y - h * 2.35, w * 0.13, h * 0.6);
+  // The side nearest the fire catches its light.
+  const side = x < HERO.fire.x ? 1 : -1;
+  line(
+    ctx,
+    [
+      [x + (side * w) / 2, y],
+      [x + (side * w) / 2, y - h],
+      [x + side * w * 0.64, y - h],
+    ],
+    "#e79a5480",
+    2.4,
+  );
+  for (const [i, dx] of [-0.24, 0.2].entries()) {
+    if (!lit && i) continue;
+    glow(ctx, x + dx * w, y - h * 0.5, w * 0.38, "#ffc067", 0.5);
+    ctx.fillStyle = "#ffd587";
+    ctx.fillRect(x + dx * w - w * 0.07, y - h * 0.68, w * 0.14, h * 0.36);
+  }
+}
+export function paintHero(ctx, saved = 0) {
+  const { width, height, fire } = HERO;
+  const sky = ctx.createLinearGradient(0, 0, 0, height);
+  sky.addColorStop(0, "#0a161d");
+  sky.addColorStop(0.45, "#14302f");
+  sky.addColorStop(0.75, "#335047");
+  sky.addColorStop(1, "#16251f");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, width, height);
+  for (let i = 0; i < 170; i++) {
+    const y = hash(i + 40) ** 1.4 * 330;
+    circle(
+      ctx,
+      hash(i) * width,
+      y,
+      0.5 + hash(i + 80) * 1.1,
+      `rgba(255,247,214,${(0.2 + hash(i + 120) * 0.6) * (1 - y / 420)})`,
+    );
+  }
+  glow(ctx, 1290, 96, 94, "#dfe9cf", 0.2);
+  circle(ctx, 1290, 96, 25, "#e6e6c8");
+  circle(ctx, 1300, 90, 23, "#132a2b");
+  ridge(ctx, 372, 150, 90, 1.2, "#1b3a38");
+  ridge(ctx, 410, 110, 64, 3.4, "#163030");
+  // A beacon burns on the hills for every town already saved.
+  for (let i = 0; i < Math.min(6, saved); i++) {
+    const x = [330, 1130, 560, 1420, 120, 980][i],
+      y = [322, 330, 346, 340, 336, 352][i];
+    glow(ctx, x, y, 40, "#ffb35c", 0.75);
+    path(
+      ctx,
+      [
+        [x - 4, y + 4],
+        [x, y - 9],
+        [x + 4, y + 4],
+      ],
+      "#ffe0a0",
+    );
+  }
+  for (let i = 0; i < 90; i++) {
+    const x = hash(i + 700) * width;
+    pine(
+      ctx,
+      x,
+      432 + hash(i + 800) * 16 - Math.abs(x - 800) * 0.012,
+      15 + hash(i + 900) * 13,
+      "#112826",
+    );
+  }
+  ctx.fillStyle = radial(ctx, fire.x, fire.y - 10, 440, [
+    [0, "#ffb35c66"],
+    [0.35, "#e08a3f33"],
+    [1, "#e08a3f00"],
+  ]);
+  ctx.fillRect(0, 0, width, height);
+  const ground = ctx.createRadialGradient(
+    fire.x,
+    fire.y + 20,
+    20,
+    fire.x,
+    fire.y + 60,
+    620,
+  );
+  ground.addColorStop(0, "#8d7a4c");
+  ground.addColorStop(0.35, "#3d4c35");
+  ground.addColorStop(1, "#101c1c");
+  ctx.fillStyle = ground;
+  ctx.beginPath();
+  ctx.moveTo(-10, 474);
+  ctx.quadraticCurveTo(800, 398, width + 10, 474);
+  ctx.lineTo(width + 10, height);
+  ctx.lineTo(-10, height);
+  ctx.fill();
+  for (const [x, y, w, h, lit] of [
+    [496, 450, 62, 34, 0],
+    [585, 444, 74, 42, 1],
+    [672, 440, 60, 34, 1],
+    [935, 440, 68, 38, 1],
+    [1022, 445, 76, 44, 1],
+    [1112, 452, 60, 32, 0],
+  ])
+    house(ctx, x, y, w, h, lit);
+  for (let i = 0; i < 34; i++) {
+    const edge = i % 2 ? hash(i + 60) * 470 : width - hash(i + 60) * 470;
+    pine(ctx, edge, 492 + hash(i + 61) * 56, 36 + hash(i + 62) * 40, "#0b1717");
+  }
+  // The Warden watches the dark, lantern raised.
+  const x = 880,
+    y = 474;
+  ellipse(ctx, x, y + 2, 17, 4, "#0008");
+  path(
+    ctx,
+    [
+      [x - 13, y],
+      [x - 7, y - 30],
+      [x - 6, y - 43],
+      [x, y - 50],
+      [x + 7, y - 42],
+      [x + 7, y - 30],
+      [x + 14, y],
+    ],
+    "#17332f",
+  );
+  line(
+    ctx,
+    [
+      [x - 13, y],
+      [x - 7, y - 30],
+      [x - 6, y - 43],
+      [x, y - 50],
+    ],
+    "#e79a54",
+    2.2,
+  );
+  line(
+    ctx,
+    [
+      [x + 18, y],
+      [x + 18, y - 64],
+    ],
+    "#241c16",
+    3.5,
+  );
+  glow(ctx, x + 18, y - 68, 34, "#ffd98e", 0.8);
+  circle(ctx, x + 18, y - 68, 5, "#fff0c0");
+  // Fade into the page.
+  const fade = ctx.createLinearGradient(0, height - 90, 0, height);
+  fade.addColorStop(0, "#101c1c00");
+  fade.addColorStop(1, "#101c1c");
+  ctx.fillStyle = fade;
+  ctx.fillRect(0, height - 90, width, 90);
+}
+
+// Draws the fire in a 240 × 260 canvas whose base sits at (120, 230).
+export function paintHeroFire(ctx, clock) {
+  ctx.clearRect(0, 0, 240, 260);
+  glow(ctx, 120, 178, 100 + Math.sin(clock * 6) * 3, "#ffb35c", 0.5);
+  for (const a of [0.3, -0.3]) {
+    ctx.save();
+    ctx.translate(120, 226);
+    ctx.rotate(a);
+    ctx.fillStyle = "#3a291d";
+    ctx.fillRect(-36, -6, 72, 12);
+    ctx.fillStyle = "#7a5030";
+    ctx.fillRect(-36, -6, 72, 3.5);
+    ctx.restore();
+  }
+  for (const [w, h, color, speed, offset] of [
+    [34, 122, "#c9552c", 4.3, 0],
+    [27, 98, "#ee8a3d", 5.7, 1.6],
+    [18, 70, "#ffc566", 7.1, 3.1],
+    [9, 38, "#fff3cb", 8.3, 4.4],
+  ]) {
+    const sway = Math.sin(clock * speed + offset) * w * 0.3,
+      tall = h * (1 + Math.sin(clock * speed * 1.37 + offset) * 0.07);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(120, 230);
+    ctx.bezierCurveTo(
+      120 - w * 1.7,
+      227,
+      120 - w,
+      230 - tall * 0.55,
+      120 + sway,
+      230 - tall,
+    );
+    ctx.bezierCurveTo(
+      120 + w * 0.7,
+      230 - tall * 0.6,
+      120 + w * 1.8,
+      225,
+      120,
+      230,
+    );
+    ctx.fill();
+  }
+  for (let i = 0; i < 16; i++) {
+    const f = (clock * (0.22 + hash(i) * 0.16) + hash(i + 9)) % 1;
+    ctx.globalAlpha = Math.sin(f * Math.PI) * 0.9;
+    circle(
+      ctx,
+      120 + Math.sin(f * 6 + i * TAU * 0.3) * (12 + f * 40),
+      206 - f * 200,
+      1.7,
+      i % 2 ? "#ffcf83" : "#ff9d5c",
+    );
+  }
+  ctx.globalAlpha = 1;
+}
