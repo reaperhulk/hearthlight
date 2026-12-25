@@ -61,8 +61,28 @@ import {
 } from "./score.js";
 
 // The design tools are rarely opened, so they load only when they are.
+// A page left open across an update asks for a file that has since been
+// replaced, and one opened offline may never have had it.
+function WorkshopShut({ onClose }) {
+  return (
+    <section className="crash-panel" role="alert">
+      <h1>The workshop is shut.</h1>
+      <p>
+        It could not be fetched. Hearthlight may have been updated since this
+        page was opened, or you may be offline. Your village is safe.
+      </p>
+      <button className="primary" onClick={() => window.location.reload()}>
+        Reload the page
+      </button>
+      <button onClick={onClose}>Back to the village</button>
+    </section>
+  );
+}
 const Workbench = lazy(() =>
-  import("./Workbench.jsx").then((module) => ({ default: module.Workbench })),
+  import("./Workbench.jsx").then(
+    (module) => ({ default: module.Workbench }),
+    () => ({ default: WorkshopShut }),
+  ),
 );
 const SPEEDS = [0.5, 1, 2, 3];
 const finished = (state) => STORY.every((id) => state.wins[id]);
@@ -407,7 +427,13 @@ export function Village() {
   const defeat = r?.phase === "lost" ? defeatExplanation(r) : null;
   if (workshop)
     return (
-      <Suspense fallback={null}>
+      <Suspense
+        fallback={
+          <p className="opening" role="status">
+            Opening the workshop…
+          </p>
+        }
+      >
         <Workbench
           onClose={() => setWorkshop(false)}
           record={state.round || state.lastPlaytestRound}
